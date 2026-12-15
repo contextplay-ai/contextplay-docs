@@ -10,14 +10,25 @@ function updateWalkthrough() {
   const instruction = edit.checked ? "Close the survey gate" : "Open the survey gate";
   byId("source-node").classList.toggle("active-node", full);
   byId("source-status").textContent = full ? "Runs from the tide board entry" : "Skipped";
-  byId("demo-input").textContent = "06:40";
   byId("demo-result").textContent = instruction + " at 06:40.";
   byId("demo-summary").textContent = full ? "2 model calls · derives the tide time" : "1 model call · uses the supplied tide time";
   byId("demo-command").textContent = ".venv/bin/python scripts/replay.py langgraph " + scope +
     " --edit '" + instruction + "'";
 }
-for (const choice of scopeChoices) choice.addEventListener("change", updateWalkthrough);
-edit.addEventListener("change", updateWalkthrough);
+const replayMotion = matchMedia("(prefers-reduced-motion: no-preference)");
+function highlightExecutedSteps() {
+  updateWalkthrough();
+  for (const stage of document.querySelectorAll(".play-node")) {
+    for (const animation of stage.getAnimations()) animation.cancel();
+  }
+  if (!replayMotion.matches) return;
+  for (const [index, stage] of document.querySelectorAll(".play-node.active-node").entries()) {
+    stage.animate([{ backgroundColor: "#e0d1fb" }, { backgroundColor: "#f3eefc" }],
+      { duration: 320, delay: index * 100, easing: "ease-out" });
+  }
+}
+for (const choice of scopeChoices) choice.addEventListener("change", highlightExecutedSteps);
+edit.addEventListener("change", highlightExecutedSteps);
 
 const tideOutput = "Open the survey gate at 06:40.";
 const dispatchOutput = "Dispatch note: Reserve two Gasket kit GX-42 units.";

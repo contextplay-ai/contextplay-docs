@@ -28,13 +28,10 @@ button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visibl
 .skip:focus { position: fixed; top: 7px; left: 12px; z-index: 5; background: var(--card); padding: 6px 12px; }
 .header { position: sticky; inset-block-start: 0; z-index: 3; background: var(--paper); border-bottom: 1px solid var(--line); }
 .header-inner { max-width: 1480px; margin: auto; min-height: 68px; padding: 0 36px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; color: var(--ink); font-size: 19px; font-weight: 780; letter-spacing: -.055em; }
+.brand { display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; text-decoration: none; color: var(--ink); font-size: 19px; font-weight: 760; letter-spacing: -.035em; }
 .brand small { color: var(--muted); font-weight: 550; font-size: 13px; letter-spacing: 0; }
 .brand-divider { width: 1px; height: 19px; background: #ddd6e6; margin-left: 4px; }
-.brand-symbol { width: 27px; height: 26px; position: relative; display: grid; place-items: center; border-radius: 7px; background: #5440a1; }
-.brand-symbol::before, .brand-symbol::after { content: ""; position: absolute; width: 10px; height: 10px; transform: rotate(45deg); border-radius: 2px; }
-.brand-symbol::before { left: 5px; background: #b5a0ee; }
-.brand-symbol::after { left: 12px; background: #fff; }
+.brand-symbol { width: 26px; height: 26px; flex: none; }
 .header-actions { display: flex; gap: 8px; }
 .search-button, .menu-button { display: inline-flex; align-items: center; gap: 9px; background: #fff; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); font-size: 13px; padding: 7px 10px; }
 .search-button { min-width: 220px; text-align: left; }
@@ -93,6 +90,8 @@ button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visibl
 .doc-section h2 { font-size: clamp(26px, 3vw, 38px); font-weight: 760; letter-spacing: -.045em; margin-bottom: 7px; }
 .doc-section h3 { font-size: 16px; letter-spacing: -.022em; margin: 0 0 5px; }
 .doc-section p { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+.install-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px 12px; }
+.install-grid > div { min-width: 0; }
 .section-title { margin-bottom: 17px; }
 .steps { margin: 0; list-style: none; padding: 0; counter-reset: steps; }
 .steps li { position: relative; padding-left: 38px; padding-bottom: 15px; counter-increment: steps; }
@@ -184,7 +183,7 @@ dialog::backdrop { background: #2b16365e; }
 }
 @media (max-width: 365px) {
   .header-inner, .layout { padding-inline: 12px; }
-  .brand { gap: 7px; font-size: 16px; }
+  .brand-divider, .brand small { display: none; }
   .search-button, .menu-button { padding-inline: 6px; font-size: 12px; }
   .header-actions { gap: 4px; }
   .search-button { justify-content: center; min-width: 38px; }
@@ -192,5 +191,8 @@ dialog::backdrop { background: #2b16365e; }
   .button { padding-inline: 8px; gap: 5px; font-size: 12px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .button, .jump, .search-button, .framework-selector button { transition: background-color .16s, border-color .16s; }
+  .button, .jump, .search-button, .menu-button, .framework-selector button,
+  .scope-control span, .copy, .nav-group a { transition: background-color .16s ease-out, border-color .16s ease-out, color .16s ease-out; }
+  dialog[open] { animation: search-enter .16s ease-out; }
+  @keyframes search-enter { from { opacity: 0; transform: translateY(4px); } }
 }

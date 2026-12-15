@@ -47,8 +47,8 @@ npm run build --prefix sdk/typescript
   node --input-type=module <<'JS'
 import {readFileSync} from 'node:fs';
 import {strict as assert} from 'node:assert';
-import {digest} from '@contextplay/sdk';
-import {renderRegisteredSync} from '@contextplay/sdk/renderer';
+import {digest} from 'contextplay';
+import {renderRegisteredSync} from 'contextplay/renderer';
 const {base,cases} = JSON.parse(readFileSync('../fixtures/renderer.json'));
 const report = renderRegisteredSync(base,process.env.CONTEXTPLAY_PLANNER_EXECUTABLE);
 assert.ok(report.ok);

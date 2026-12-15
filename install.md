@@ -5,11 +5,11 @@ Choose the package for your application. The SDKs can compare local functions wi
 | Package | Install | Getting started |
 | --- | --- | --- |
 | [Python SDK](https://pypi.org/project/contextplay/0.1.0/) | `python -m pip install contextplay==0.1.0` | [Run a prompt comparison](https://github.com/contextplay-ai/contextplay/blob/main/sdk/python/README.md) |
-| Node.js SDK | `npm install @contextplay/sdk@0.1.0` | [Try both scopes](https://github.com/contextplay-ai/contextplay/blob/main/sdk/typescript/README.md) |
+| [Node.js SDK](https://www.npmjs.com/package/contextplay) | `npm install contextplay@0.1.0` | [Try both scopes](https://github.com/contextplay-ai/contextplay/blob/main/sdk/typescript/README.md) |
 | [Rust planner](https://crates.io/crates/contextplay-plan) | `cargo add contextplay-plan@=0.1.0` | [Planner and renderer](https://github.com/contextplay-ai/contextplay/tree/main/crates/contextplay-plan) |
 | [Studio and CLI](https://crates.io/crates/contextplay) | `cargo install --locked contextplay --version 0.1.0` | Create a local workspace below. |
 
-Each registry publishes independently. If npm cannot find the scoped version, use the [source installation](https://github.com/contextplay-ai/contextplay/blob/main/sdk/typescript/README.md#install-from-source). The package name includes `@contextplay/`.
+The CLI and Studio use the same Cargo package. Add the planner crate to a Rust project when embedding the planner directly. See the [SDK source installation](https://github.com/contextplay-ai/contextplay/blob/main/sdk/typescript/README.md#install-from-source) for work on the Node.js SDK.
 
 ### Start the installed studio
 
@@ -34,7 +34,7 @@ Run the check for your installed package. A missing version can indicate that a 
 
 ```sh
 python -c 'from importlib.metadata import version; print(version("contextplay"))'
-node --input-type=module -e 'import { Experiment } from "@contextplay/sdk"; console.log(Experiment.name)'
+node --input-type=module -e 'import { Experiment } from "contextplay"; console.log(Experiment.name)'
 contextplay --version
 ```
 

@@ -36,7 +36,7 @@ pending connection. Cancellation propagates as `asyncio.CancelledError`.
 ## TypeScript
 
 ```ts
-import { Sidecar } from "@contextplay/sdk/sidecar";
+import { Sidecar } from "contextplay/sidecar";
 
 const client = new Sidecar(
   process.env.SIDECAR_SOCKET!,
