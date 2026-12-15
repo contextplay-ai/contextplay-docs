@@ -23,6 +23,8 @@ Read the [platform architecture](platform-architecture.md) for the design, the [
 
 ## Install and upgrade
 
+[Install ContextPlay from the package registries](install.md) to use the Python or Node.js SDK, embed the Rust planner or launch a local studio without a repository checkout.
+
 Start with [Python extras](python-install.md) or the [native packages](native-packages.md). Check the [SDK callback contract](experiment-isolation.md) before connecting your workflow. Read the [changelog](changelog.md) for worker migration and previously issued plan previews.
 
 ## Maintain the project
