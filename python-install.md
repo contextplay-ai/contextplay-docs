@@ -1,5 +1,16 @@
 # Install only the Python integration you use
 
+Install [ContextPlay 0.1.0](https://pypi.org/project/contextplay/0.1.0/) into your application's virtual environment. For a new application, use the first command for the base SDK or the second for the LangGraph integration.
+
+```sh
+python -m pip install contextplay==0.1.0
+python -m pip install 'contextplay[langgraph]==0.1.0'
+```
+
+Try the [one-file examples](https://github.com/contextplay-ai/contextplay-examples) or [install the studio](install.md#start-the-installed-studio).
+
+## Install from a checkout or wheel
+
 The ordinary SDK works with Python 3.11+ for capture, rendering, release verification and synchronous experiments. A source install uses the current checkout. A wheel install works outside the project. Choose one.
 
 ```sh
