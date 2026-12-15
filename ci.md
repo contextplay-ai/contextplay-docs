@@ -1,6 +1,6 @@
 # Continuous integration and release packages
 
-[CI](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/.github/workflows/ci.yml) runs on pushes to `main`, pull requests, merge queue updates and manual dispatches. It requires no repository secrets. The test environment builds from the Cargo, uv and npm locks. Runtime tests use synthetic inputs, localhost services and disposable state. Dependency installation downloads build tools, libraries and browser binaries.
+[CI](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/.github/workflows/ci.yml) runs on pushes to `main`, pull requests, merge queue updates and manual dispatches. It checks out the pinned public submodules and requires no repository secrets. The test environment builds from the Cargo, uv and npm locks. Runtime tests use synthetic inputs, localhost services and disposable state. Dependency installation downloads build tools, libraries and browser binaries.
 
 | Job | Coverage |
 | --- | --- |
@@ -14,7 +14,7 @@
 
 The merge rule should require the exact **Required checks** status from GitHub Actions. Add it after the first CI run registers the check. Keep the job name stable and avoid path filters on the required workflow so docs-only changes and merge queue updates receive the same check. When it fails, inspect the failed shard in the same run. Cancelled and skipped dependencies fail the gate.
 
-Pull requests that change shipped code must include an added release note in [the changelog](changelog.md). The lint job compares the synthetic merge to the base commit. Docs, tests and lockfile-only changes are exempt.
+Pull requests that change shipped code must include an added release note in the core changelog at `CHANGELOG.md`. The lint job compares the synthetic merge to the base commit. Docs, tests and lockfile-only changes are exempt.
 
 The Linux runner is Ubuntu 24.04 with Rust 1.100.1, Python 3.12.13, uv 0.10.8 and Node 24.24.0. The clients additionally use Go 1.26.12 and Temurin 25.0.5.1+2. PostgreSQL 16 test tools run as the unprivileged runner. Playwright 1.66.0 runs in a separate environment with hash-checked dependencies. Each executable test shard can run locally once its tools are installed.
 
