@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 1. [Watch a workflow](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/standalone.md) | Add an external observer to one unchanged Python file | Match the answer and count model and tool entries |
 | 2. [Edit the writer](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/replay.md) | Try the same change from two starting points | Compare the writer request hashes and the executed steps |
-| 3. [Inspect a real graph](platform-workbench.md) | Open the research workflow and inspect Analysis | Find the first changed call and any downstream effects |
+| 3. [Compare a prompt edit](platform-workbench.md) | Compare the Research assistant’s original and edited Analysis prompts | Inspect the output and check which calls ran |
 | 4. [Compare candidates](campaign.md) | Search development cases and evaluate a frozen winner | Inspect failures and the held-out results |
 | 5. [Review a change](governance.md) | Trace an approval through a release | Verify scope, generation and rollback history |
 | 6. [Operate a pilot](deployment.md) | Exercise the team service with disposable state | Rehearse restore before handling sensitive data |

@@ -1,14 +1,20 @@
 # Slides Studio workbench
 
-Open [Slides Studio](http://127.0.0.1:8417/slides.html) in your browser. The server root opens the [ContextPlay platform workbench](platform-workbench.md). The workbench starts on the **Title** binding with the active production revision visible. With the default demo capture, the workbench displays the recorded title in a synthetic slide preview. Layout uses the configured character budget and only a full workflow run measures it.
+Start the [current workbench from source](install.md#run-the-current-workbench-from-source) and open [Slides Studio](http://127.0.0.1:8417/slides.html). The default capture shows a synthetic slide titled “A practical introduction to keyboard shortcuts for beginners.” The edit targets the **Title** binding. A full workflow measures the layout against the configured character budget.
 
-Set `seed_demo_invocation: false` before opening a fresh database to start with direct test inputs. Set **Topic** and **Audience** for the isolated prompt and the **Workflow entry** for a full execution. Both actions are available immediately and use the same title draft. Either can run first.
+## Compare your first titles
 
-1. Select a workflow node to inspect its role. Under **Inputs & context**, follow a captured message to its recorded source. Workflow calls can cite the entry input or outline output. Isolated calls can cite direct test inputs or fields from a recorded invocation. When metadata has no observed request, the source view marks message status unavailable. A complete request can show that the audience was omitted.
-2. Edit the system instruction or select a preset. The offline provider supports the descriptive, short and question presets. Use **Include audience** to change whether the recipe uses that input. **Test inputs** lets you run a title prompt with a direct topic and a workflow with a fresh brief.
-3. Choose **Run this prompt** or **Run full workflow**, review the service's execution plan, and choose **Execute**. The former runs only the title model. The latter starts at the brief, invokes the outline and selected title visits, and measures the final layout. **Compare with baseline** runs a fresh incumbent arm over the same inputs. The result shows observed divergence and trace counts.
-4. Save a captured call to a development dataset in **Scenarios**. Open a case there to populate the workbench inputs. Use **Evaluations** to search the scripted development grid or evaluate an exact candidate against the holdout dataset. Evaluating the current workbench draft first saves it as an immutable version.
-5. In **Versions**, save the current draft as an immutable version or publish a candidate with current passing holdout evidence. Team mode requires an independent reviewer to approve that evidence before a publisher can promote it. Rollback creates a new generation referencing the previous audited revision. Captured calls and in-flight runs keep their original pins.
+1. In **Edit slide title**, read the recorded topic and audience. Choose **Try a shorter title**, then **Compare titles**. Review the plan and choose **Execute**.
+2. Read the **Title comparison** next to the recorded preview. Each arm runs the title model once with the existing context. The shorter title is “Keyboard shortcuts for beginners.”
+3. Choose **Test full workflow** to rerun the same edit from the brief. Each arm generates an outline and a title, then checks layout. With the default brief, the 32-character edit fits the 36-character layout budget. Choose **Save draft** to keep the change.
+
+## Change inputs or inspect the run
+
+- **Edit inputs** sets the topic and audience for an isolated title. Use **Edit workflow brief** to change the full workflow input. To start without a recorded example, set `seed_demo_invocation: false` before opening a fresh database. Either scope can run first with its direct inputs.
+- **Workflow map** shows which steps ran. **Exact context** shows the inputs and messages used by the selected call. An isolated title can use direct test inputs or a recorded invocation. A workflow title can also use outline output.
+- Change the system instruction or choose an offline preset. Use **Include audience** to change whether the recipe uses that input.
+- In **Scenarios**, save a captured call to a development dataset or open a case to populate inputs. **Evaluations** runs the development grid or checks an exact candidate on the holdout. Evaluating the current draft first saves an immutable version.
+- Use **Versions** to publish a candidate with passing holdout evidence. In team mode, an independent reviewer must approve the evidence before a publisher can promote it. Rollback advances the generation and references the previous audited revision. Captured calls and in-flight runs keep their original pins.
 
 The connection dialog accepts a memory-only team bearer token. Local mode accepts an empty token. The browser uses the versioned service API and sends idempotency keys for POST requests, the replay plan digest with experiment submissions, and the expected generation with release transitions. Changing the draft or inputs marks earlier results stale. Changing the captured invocation or leaving the page while an experiment is running discards the late result from the current view.
 

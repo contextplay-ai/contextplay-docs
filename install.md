@@ -28,6 +28,19 @@ contextplay serve
 
 The isolated trace contains `title`. The workflow trace contains `outline`, `title` and `layout`. Open [localhost:8417](http://127.0.0.1:8417) to inspect the runs. Keep this version on trusted synthetic workloads. Customer data, untrusted code and paid team releases need separate qualification.
 
+## Run the current workbench from source
+
+The Cargo command above installs the Studio bundled with release 0.1.0. To follow the current workbench guides before the next Studio release, clone the source and run the server from the checkout. The Python and Node.js SDKs can still be installed independently at 0.1.0.
+
+```sh
+git clone --recurse-submodules https://github.com/contextplay-ai/contextplay.git
+cd contextplay
+uv sync --locked
+cargo run --locked -- serve
+```
+
+Open the [ContextPlay workbench](http://127.0.0.1:8417/) or go directly to [Slides Studio](http://127.0.0.1:8417/slides.html). See the [Research walkthrough](platform-workbench.md) and the [Slides walkthrough](workbench.md).
+
 ## Check your installation
 
 Run the check for your installed package. A missing version can indicate that a different virtual environment or registry is active.

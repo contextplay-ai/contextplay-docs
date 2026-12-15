@@ -1,12 +1,20 @@
 # ContextPlay workbench
 
-Open the server root to work with registered workflows. Open [Slides Studio](http://127.0.0.1:8417/slides.html) at `/slides.html` for the original slide replay workflow. Both pages call the same project-scoped API as the CLI. The shipped local configuration uses the `studio` project, the synthetic Research assistant and offline model profiles.
+Start the [current workbench from source](install.md#run-the-current-workbench-from-source) and open [ContextPlay](http://127.0.0.1:8417/). The default local workspace includes the Research assistant, which runs on synthetic inputs and requires no model key. For the original title replay, open [Slides Studio](workbench.md).
 
-## Find and edit a model call
+## Compare your first prompt edit
 
-The graph shows the declared dependencies from the registered manifest. Research and Source Review both feed Analysis. Click an agent and choose a call in the context editor. Repeated invocations have a stable call binding and a separate visit number. A draft changes the chosen binding wherever that binding runs. The **Latest run path** shows calls observed during an execution. **Integration observations** shows imported metadata graphs independently, with correlation state, provider attempts and missing parents. Import versioned observation batches as JSON. The metadata graph has no request bodies or replay authority.
+1. Start in **Playground** with the **Research assistant** and **Analysis** selected. Read the **Sample input** and the editable **System prompt**. Choose **Try an example edit**, or type your own instruction.
+2. Keep **This call** selected and choose **Compare prompts**. Check the input, scope and model-call reservation in **Review execution plan**, then choose **Execute run**.
+3. Compare **Before** and **After**. Open **Inspect trace** to see the calls that ran. Choose **Test full workflow** to try the same edit from the entry input, or **Save version** to keep the draft.
 
-The editor exposes the eleven context dimensions.
+The sample supplies the upstream inputs for Analysis. With **This call**, ContextPlay runs Analyze once per arm. The full workflow also executes the upstream branches and downstream calls. Run records are available in **Runs**. The **Tools** menu groups the other workbench pages.
+
+## Inspect and edit another model call
+
+Open **Explore workflow** for the graph of declared dependencies from the registered manifest. Research and Source Review both feed Analysis. Click an agent and choose a call in the context editor. Repeated invocations have a stable call binding and a separate visit number. A draft changes the chosen binding wherever that binding runs. The **Latest run path** shows calls observed during an execution. **Integration observations** shows imported metadata graphs independently, with correlation state, provider attempts and missing parents. Import versioned observation batches as JSON. The metadata graph has no request bodies or replay authority.
+
+Open **Other context settings** to edit additional fields. The system prompt and these settings cover the eleven context dimensions.
 
 | Field | Controls |
 | --- | --- |
@@ -28,17 +36,16 @@ Use **Reset field** to restore the inherited manifest value. Use **Save version*
 
 Open **Versions → Shared components** to see the active branch and registered consumers. **Import example** prepares a separate synthetic headline workflow. Choose **Register workflow** to create it. Inspect an instruction, preview its effects and save only the chosen branch. A successful save opens the affected field in Playground. [The walkthrough](components.md#edit-in-the-workbench) covers structured fragments, stale edits and branch conflicts. In team mode inspection needs viewer and payload access. Saving also requires editor access.
 
-## Choose one execution scope
+## Set up a custom execution
 
-1. For an initial isolated example, select Analysis and its Analyze call. Under **Scoped upstream input**, choose **Synthetic Analysis sample**, then edit the system prompt and choose **Run prompt**. The sample fills the declared upstream dependencies as temporary inputs on the plan.
-2. To run the selected agent with its own turns, choose **Run agent**. Use **Run downstream** to test the same edit through reachable descendants. Choose **Run workflow** to start fresh from the entry query. The research fixture supports the queries `battery storage`, `grid storage` and `heat pumps`.
-3. To use verified prior outputs, first execute a complete workflow. In **Runs**, open it and choose **Use as boundary**. The workbench restores the matching input. The service checks the input digest, upstream versions and dependency changes. Isolating a later call or visit can require verified prior call inputs. Use **Direct upstream outputs** when you want to supply your own JSON predecessor values for an eligible scope.
-4. Optionally select a baseline version. **Review execution plan** displays the candidate, comparison, input, context diff, execution boundary and model-call reservation. Confirm to execute. In authenticated team mode an operator can also queue a reviewed run on the configured worker.
-5. Open the result to inspect the exact ordered messages, complete assembled request, provider transport where captured, requested and observed model, consumed reads, retrieval ranks, context drops and output. Compare against the newly executed baseline or use **Runs → Compare runs** for two persisted records. Proposed effects remain staged.
+- **Run options** exposes the model-call, agent, downstream and workflow scopes. For a different input, the research fixture supports `battery storage`, `grid storage` and `heat pumps`.
+- To use verified prior outputs, first execute a complete workflow. In **Runs**, open it and choose **Use as boundary**. The service checks the input digest, upstream versions and dependency changes. Isolating a later call or visit can require verified prior call inputs. Use direct upstream outputs to supply your own JSON predecessor values for an eligible scope.
+- Choose whether to compare against a baseline in **Run options**. The execution plan displays the candidate, comparison, input, context diff, execution boundary and model-call reservation. In team mode an operator can queue a reviewed run on the configured worker.
+- Inspect a result to see the assembled request, provider transport where captured, requested and observed model, context sources, retrieval ranks, context drops and output. Use **Runs → Compare runs** to compare two saved records. Proposed effects remain staged.
 
 Open **Content part provenance** within a model call to inspect the source dimension and key, role, message and part indices, estimate, digest, revision and transformation. The inspector includes dropped parts and their selection reason. A dropped part has no final message index. The panel shows metadata in pre-trim order and pages large reports. Older runs with no part-level evidence still show their recorded message and group provenance.
 
-Candidate-only is the default. A model call, agent, downstream execution and full workflow use four different service scopes.
+The guided playground starts with comparison enabled. A model call, agent, downstream execution and full workflow use four different service scopes.
 
 From **Runs**, open the candidate or baseline arm and use **Edit source** next to an ordered message. The workbench opens the recorded arm's immutable version at that message's agent, call and context field. If you have unsaved changes, you can cancel and return to the run, or confirm switching to the recorded version. Opening a source provides an editable draft with the recorded context as its base.
 
