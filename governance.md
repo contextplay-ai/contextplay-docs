@@ -2,7 +2,7 @@
 
 A reviewer can approve an unshared literal prompt change after the paired study passes. A change to memory also needs the binding owner, data owner, security reviewer and service owner. ContextPlay reconstructs this difference from the two saved versions and checks each reviewer against the current team authority.
 
-This is an optional team policy for registered workflows. The default local project, Slides Studio and its release API retain their existing behavior. Use the team API or CLI for the new actions. The browser has no dedicated signoff or incident form.
+This is an optional team policy for registered workflows. The default local project, Slides Studio and its release API retain their existing behavior. Use Releases in the browser to record reviews, specialist signoffs, emergency actions and incident follow-ups. The team API and CLI also support these operations.
 
 ## Set up a disposable pilot
 
@@ -34,6 +34,8 @@ A change to a [component dimension](components.md) requires at least the shared 
 
 The impact lists changed bindings and downstream agents within this workflow. An owner can cover several assigned bindings. An author cannot approve their change, and the final reviewer and specialist duties must be independent. Mandatory contract, tool, isolation, evidence and budget checks still apply. A signed description of a test is an attestation by the signer. It cannot establish that an external system actually ran that test.
 
+In Releases, select the experiment and destination and confirm the generation shown in the form. For shared and data-sensitive changes, signers can enter their evidence or reuse the exact plan from a matching signoff. A routine review leaves the plan blank. If another action advances the destination while the form is open, refresh the workspace and verify the new state before submitting a fresh decision.
+
 For a shared change, the owner sends a request like this to `POST /signoffs`.
 
 ```json
@@ -54,7 +56,7 @@ For a data change, include `purpose`, `data_flow`, `destination`, `permissions`,
 1. The project reviewer sends the same body without `duty` to `POST /reviews`. The approval names the derived class, impact, signoff IDs and plan digest.
 2. The publisher stages that approval through `POST /transitions`. Repeat the review process for the exact destination, candidate and evidence.
 3. Open a monitored canary with the destination review. Collect pinned control and candidate [telemetry](platform-api.md#monitor-a-canary-and-revoke-a-version). Promotion requires a passing canary with the same review and evidence. This applies to every destination other than staging.
-4. A superseded approval, expired evidence, changed worker or withdrawn authority blocks fresh provisional allocations or activation. Existing stable versions survive ordinary review expiry. Use emergency revocation to invalidate a known bad version and its leases.
+4. A superseded approval, expired evidence, changed worker or withdrawn authority blocks fresh provisional allocations or activation. An observed change to the eligible reviewer set invalidates provisional reviews at the earlier authority epoch and requires fresh approval if authority later returns. The first authority observation after an upgrade or database restore requires fresh approval for provisional releases. Existing stable versions survive ordinary review expiry. Use emergency revocation to invalidate a known bad version and its leases.
 
 ## Limit an exception
 
@@ -89,11 +91,15 @@ health:
 
 Rollback can clear a canary without changing the incumbent. Restoring another version requires the compatible, unrevoked catalog default or a previous ordinary governed publication in that environment. Releases relying on temporary exceptions are ineligible for emergency restoration. Revocation skips such fallbacks and blocks resolution if no safe version remains.
 
+In the browser, provide the incident reference and observed values in the rollback or revoke form. The observation time is entered as Unix seconds. Releases shows each recorded incident and offers **Record follow-up** to eligible reviewers other than the actor who triggered it.
+
 Read `GET /incidents`. A different reviewer must submit `POST /followups` with the stored `incident_id` and `notes` of at most 2048 bytes. Every outstanding incident blocks new forward releases across the workflow. Late follow-ups are marked. Further emergency action and automatic canary stops remain available.
 
 ## Retain evidence and repeat checks
 
 Follow the [governed recovery drill](governance-recovery.md) before opening a restored service. The independently authenticated database checkpoint and the signed workflow decision history serve different purposes. Keep the latest of both under separate custody.
+
+On a governed registered workflow, `GET /incidents` returns the caller’s scoped `governance` capabilities with the incident list. These include `actor`, `reviewer`, `publisher`, `on_call`, `emergency` and `signoff_duties`. The server rechecks duties and workflow eligibility for every mutation.
 
 A payload viewer can inspect `signoffs`, `exceptions`, `exception-decisions`, `incidents`, `followups` and `decisions`. Fetch the entire decision history without pagination and [verify its signed checkpoint](governance-checkpoints.md) against a separately retained anchor. The chained records cover committed decisions, including explicit rejections, with scope, actor, authority, request-key digest, time, policy, evidence and before/after state digests. Private text stays in restricted records. Access denials are recorded separately. The checkpoint does not cover arbitrary denied requests or replace independent retention.
 

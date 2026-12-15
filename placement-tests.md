@@ -25,7 +25,9 @@ test uses local PostgreSQL and loopback listeners.
 
 Run `node tests/placement-recovery.mjs` with the same prerequisites and the locked Python environment. The fixture verifies placement backup format 5 and checkpoint format 4. It rejects restoration from an active owner, a backup from an older epoch, and an independently checkpointed registry whose older history signature changed.
 
-A matching frozen backup restores into an empty database and object directory. Neither cell can serve that frozen state before activation. An operator-signed transition activates the receiving cell, which reads the original workflow and observations and replays the original receipt. The separate source database remains frozen.
+After the freeze and backup, the test stops PostgreSQL and moves both the original database and object directory out of the serving paths. A matching backup restores into a fresh cluster and empty object directory. Neither cell can serve that frozen state before activation. An operator-signed transition activates B at epoch 3. The receiving cell reads the original workflow and observations, replays the original receipt and accepts a new capture.
+
+The test freezes B at epoch 4 and loses its storage in the same way. A third cluster rejects the older snapshot against the latest checkpoint. It recovers B's snapshot, activates A at epoch 5 and verifies both graphs and idempotency receipts. Timings run from database shutdown to verified reads and receipt replays. They include local cluster initialization. This exercise uses a single host, quiescent writers and planned checkpoints. A network partition, replication lag and regional recovery under sustained traffic require separate infrastructure tests.
 
 ## Sign and route from the CLI
 

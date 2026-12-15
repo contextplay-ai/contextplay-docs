@@ -5,6 +5,9 @@ From the repository root with the locked Python environment and PostgreSQL serve
 ```sh
 cargo build --locked --workspace
 node tests/governance.mjs
+node tests/governance.mjs --reviewer-revocation
+CONTEXTPLAY_GOVERNANCE_BROWSER=chromium node tests/governance.mjs
+CONTEXTPLAY_GOVERNANCE_BROWSER=webkit node tests/governance.mjs
 ```
 
 The suite creates a disposable PostgreSQL cluster, an isolated object directory and random credentials. The registered research workflow runs against its offline synthetic fixtures. Separate development, selection and holdout groups supply release-eligible evidence for prompt, shared context and memory changes.
@@ -18,3 +21,5 @@ The suite covers several authorization and release paths.
 - The decision log links canonical record digests, records before and after versions, and omits private plan text, incident references and follow-up notes. The standalone verifier checks signed checkpoints and detects a truncated history.
 - A data change requires distinct signers for the binding owner, data owner, security reviewer and service owner roles. The suite checks that an old generation cannot authorize a new signoff, and that a governed database refuses to open with governance disabled. A trusted policy replacement rotates the stored binding and blocks receipt replay and queue claims on processes that still hold the old binding. A current worker rejects jobs admitted under the old binding and executes a fresh submission.
 - A bounded study exception covers one exact text edit to one registered baseline. The suite checks independent security approval, the staging and destination review scope, expiry inherited by the evidence, and denial after withdrawal or the approved deadline. A queued study whose approval is withdrawn before the worker claims it fails without a completed study receipt. Emergency rollback denies an exceptional release even while its exception is current. Revocation skips that release in the fallback history and restores an eligible ordinary version.
+
+The browser runs require Python Playwright with the named engine installed. They use separate role-bound sessions for reviews, signoffs, rollback, revocation and follow-up, and check the action forms at widths of 320, 768 and 1440 pixels. A reviewer form held open across a concurrent stage must receive a stale generation response. The registered revocation case restarts a static team after removing the reviewer role and membership, checks that restoring both leaves the original review unusable, and stages only after a fresh independent review. The Slides check in `node tests/team.mjs` also withdraws a signer's grant during publication and restores the grant before another service request. The previous release stays active, and staging requires fresh approval.

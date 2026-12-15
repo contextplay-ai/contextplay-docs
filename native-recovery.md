@@ -2,17 +2,7 @@
 
 A reviewer can close a process at a human interrupt and continue in another process. The worker saves encrypted state only when explicitly asked to suspend. The default [native registration](native-forks.md) stays in memory. Use synthetic data unless the data owner has authorized storage of the entire selected state, including earlier answers, prompts, fixtures and tool arguments.
 
-```mermaid
-flowchart LR
-    A[Paused native thread] --> B[Detach and encrypt]
-    B --> C[Store ticket in trusted host records]
-    C --> D[Verify build, pin, sources and permissions]
-    D --> E[Check native round trip]
-    E --> F[Consume SQLite row]
-    F --> G[Claim ticket on independent volume]
-    G --> H[Reauthorize and issue fresh challenge]
-    H --> I[Approve exact responses and resume]
-```
+[![Recovery from an encrypted native task ticket](diagrams/native-recovery.svg)](diagrams/native-recovery.svg)
 
 ## Verify the build before loading the graph
 

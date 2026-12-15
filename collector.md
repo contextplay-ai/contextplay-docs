@@ -23,17 +23,7 @@ Authentication, live grants, placement, deletion checks and idempotency still ap
 
 ## Admission and retries
 
-```mermaid
-flowchart LR
-    A[Authorized request] --> B[Local permits]
-    B --> C[Bounded JSON upload]
-    C --> D[Project lock and pin check]
-    D --> E{Existing receipt?}
-    E -->|Yes| F[Replay after checks]
-    E -->|No| G[Reserve shared quota]
-    G --> H[Validate encrypted storage and live authority]
-    H --> I[Commit pointer, receipt and debit]
-```
+[![Capture admission, deduplication and quota accounting](diagrams/collector.svg)](diagrams/collector.svg)
 
 The collector reserves one per-scope slot and one process slot before buffering the body. Each replica has its own slots. The rolling ledger is shared. Send uncompressed JSON with one stable `Idempotency-Key`. The byte limit includes whitespace, excluding HTTP framing. Slides accepts up to 100 events, registered routes up to 128, and the operator may lower the limit. Read the [accounting guide](intake.md) for duplicate and replay behavior.
 

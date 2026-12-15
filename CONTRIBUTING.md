@@ -37,3 +37,17 @@ served from the `site/` directory under a project subpath with no build step.
 ## License
 
 [Apache License 2.0](LICENSE) · [Notices](NOTICE)
+
+## Architecture diagrams
+
+The handbook and framework guides use static SVGs. Select any diagram to open the full-size vector drawing. Each diagram has a text description, and its surrounding section explains the flow. The browser can display it offline with scripting disabled.
+
+Edit the corresponding entry in `diagrams/sources.json`. From the recursive core checkout, run the following with the documented Playwright and Chromium installation.
+
+```sh
+npm install --prefix tmp/renderer --ignore-scripts --no-audit --no-fund mermaid@11.12.2
+python3 scripts/compile_diagrams.py tmp/renderer/node_modules/mermaid/dist/mermaid.min.js
+python3 tests/diagrams.py
+```
+
+The compiler verifies the renderer digest and disables network access. Commit the updated source and drawing in the same repository. Only compiled images are included on Pages.

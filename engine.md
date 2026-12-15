@@ -2,14 +2,7 @@
 
 The studio owns one synthetic slide application. Rust loads the annotated [studio configuration](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/config.yaml), opens the SQLite registry, pins a bundle, and computes a replay plan. The SDK worker invokes the registered LangGraph application for full workflow, node, and branch runs. Each arm gets a separate process and graph thread. The worker uses a typed `StateGraph`, conditional routes, and an in-memory checkpointer discarded at the end of the arm. [Graph API](https://docs.langchain.com/oss/python/langgraph/graph-api), [persistence](https://docs.langchain.com/oss/python/langgraph/persistence)
 
-```mermaid
-flowchart LR
-    A[Brief and audience] --> B[Outline]
-    B --> C[Title]
-    B -->|Skip title| E[Target not reached]
-    C -->|Another visit| C
-    C --> D[Layout]
-```
+[![Branches and repeat visits in Slides Studio](diagrams/engine.svg)](diagrams/engine.svg)
 
 | Scope | Inputs | Result |
 | --- | --- | --- |

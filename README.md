@@ -17,16 +17,7 @@
 
 A request contains the context for one call. A workflow decides which calls run and how outputs connect them. [Rendering](render-core.md) prepares a request, [planning](planner.md) chooses the allowed operation and [tracing](traces.md) records what happened. A trace can be useful even when its contents are insufficient for replay.
 
-```mermaid
-flowchart LR
-    D[One draft] --> P[Planner]
-    P --> I[Approved writer input]
-    P --> R[Workflow entry]
-    R --> E[Extract]
-    E --> W[Writer]
-    I --> W
-    W --> C[Compare evidence]
-```
+[![From one draft through prompt or workflow scope to a comparison](diagrams/readme.svg)](diagrams/readme.svg)
 
 Read the [platform architecture](platform-architecture.md) for the design, the [acceptance review](acceptance-review.md) for open limits and the [test guide](verification.md) for reproduction steps.
 
@@ -70,6 +61,7 @@ Use [repository operations](https://github.com/contextplay-ai/contextplay/blob/6
 | [Metered local experiments](dispatch.md) | Per-call limits, stable retries, uncertain outcomes and signed reconciliation |
 | [Offline worker admission](worker-supply.md) | Sign and review a staged Python installation, bind queued work and revoke a build |
 | [Operations](operations.md) | Retention, backup and recovery checks |
+| [Incident response](incident-response.md) | Contain a failed rollout, provider interruption, access incident or service outage and verify recovery |
 | [Native forks](native-forks.md) and [replay capture](replay-capture.md) | Trusted application runs and recoverable inputs |
 | [Campaigns](campaign.md) | Evaluation and optimization evidence |
 | [Queued study recovery](study-storage.md) | Encrypted evaluation pages, progress counters, crash recovery and cancellation |

@@ -2,12 +2,7 @@
 
 This optional service shares registered workflows, experiments and Slides Studio between authenticated clients. Start with local mode for single-user work. The team profile needs a dedicated PostgreSQL database, a private local filesystem volume shared by the service and worker, and an independent key per tenant.
 
-```text
-Browser, SDK or CLI ── bearer token ──► Rust API
-                                       ├── PostgreSQL project lock, receipts, jobs, approvals, audit
-                                       ├── encrypted project snapshot on a private shared volume
-                                       └── bounded experiment worker ──► isolated synthetic executions
-```
+[![Authenticated clients use the Rust service for protected storage and synthetic jobs](diagrams/team.svg)](diagrams/team.svg)
 
 ## Start a disposable pilot
 
@@ -70,7 +65,7 @@ The operator controls `platform.rollout` in the project YAML. With monitoring en
 
 ## Slides Studio approval and staging
 
-An editor saves a version and runs a holdout evaluation for that revision. A passing result creates a time-limited pending review. For federated approvals the version must be persisted. The first save records the saving actor and all drafters of the same content in this scope up to that point, including copies and saves by revision. Later copies cannot rewrite this record. The reviewer must be independent of those contributors and the evaluator. A different reviewer posts `{evidence_id, revision, expected_generation}` to `approvals`. This advances staging and makes the signed candidate available at `channels/staging/manifest`. The production channel remains unchanged. The publisher sends the same fields and `action: promote` to `channels/production/transitions`. The underlying service repeats its evidence checks. Rollback is a publisher action with `action: rollback` and the current generation.
+An editor saves a version and runs a holdout evaluation for that revision. A passing result creates a time-limited pending review. For federated approvals the version must be persisted. The first save records the saving actor and all drafters of the same content in this scope up to that point, including copies and saves by revision. Later copies cannot rewrite this record. The reviewer must be independent of those contributors and the evaluator. A different reviewer posts `{evidence_id, revision, expected_generation}` to `approvals`. This advances staging and makes the signed candidate available at `channels/staging/manifest`. The production channel remains unchanged. The publisher sends the same fields and `action: promote` to `channels/production/transitions`. The service checks the signer against the current team roster and source grant at staging read and publication. It rechecks the signer before the transaction commits. Static role and membership changes take effect when the service restarts with the updated team file. Startup checks previously recorded static reviewer rosters before opening its listener. An observed change to the eligible reviewer set advances an authority epoch for that workflow. It invalidates provisional approvals from earlier epochs, even if access returns. Seek a fresh independent approval at the active generation. An existing evaluation can be used while it remains current. An authority change fully reversed before a service observes it leaves no evidence. Stop old replicas before upgrading and obtain fresh approval for provisional releases after upgrade or database restore. Rollback is a publisher action with `action: rollback` and the current generation.
 
 Send a unique `Idempotency-Key` on each POST that changes the project. Reuse it only for the same operation. Receipts are scoped to the actor and project. Job cancellation uses its job ID directly. Provide a matching `If-Match` generation for a production change. The API serializes project changes with a PostgreSQL row lock. The project pointer, generation, successful response receipt and outbox event commit together. A changed generation, grading policy or holdout invalidates the staging lookup. Already issued pins remain valid until expiry. Resolving production inside an existing run never changes its original pin.
 
@@ -100,11 +95,7 @@ Use synthetic data. The project lock spans evaluation, the temporary database is
 
 Use the same [team YAML](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/team.example.yaml) on all API and worker processes serving a project. The project operator sets `queue` limits and an optional `queue_weight` for each tenant. The default weight is 1 and the allowed range is 1 through 100. The service serializes schema changes with a PostgreSQL transaction lock and records the applied schema digest. Simultaneous worker starts reuse an initialized schema.
 
-```text
-HTTP request → authorization → project lock → receipt lookup → capacity check → sealed job
-Worker poll → scheduler lock → available tenant heads → reserve calls and lease → commit
-Worker execution → project transaction → lease and grant checks → result and charge → commit
-```
+[![Admission, scheduling and execution each check authority before committing work](diagrams/queue.svg)](diagrams/queue.svg)
 
 | Setting | Default | Enforcement |
 | --- | ---: | --- |

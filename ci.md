@@ -6,10 +6,10 @@
 | --- | --- |
 | Workflow and shell lint | Pinned actionlint and ShellCheck check the workflow definitions and CI scripts. |
 | Test (core) | Rust formatting, Clippy with warnings denied, [dependency and unsafe boundaries](rust-graph.md), release policy tests, workspace tests, Python and TypeScript SDKs, local examples, CLI, component and trace APIs, replay and observation integration, and public repository checks. |
-| Test (browser) | Chromium and WebKit exercise the workbench, team APIs, federated sign-in and documentation site. |
+| Test (browser) | Chromium and WebKit exercise the workbench, team APIs, federated sign-in, governed releases and rendered diagrams in the published handbook. |
 | Test (clients) | Packaged Go and JVM clients, Go race tests, Java assertions and transport conformance against local services. |
 | Test (native) | Minimum Rust 1.89 compilation, native Python and Node bindings, planner and renderer parity, wheel and npm package installation on clean paths. |
-| Test (frameworks) | Six standalone tracks plus native SDK integration tests with separate CrewAI dependencies. |
+| Test (frameworks) | Six standalone tracks, copied single-file lessons, local HTTP checks and native SDK integration tests with separate CrewAI dependencies. |
 | Required checks | Reports success only after lint and the entire test matrix succeed. |
 
 The merge rule should require the exact **Required checks** status from GitHub Actions. Add it after the first CI run registers the check. Keep the job name stable and avoid path filters on the required workflow so docs-only changes and merge queue updates receive the same check. When it fails, inspect the failed shard in the same run. Cancelled and skipped dependencies fail the gate.
@@ -34,13 +34,34 @@ See the [local verification prerequisites](https://github.com/contextplay-ai/con
 
 ## Downloadable release packages
 
-[Release packages](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/.github/workflows/package.yml) runs on `v*` tags and on demand. It reruns the required verification from the selected revision, then uploads an Actions artifact named by commit. It contains a Linux x86-64 archive of the Rust binaries, sample configuration and browser files, plus the ordinary Python and npm packages, worker requirements, both [native bindings](native-packages.md), Go source ZIP, JVM JAR and two compatibility records. Use the Actions run associated with the intended commit. The artifact is retained for 30 days and can be checked after extraction.
+[Release packages](https://github.com/contextplay-ai/contextplay/blob/main/.github/workflows/package.yml) runs on `v*` tags and on demand. These gates apply once the corresponding workflow update reaches core main. Older runs without both attestations are ineligible. The workflow requires a protected main or version tag and verifies that the commit is on main. Required CI, extended verification and two live disposable Compose recovery profiles must pass on that revision before packaging. Check the separate recovery report in the same run. The packaging job uploads an Actions artifact named by commit. It contains a Linux x86-64 archive of the Rust binaries, sample configuration and browser files, plus the ordinary Python and npm packages, worker requirements, both [native bindings](native-packages.md), Go source ZIP, JVM JAR and two compatibility records. Use the Actions run associated with the intended commit. The artifact is retained for 30 days and can be checked after extraction.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
 ```
 
-The checksums detect corrupt or mismatched downloads. Signed offline distribution uses a separately authenticated manifest and public key. This workflow requires read-only repository access and uploads artifacts only to the workflow run. [Signed bundle procedure](restricted-host.md).
+The checksums detect corrupt or mismatched downloads. Signed offline distribution uses a separately authenticated manifest and public key. An isolated signing job downloads the immutable artifacts, rejects digest mismatches and creates [build provenance and SBOM attestations](https://github.com/actions/attest) for each file. The software inventory is a separate SPDX artifact. The signing job has no checkout or application code execution. Use only candidates with a successful signing job and verify every package against the reviewed source SHA and workflow. The verification and package jobs retain read-only repository access.
+
+```sh
+(
+  set -eu
+  : "${APPROVED_SHA:?Set the independently approved commit SHA}"
+  test "${#APPROVED_SHA}" -eq 40
+  case "$APPROVED_SHA" in *[!a-f0-9]*) exit 1 ;; esac
+  test -s SHA256SUMS
+  for file in ./*; do
+    test -f "$file" && test ! -L "$file" || exit 1
+    for predicate in https://slsa.dev/provenance/v1 https://spdx.dev/Document; do
+      gh attestation verify "$file" --repo contextplay-ai/contextplay \
+        --signer-workflow contextplay-ai/contextplay/.github/workflows/package.yml \
+        --source-digest "$APPROVED_SHA" --predicate-type "$predicate" || exit 1
+    done
+  done
+  shasum -a 256 -c SHA256SUMS
+)
+```
+
+Run this in the extracted package directory with the approved commit supplied independently. Keep the SBOM outside that directory. For offline installations see the [Signed bundle procedure](restricted-host.md).
 
 ## Optional framework coverage
 
@@ -73,4 +94,4 @@ The first trace should contain only `title`. The second should include `outline`
 
 `release-compatibility.json` identifies all nine payloads by role, target, runtime, supported wire formats and SHA-256. It also pins the build locks and shared fixture files. `client-compatibility.json` describes the Go and JVM client methods separately. Verify the package directory from the matching source on its build platform with `.venv/bin/python scripts/ci/compatibility.py /path/to/packages --check`. Keep this directory free of extracted files.
 
-The package job uses an isolated, hash-locked maturin installation. The resulting stable ABI wheel and Node-API tarball are platform specific. Use the ordinary SDK when the optional native target is unavailable. Native packages on Linux require a compatible glibc environment. The compatibility records and checksums are unsigned. For offline authorization use the separate [signed host procedure](restricted-host.md). Native bindings are outside that host bundle.
+The package job uses an isolated, hash-locked maturin installation. The resulting stable ABI wheel and Node-API tarball are platform specific. Use the ordinary SDK when the optional native target is unavailable. Native packages on Linux require a compatible glibc environment. Local packaging generates unsigned files. Hosted attestations are separate from the package set. For offline authorization use the separate [signed host procedure](restricted-host.md). Native bindings are outside that host bundle.

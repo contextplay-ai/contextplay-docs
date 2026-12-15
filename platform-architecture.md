@@ -6,20 +6,7 @@ A developer investigating a poor report should be able to change the analysis in
 
 ## Ownership and trust
 
-```text
-Existing application
-  ├─ run scope → verified local pin → local renderer → existing client → provider
-  └─ approved observations → bounded SDK queue → collector ──────────────┐
-                                                                       ↓
-Browser / CLI / CI → /v1/projects/{project} → Rust service → project registry
-                                              ├─ plans and policy      ├─ versions and channels
-                                              ├─ trials and scoring    ├─ cases and read sets
-                                              └─ jobs and leases       └─ audit and outbox
-                                                    ↓
-                               isolated request executor OR registered application
-                                                    ↓
-                                output + read log + proposed effects + usage
-```
+[![Application inference, capture, control and isolated experiments](diagrams/platform-architecture.svg)](diagrams/platform-architecture.svg)
 
 The application owns its graph and normal inference. It resolves a release at run entry, then passes the pin to children, retries and worker handoffs. Capture and registry outages must have explicit independent behavior. The SDK can use a still-valid compatible cached pin. Without one it uses an approved bundled default or fails configuration. Optional capture sheds payloads first and reports gaps. Mandatory capture follows the deployment's explicit failure rule. Never make production inference wait on an experiment.
 
@@ -66,11 +53,7 @@ A complete request can lack the reads needed to rebuild it. A successful rebuild
 
 ## Execute one draft at different boundaries
 
-```text
-Query → Research → Analysis → Writing → Editing → Report
-                     ↑
-             selected binding
-```
+[![Analysis is the selected binding in the research workflow](diagrams/platform-architecture-2.svg)](diagrams/platform-architecture-2.svg)
 
 Preview resolves a baseline once and binds its generation, candidate, workflow and worker versions, input and fixture digests, scope, comparison choice, policy, destination, allowed effects and budget. Display changed fields, fidelity, expected work and maximum spend. Recheck access and the digest before execution, including when a queued job starts. Stale previews require a new decision. A preview never calls a paid model.
 

@@ -6,16 +6,7 @@ The Python worker builds and executes versioned workflows from manifests. The Ru
 
 The [research manifest](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/workflows/research.yaml) runs offline. It accepts an object with a `query` string of 1–160 characters. Try `battery storage`, `grid storage`, or `heat pumps` for a versioned synthetic catalog read. Other queries use the candidate pool and synthetic research response without a catalog read. The model is deterministic and its outputs are specified by the manifest.
 
-```mermaid
-flowchart LR
-    I[Query] --> R[Research]
-    I --> S[Source review]
-    R --> A[Analysis]
-    S --> A
-    A --> W[Writing]
-    W --> E[Editing]
-    W --> F[Staged draft note]
-```
+[![Parallel research, analysis, writing and staged effects](diagrams/runtime.svg)](diagrams/runtime.svg)
 
 Research runs `gather` and `synthesize`. Source review visits its `review` call twice. The analysis join waits for both agents, then runs `analyze` and `verify`. Writing and editing each run once. Full execution makes eight model calls and stages a draft note for inspection.
 

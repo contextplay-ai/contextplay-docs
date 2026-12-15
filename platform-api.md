@@ -16,20 +16,7 @@ The result contains `id`, `name`, `manifest`, `default_version`, and `discovery`
 
 Each `POST` requires `Content-Type: application/json` and `Idempotency-Key`. A successful retry with the same actor, key, route, and canonical request returns the persisted response. Reusing that key for a different request returns `CONFLICT`. The operation and its receipt commit together. The team service also verifies permissions, tenancy and signed runtime pins. Every project-scoped request resolves resources inside the caller's service scope.
 
-```mermaid
-flowchart LR
-    Manifest[Registered manifest] --> Version[Immutable context version]
-    Version --> Plan[Scope preview]
-    Plan --> Run[Paired execution]
-    Version --> Matrix[Dataset matrix]
-    Matrix --> Selection[Selection frontier]
-    Selection --> Holdout[Independent holdout]
-    Holdout --> Review[Environment review]
-    Review --> Stage[Staging]
-    Stage --> Canary[Canary allocation]
-    Canary --> Release[Stable version]
-    Release --> Rollback[New rollback generation]
-```
+[![Workflow version, paired runs, evaluation and release gates](diagrams/platform-api.svg)](diagrams/platform-api.svg)
 
 All resource paths in the following sections start at `/workflows/{id}`.
 
@@ -210,6 +197,51 @@ Erasure removes a whole workflow and its descendant revisions, branches, plans, 
 3. Use `GET /tombstone` to confirm the erasure. Other workflow reads, cached receipts, and new submissions using the erased ID are fenced. Repeating the exact erase key returns the tombstone.
 
 Team erasure removes scoped queued jobs and completed job bodies, deletes tracked response receipts, and replaces the encrypted active snapshot. In the pilot, historical unindexed response receipts are fenced before lookup. Independent backups, exported artifacts, client-side caches, and PostgreSQL/filesystem physical reclamation follow their own retention controls. An offline lease can remain usable until expiry if a client has not received the authority's invalidation. Case or run deletion without erasing its dependent workflow is unavailable.
+
+### Withdraw one subject from an exclusive workflow
+
+Team operators can opt in through `subject_lineage` in team YAML. Use this
+only when trusted ingestion gives a subject its own workflow and keeps each
+of its stored derivatives in that scope. An operator must independently
+verify exclusivity and completeness before attesting an inventory. Mixed
+workflows, shared subject data across workflows, and unknown lineage are
+ineligible. A request body may select an opaque subject handle. Lineage and
+the inventory digest come from the operator file.
+
+Start with an ordinary `POST /erasure-plan` for the workflow. Inspect the
+inventory and record its fingerprint in the version 1 inventory file.
+Use a random UUID v4, keep its identity mapping outside the service, and
+set an expiry in Unix seconds. Protect the file as a trusted operator input
+and replace it atomically when classification changes. For example:
+
+```yaml
+version: 1
+entries:
+  - tenant: sandbox
+    project: studio
+    workflow: subject-workspace-a
+    subject: "c389b56d-53fb-4a6b-bb8a-db9441f24fb9"
+    inventory_sha256: "<fingerprint from the independently verified preview>"
+    expires_at: 1800000000
+```
+
+1. The `eraser` submits `POST /subject-erasure-plan` on the workflow with
+   `{"subject":"c389b56d-53fb-4a6b-bb8a-db9441f24fb9"}` and a fresh idempotency key.
+2. The same actor submits `POST /subject-erase` with `subject`, `plan`, `confirm`
+   and `expected_digest`. Use the subject preview's plan ID and fingerprint,
+   and the exact workflow ID for confirmation.
+3. Confirm the permanent workflow deletion with `GET /tombstone`. The
+   operation publishes the existing workflow invalidation and keeps the
+   tombstone free of subject handles. A matching retry can use the original
+   idempotency key while the operator attestation is current.
+
+If the inventory, including job state or lease fence, changes before commit,
+the withdrawal needs a fresh review and attestation. A missing, expired,
+malformed, or ambiguous operator inventory denies the subject operation.
+Keep unclassified scopes isolated while directing them to the appropriate
+manual privacy review. Use the [independent deletion checkpoint](operations.md#backup-and-recovery-drill)
+when restoring a backup taken before the withdrawal. Track external copies,
+legal holds and expiry through the operator's retention process.
 
 ## What changes invalidate a preview or allocation
 
