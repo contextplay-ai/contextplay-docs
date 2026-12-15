@@ -8,7 +8,7 @@ npm run build --prefix sdk/typescript
 node tests/dispatch-postgres.mjs
 ```
 
-The suite starts a disposable PostgreSQL cluster on a private Unix socket and provisions it with [the dispatch schema](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/scripts/dispatch-postgres.sql). It starts an HTTP fixture on loopback that records each synthetic send and returns fixed token counts. The Rust dispatch CLI and the Python and TypeScript SDKs use that fixture and a freshly generated reconciliation key. The suite stops PostgreSQL and removes its temporary files after the checks.
+The suite starts a disposable PostgreSQL cluster on a private Unix socket and provisions it with [the dispatch schema](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/scripts/dispatch-postgres.sql). It starts an HTTP fixture on loopback that records each synthetic send and returns fixed token counts. The Rust dispatch CLI and the Python and TypeScript SDKs use that fixture and a freshly generated reconciliation key. The suite stops PostgreSQL and removes its temporary files after the checks.
 
 | Check | Expected evidence |
 |---|---|

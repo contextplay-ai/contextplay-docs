@@ -2,13 +2,13 @@
 
 Use these clients to invoke ContextPlay from an existing application. The server still owns planning, validation, model access, jobs and releases. A request scope carries a project and a bearer for one client instance. A draft is explicit in the request. Neither client inspects framework state, captures prompts automatically, runs a local planner or installs a release. Both expose explicit verification for the signed kit channel index.
 
-* [Go module](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/sdk/go-client/README.md) uses the caller's context and returns a response alongside an HTTP error for rejected requests.
-* [JVM sources](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/sdk/jvm-client/README.md) use Java 25 scoped values. Use the client's capture method before submitting a callback to another thread. Check the returned status before consuming JSON.
+* [Go module](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/sdk/go-client/README.md) uses the caller's context and returns a response alongside an HTTP error for rejected requests.
+* [JVM sources](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/sdk/jvm-client/README.md) use Java 25 scoped values. Use the client's capture method before submitting a callback to another thread. Check the returned status before consuming JSON.
 * Provide a trusted service origin. Use HTTPS for remote connections and literal loopback HTTP for local tests. Keep scopes short. Never let an incoming request supply the service origin or insert credentials into a JSON body. A captured callback retains its credentials until released.
 
 ## Observe a local application
 
-Start with the offline [Go](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/examples/go/README.md) or [Java](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/examples/jvm/README.md) museum example. The [Go recorder](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/sdk/go-client/README.md) and [JVM recorder](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/sdk/jvm-client/README.md) can be used without an HTTP client. Instrument only an approved run.
+Start with the offline [Go](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/go/README.md) or [Java](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/jvm/README.md) museum example. The [Go recorder](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/sdk/go-client/README.md) and [JVM recorder](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/sdk/jvm-client/README.md) can be used without an HTTP client. Instrument only an approved run.
 
 1. Allocate a fresh recorder and a non-sensitive run ID. Use 1 to 128 ASCII letters, digits, periods, underscores or hyphens, beginning with a letter or digit. Use the recorder for one workflow and tenant only. IDs in a graph are scoped by tenant, project and workflow.
 2. Pass a Go child context or use Java's scoped `where` callback. Enclose application work in graph, agent, task, tool or model callbacks. Pass explicit context to goroutines. In Java, use `ObservationRecorder.capture` for executor handoff and join before returning. Adding HTTP credentials is a separate action.
@@ -17,7 +17,7 @@ Start with the offline [Go](https://github.com/contextplay-ai/contextplay/blob/d
 5. For explicit delivery to a compatible service, use `ObserveWorkflow` in Go or `observeWorkflow` in Java. Keep the bytes and idempotency key together. A new snapshot with additional events needs a new key. A different batch key with identical event IDs and content reports duplicates. Inspect HTTP errors separately from application outcomes.
 6. Retrieve the result with `ObservedGraph` or `observedGraph` and the same workflow and run ID. A collector credential alone cannot read it. Viewers without payload access see observed nodes and edges, while the declared workflow is withheld.
 
-For example, the [shared callback test](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/tests/remote/observations.mjs) runs a writer, a catalog tool and an answer model. The first synthetic provider attempt fails before dispatch. The second succeeds. Five terminal events produce three nodes, two parent edges and two attempts on the answer. The graph records metadata only. A completed hook does not establish complete execution evidence. The [provider stream wrappers](provider-streams.md) add terminal framing metadata. They leave the native chunks with your application. Automatic interception and local replay are outside these recorders.
+For example, the [shared callback test](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/tests/remote/observations.mjs) runs a writer, a catalog tool and an answer model. The first synthetic provider attempt fails before dispatch. The second succeeds. Five terminal events produce three nodes, two parent edges and two attempts on the answer. The graph records metadata only. A completed hook does not establish complete execution evidence. The [provider stream wrappers](provider-streams.md) add terminal framing metadata. They leave the native chunks with your application. Automatic interception and local replay are outside these recorders.
 
 ## Build client packages
 
@@ -34,7 +34,7 @@ Extract `contextplay-go.zip` and point the consuming Go module's local replaceme
 
 ## Choose a contract before making a call
 
-The [v1 route catalog](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/contracts/remote.yaml) lists 21 live operations. Bodies and responses are raw JSON bytes so callers can use their own serialization. Both clients enforce required transport arguments and the expected successful status. Server authorization and request validation remain in effect. The catalog's required capabilities are checked at generation time. The kit methods require a matching response profile at runtime. There is no automatic downgrade or negotiation of individual features.
+The [v1 route catalog](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/contracts/remote.yaml) lists 21 live operations. Bodies and responses are raw JSON bytes so callers can use their own serialization. Both clients enforce required transport arguments and the expected successful status. Server authorization and request validation remain in effect. The catalog's required capabilities are checked at generation time. The kit methods require a matching response profile at runtime. There is no automatic downgrade or negotiation of individual features.
 
 | Task | Default service profile | Team kit-v1 profile |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ The [v1 route catalog](https://github.com/contextplay-ai/contextplay/blob/d06912
 | Inspect a release | `manifest` returns signed team claims. Its ETag identifies the current lease representation. | `referenceChannel` reads the named channel and its strong ETag |
 | Request a change | `transition` needs the decimal `payload.generation` as If-Match and the same number as `expected_generation`. Approval and permission checks still apply. | `referenceTransition` takes the channel ETag as If-Match |
 
-Go capitalizes operation names. Five reference methods come from the pinned [kit operation catalog](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/contracts/kit-v1.yaml). A sixth, `referenceInputs`, discovers the authorized input IDs. These methods explicitly select the [team kit contract](kit-api.md). A successful response must identify the same profile once. Both the live team service and a separate transport peer exercise the profile. Never retry a write under another profile after a protocol failure.
+Go capitalizes operation names. Five reference methods come from the pinned [kit operation catalog](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/contracts/kit-v1.yaml). A sixth, `referenceInputs`, discovers the authorized input IDs. These methods explicitly select the [team kit contract](kit-api.md). A successful response must identify the same profile once. Both the live team service and a separate transport peer exercise the profile. Never retry a write under another profile after a protocol failure.
 
 Use `VerifyKitChannel` in Go or `verifyKitChannel` in Java with an independently pinned key and the expected tenant and project. These helpers support ASCII letters, digits, dots, hyphens and underscores in identifiers of 1–128 characters, excluding dot navigation segments. Some broader tenant names accepted by team YAML need direct verification. Reading a response alone does not verify the signature. See the [client checks](kit-clients.md).
 
@@ -67,7 +67,7 @@ See the [Slides API](api.md), [registered workflows](platform-api.md) and [team 
 
 ## Regenerate and verify
 
-Use the [repository prerequisites](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/README.md#verify), Go 1.22 or later with the race detector and a C compiler, and JDK 25 or later on PATH. Run from the repository root.
+Use the [repository prerequisites](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/README.md#verify), Go 1.22 or later with the race detector and a C compiler, and JDK 25 or later on PATH. Run from the repository root.
 
 ```sh
 .venv/bin/python scripts/generate-clients.py --check
@@ -77,6 +77,6 @@ scripts/test-remote.sh
 
 Omit `--check` to write both generated files after a reviewed route change. The generator reads the live and kit operation catalogs in `contracts/`. The optional handoff check verifies the kit catalog against its pinned source archive. [Public kit contract](kit-public.md)
 
-The test script builds in a temporary directory with Go module downloads disabled. It runs the language tests, the [shared conformance suite](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/tests/remote/conformance.mjs), and temporary PostgreSQL services with synthetic tenants and offline model data. No deployed service or API key is required.
+The test script builds in a temporary directory with Go module downloads disabled. It runs the language tests, the [shared conformance suite](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/tests/remote/conformance.mjs), and temporary PostgreSQL services with synthetic tenants and offline model data. No deployed service or API key is required.
 
-Both client suites and the team, queue, trace, key rotation and placement recovery tests use the same [startup parser](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/tests/remote/ready.mjs). They wait for the complete loopback address line from the temporary server. A partial address, including a partial port, keeps the client waiting. The conformance test checks every incomplete prefix and both common line endings before launching the drivers.
+Both client suites and the team, queue, trace, key rotation and placement recovery tests use the same [startup parser](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/tests/remote/ready.mjs). They wait for the complete loopback address line from the temporary server. A partial address, including a partial port, keeps the client waiting. The conformance test checks every incomplete prefix and both common line endings before launching the drivers.

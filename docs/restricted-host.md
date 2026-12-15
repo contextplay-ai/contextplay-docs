@@ -14,7 +14,7 @@ Use a dedicated account, a trusted interpreter and trusted path ancestors. Keys 
 
 ## Produce the artifacts
 
-On a trusted build machine with the [project prerequisites](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/README.md#verify), prepare the build and an empty output directory. This example targets the current host. The service needs Unix-domain sockets. The checked build ran on macOS ARM64.
+On a trusted build machine with the [project prerequisites](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/README.md#verify), prepare the build and an empty output directory. This example targets the current host. The service needs Unix-domain sockets. The checked build ran on macOS ARM64.
 
 ```sh
 uv sync --locked
@@ -40,7 +40,7 @@ The resulting directory contains the planner, the service, a Python wheel, an np
 
 ## Verify before installation
 
-Use a separately trusted copy of [the verifier](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/scripts/package_release.py) and a trusted Python 3.11+ interpreter with cryptography 44 or later. Authenticate both the Base64 public key and the exact current manifest SHA-256 through your operator channel. A digest shipped with the bundle can check accidental corruption only. Keep the latest approved pin outside release storage. Withdraw the pin and stop affected hosts when trust is revoked. Recheck before restart. No automatic recall of a running process is provided.
+Use a separately trusted copy of [the verifier](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/scripts/package_release.py) and a trusted Python 3.11+ interpreter with cryptography 44 or later. Authenticate both the Base64 public key and the exact current manifest SHA-256 through your operator channel. A digest shipped with the bundle can check accidental corruption only. Keep the latest approved pin outside release storage. Withdraw the pin and stop affected hosts when trust is revoked. Recheck before restart. No automatic recall of a running process is provided.
 
 Place the unpacked directory under a private parent. Choose a fresh destination under an operator-owned directory. Run the verifier before opening any package or starting any executable.
 

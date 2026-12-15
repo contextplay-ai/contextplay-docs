@@ -2,16 +2,16 @@
 
 A source checkout contains the inputs needed to generate and package the Go and
 JVM transports and test the live `kit-v1` team API. Start with the
-[repository prerequisites](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/README.md#verify).
+[repository prerequisites](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/README.md#verify).
 
-- [Operation catalog](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/contracts/kit-v1.yaml) lists the kit methods and the
+- [Operation catalog](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/contracts/kit-v1.yaml) lists the kit methods and the
   pilot's `plan-inputs` extension. Both clients retain distinct methods for the
-  [default transport](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/contracts/remote.yaml).
-- [JSON Schema definitions](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/contracts/kit-v1.schemas.json) cover both plan
+  [default transport](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/contracts/remote.yaml).
+- [JSON Schema definitions](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/contracts/kit-v1.schemas.json) cover both plan
   scopes, submission, experiment state, channel transitions and errors. The
-  [team API test](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/tests/kit-api.py) validates responses from a disposable
+  [team API test](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/tests/kit-api.py) validates responses from a disposable
   PostgreSQL-backed service. It supplies current identifiers using
-  `plan-inputs` and the [synthetic prompt fixture](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/contracts/kit-v1.prompt.json).
+  `plan-inputs` and the [synthetic prompt fixture](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/contracts/kit-v1.prompt.json).
 
 ```sh
 .venv/bin/python scripts/generate-clients.py --check

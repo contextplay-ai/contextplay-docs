@@ -4,9 +4,9 @@ Use one [dispatch ledger](dispatch-ledger.md) to limit model attempts, tokens an
 
 ## Choose a host
 
-Provision the Rust authority once using the [ledger setup](dispatch-ledger.md#provision-an-isolated-campaign) and [policy template](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/sdk/dispatch.example.yaml). Choose the workflow before initialization. Use a separate campaign for each workflow. The sample policy matches the [standalone Python slide profile](adapters.md#durable-loopback-accounting). The browser's scripted Slides Studio remains independent of that profile.
+Provision the Rust authority once using the [ledger setup](dispatch-ledger.md#provision-an-isolated-campaign) and [policy template](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/sdk/dispatch.example.yaml). Choose the workflow before initialization. Use a separate campaign for each workflow. The sample policy matches the [standalone Python slide profile](adapters.md#durable-loopback-accounting). The browser's scripted Slides Studio remains independent of that profile.
 
-For a registered workflow such as Research, change the private policy's workflow to `research`, match the tenant and project, and configure an operator-controlled copy of [config.yaml](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/config.yaml). Retain the other platform settings and use absolute paths or paths relative to the project YAML.
+For a registered workflow such as Research, change the private policy's workflow to `research`, match the tenant and project, and configure an operator-controlled copy of [config.yaml](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/config.yaml). Retain the other platform settings and use absolute paths or paths relative to the project YAML.
 
 ```yaml
 platform:
@@ -37,7 +37,7 @@ A denied or uncertain dispatch stops further guarded sends in that batch. An inc
 
 ### Instrument a Node provider
 
-Import `DispatchLedger` from `@contextplay/sdk/dispatch`. Construct it from trusted absolute `executable` and `config` paths, `reconcileKeyEnv`, `provider`, `model` and `endpoint`. The [cross-client test](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/tests/dispatch.mjs) is a runnable example. The equivalent Python client is `contextplay.dispatch.DispatchLedger`.
+Import `DispatchLedger` from `@contextplay/sdk/dispatch`. Construct it from trusted absolute `executable` and `config` paths, `reconcileKeyEnv`, `provider`, `model` and `endpoint`. The [cross-client test](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/tests/dispatch.mjs) is a runnable example. The equivalent Python client is `contextplay.dispatch.DispatchLedger`.
 
 ```ts
 const ledger = new DispatchLedger(host)
@@ -69,7 +69,7 @@ First [inspect the ledger](dispatch-ledger.md#inspect-and-reconcile-an-uncertain
 }
 ```
 
-The [signing helper](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/scripts/sign-reconciliation.py) adds the protocol domain. It reads one standard Base64 encoding of the raw 32-byte Ed25519 private seed on standard input. Keep this secret separate from the service and workers. Transfer only the signed command to the ledger operator.
+The [signing helper](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/scripts/sign-reconciliation.py) adds the protocol domain. It reads one standard Base64 encoding of the raw 32-byte Ed25519 private seed on standard input. Keep this secret separate from the service and workers. Transfer only the signed command to the ledger operator.
 
 ```sh
 # Independent signing host

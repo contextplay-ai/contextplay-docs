@@ -38,7 +38,7 @@ Revision 1 retains the missing range `[[2,2]]`. Revision 2 lists `start`, `middl
 
 ## Collector contract
 
-All routes below are relative to `/v1/projects/{project}/platform/workflows/{workflow}/`. In team mode, use a bearer token for the named tenant. Writers need the `collector` role. Readers need `viewer`. Current region and source grants also apply. The [team example](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/team.example.yaml) does not grant collection by default.
+All routes below are relative to `/v1/projects/{project}/platform/workflows/{workflow}/`. In team mode, use a bearer token for the named tenant. Writers need the `collector` role. Readers need `viewer`. Current region and source grants also apply. The [team example](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/team.example.yaml) does not grant collection by default.
 
 | Request | Result |
 | --- | --- |
@@ -59,7 +59,7 @@ The batch contains 1–128 strict [protocol 1.0 events](sources.md). Optional ba
 
 ## SDK setup
 
-Use a dedicated optional delivery queue. The [sample policy](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/sdk/streams.example.yaml) is YAML written in JSON syntax for both runtimes. It selects all synthetic runs and coalesces up to 16 native chunks into each metadata part. Set `sample_per_million` in 0–1000000 and `chunks_per_part` in 1–4096. Supply the same private 32-byte or longer sampling key through the environment. Each SDK uses the first 32 bits of HMAC-SHA256 of the run ID for deterministic selection. The key never enters the policy digest or event.
+Use a dedicated optional delivery queue. The [sample policy](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/sdk/streams.example.yaml) is YAML written in JSON syntax for both runtimes. It selects all synthetic runs and coalesces up to 16 native chunks into each metadata part. Set `sample_per_million` in 0–1000000 and `chunks_per_part` in 1–4096. Supply the same private 32-byte or longer sampling key through the environment. Each SDK uses the first 32 bits of HMAC-SHA256 of the run ID for deterministic selection. The key never enters the policy digest or event.
 
 ```python
 import os
@@ -97,7 +97,7 @@ Choose a fresh run ID for each trial. The wrappers forward native values without
 
 ## Callback providers
 
-Use [the callback examples](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/examples/streaming/README.md) when the provider delivers native values to listeners. With the observer and identity from the previous section, call `await observer.push(identity, subscribe, consume)` in Python or `await observer.push(identity, subscribe, consume, signal)` in Node. The Node signal is optional. Python exports `PushHooks` and `PushResult` from `contextplay.streams`. The Node package exports `StreamPushHooks` and `StreamPushResult`.
+Use [the callback examples](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/streaming/README.md) when the provider delivers native values to listeners. With the observer and identity from the previous section, call `await observer.push(identity, subscribe, consume)` in Python or `await observer.push(identity, subscribe, consume, signal)` in Node. The Node signal is optional. Python exports `PushHooks` and `PushResult` from `contextplay.streams`. The Node package exports `StreamPushHooks` and `StreamPushResult`.
 
 * Register exactly one source in a synchronous `subscribe(hooks)`. Node also passes the optional signal as a second argument. Return a synchronous unsubscribe function. The SDK invokes it once, including when callbacks finish during registration. Keep acquisition exception-safe when no teardown was returned.
 * Deliver one native value per `hooks.next(value, seq, final)` on the subscription event loop. Use an integer from 1 through 1,000,000,000 and an explicit boolean. Content indices and tool fragments belong to the native value. Do not traverse or reassemble them for capture. Callbacks are serial. A nested delivery fails the subscription. Schedule Python callbacks from other threads onto the event loop with `call_soon_threadsafe`.
@@ -105,7 +105,7 @@ Use [the callback examples](https://github.com/contextplay-ai/contextplay/blob/d
 * Report provider errors with `hooks.error(original)`. On normal end call `hooks.end()`. Only contiguous positions starting at 1, exactly one final marker on the last chunk and a normal end can return `complete`. Invalid framing does not interrupt native delivery. A normally ended empty, gapped or unmarked stream returns `incomplete`. The SDK flushes remaining parts and omits the terminal because protocol 1.0 has no incomplete terminal kind. Missing telemetry can produce the same projection. A synthetic sequence counter cannot detect earlier loss.
 * Early consumer stop returns `cancelled`. External task cancellation or abort propagates to the caller. A reported Python `CancelledError` or native Node `AbortError` also records cancellation and propagates. Other provider, registration or consumer errors propagate after teardown. An earlier failure survives a cleanup error. A cleanup failure alone prevents a successful terminal. Ignore callbacks after settlement. Apply an application deadline if the provider might never signal completion. A new attempt requires an explicit new call and attempt number.
 
-Run `node tests/traces.mjs` after the SDK and service builds to compare Python and Node metadata from separate PostgreSQL tenants. Run `scripts/test-packages.sh` to check the [Python protocol](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/tests/push-socket.py) and [Node socket](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/tests/push-socket.mjs) with an installed wheel and npm package. The provider waits for first-chunk acknowledgment before sending the rest. On early stop and cancellation the peer must observe close without a second write.
+Run `node tests/traces.mjs` after the SDK and service builds to compare Python and Node metadata from separate PostgreSQL tenants. Run `scripts/test-packages.sh` to check the [Python protocol](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/tests/push-socket.py) and [Node socket](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/tests/push-socket.mjs) with an installed wheel and npm package. The provider waits for first-chunk acknowledgment before sending the rest. On early stop and cancellation the peer must observe close without a second write.
 
 ## Verification boundary
 

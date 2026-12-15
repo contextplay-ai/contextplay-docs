@@ -4,13 +4,13 @@ You can see whether the application received a whole response without uploading 
 
 ## Try a broken stream
 
-From the repository root, use Go 1.22 or newer. The [Go source](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/examples/go/stream/main.go) uses an in-memory provider.
+From the repository root, use Go 1.22 or newer. The [Go source](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/go/stream/main.go) uses an in-memory provider.
 
 ```sh
 (cd sdk/go-client && GOWORK=off GOPROXY=off go run ../../examples/go/stream/main.go gap)
 ```
 
-With JDK 25 or newer, the [Java example](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/examples/jvm/stream/StreamMuseum.java) runs the same scenario. Use the [local build](remote-clients.md#build-client-packages) or substitute the JAR in the extracted delivery.
+With JDK 25 or newer, the [Java example](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/jvm/stream/StreamMuseum.java) runs the same scenario. Use the [local build](remote-clients.md#build-client-packages) or substitute the JAR in the extracted delivery.
 
 ```sh
 .venv/bin/python scripts/package-clients.py --output tmp/client-build
@@ -40,7 +40,7 @@ Run again with `retry`. The model calls the synthetic provider twice. Both attem
 
 ## Wrap a real application boundary
 
-1. Open an observation run with a fresh opaque ID. Enter one model callback. Use [ObserveProviderStream](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/sdk/go-client/README.md) or [providerStream](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/sdk/jvm-client/README.md) once per attempt. Streamed and ordinary attempts share the model's numbering. The application owns retry policy.
+1. Open an observation run with a fresh opaque ID. Enter one model callback. Use [ObserveProviderStream](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/sdk/go-client/README.md) or [providerStream](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/sdk/jvm-client/README.md) once per attempt. Streamed and ordinary attempts share the model's numbering. The application owns retry policy.
 2. In the opener, adapt the provider's next operation and cleanup method. In Go, pass the context into blocking operations and use a separate pull for `io.EOF`. In Java, signal EOF with `Optional.empty()` and use the pull handle on its owning thread inside the original callback. Join work before leaving the model. A stream that outlives the model loses its terminal observation.
 3. Supply the original content object alongside a one-based sequence number and an explicit final bit. Count transport chunks across all content parts. Several fragments can belong to one part. For protocols without a trustworthy final signal, leave the bit false. Locally generated sequence numbers can only show the order observed at that adapter.
 4. Consume chunks as they arrive. The wrappers never prefetch, retry or drain to prove completion. To report exhaustion, request the next item after the final chunk. Returning early even after seeing a final marker leaves an incomplete stream. The source must cooperate with interruption and cancellation for a blocking pull to stop promptly.
@@ -56,4 +56,4 @@ On a graph read, inspect `nodes[].attempts[].status` and `stream`. A disputed in
 
 ## Reproduce the checks
 
-Build Rust and run `scripts/test-remote.sh --observers-only` with the [client prerequisites](remote-clients.md#regenerate-and-verify). The [shared test](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/tests/remote/pull-streams.mjs) links both programs to packaged SDKs, submits all seven cases to isolated PostgreSQL tenants, checks grant withdrawal, duplicate receipts, rejected contradictions, encrypted restart and unchanged releases. Set `CONTEXTPLAY_PRE_STREAM_SERVER` to a trusted prior executable with ordinary Go and Java observation support for a separate compatibility check. The [Rust tests](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/tests/observations.rs) cover atomic rejection, graph ambiguity and retries.
+Build Rust and run `scripts/test-remote.sh --observers-only` with the [client prerequisites](remote-clients.md#regenerate-and-verify). The [shared test](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/tests/remote/pull-streams.mjs) links both programs to packaged SDKs, submits all seven cases to isolated PostgreSQL tenants, checks grant withdrawal, duplicate receipts, rejected contradictions, encrypted restart and unchanged releases. Set `CONTEXTPLAY_PRE_STREAM_SERVER` to a trusted prior executable with ordinary Go and Java observation support for a separate compatibility check. The [Rust tests](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/tests/observations.rs) cover atomic rejection, graph ambiguity and retries.

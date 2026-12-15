@@ -4,7 +4,7 @@ The optional Python fork store keeps paused native executions encrypted on one h
 
 ## Operator setup
 
-Copy [the example settings](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/sdk/fork-store.example.yaml) to an operator-owned file, set `enabled: true`, and point `database` to a private directory on a local POSIX filesystem. Relative paths resolve from the settings file. The store can create the final directory when its parent exists. The final directory must have mode `0700`. The store creates its SQLite file with mode `0600` and rejects a symlink or a database with hard links. Keep the path and its ancestors under trusted administration.
+Copy [the example settings](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/sdk/fork-store.example.yaml) to an operator-owned file, set `enabled: true`, and point `database` to a private directory on a local POSIX filesystem. Relative paths resolve from the settings file. The store can create the final directory when its parent exists. The final directory must have mode `0700`. The store creates its SQLite file with mode `0600` and rejects a symlink or a database with hard links. Keep the path and its ancestors under trusted administration.
 
 Inject a dedicated key into the environment variable named by `encryption_key_env`. Use 32 random bytes encoded as canonical standard Base64. The default `max_payload_bytes` is 4 MiB and the hard per-pause maximum is 16 MiB. The store accepts strict JSON objects with string keys, finite numbers, interoperable integers and at most 64 levels of nesting.
 

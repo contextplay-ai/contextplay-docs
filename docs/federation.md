@@ -4,7 +4,7 @@ Federation is an optional team configuration for synthetic projects. ContextPlay
 
 ## Configure the pilot
 
-Add the following block to a copy of [the team configuration](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/team.example.yaml). Replace all tenant member lists with federated members. The example keeps the rest of the team settings, including the PostgreSQL connection, separate release signing key, and separate tenant keys. Use the same files for the API and worker.
+Add the following block to a copy of [the team configuration](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/team.example.yaml). Replace all tenant member lists with federated members. The example keeps the rest of the team settings, including the PostgreSQL connection, separate release signing key, and separate tenant keys. Use the same files for the API and worker.
 
 ```yaml
 federation:

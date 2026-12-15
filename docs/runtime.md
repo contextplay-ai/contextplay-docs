@@ -4,7 +4,7 @@ The Python worker builds and executes versioned workflows from manifests. The Ru
 
 ## Try the synthetic research workflow
 
-The [research manifest](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/workflows/research.yaml) runs offline. It accepts an object with a `query` string of 1–160 characters. Try `battery storage`, `grid storage`, or `heat pumps` for a versioned synthetic catalog read. Other queries use the candidate pool and synthetic research response without a catalog read. The model is deterministic and its outputs are specified by the manifest.
+The [research manifest](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/workflows/research.yaml) runs offline. It accepts an object with a `query` string of 1–160 characters. Try `battery storage`, `grid storage`, or `heat pumps` for a versioned synthetic catalog read. Other queries use the candidate pool and synthetic research response without a catalog read. The model is deterministic and its outputs are specified by the manifest.
 
 ```mermaid
 flowchart LR

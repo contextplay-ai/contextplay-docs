@@ -8,7 +8,7 @@ Edit the second call once. Try either scope first, starting without a trace, the
 
 ## Source inventory
 
-Original design materials stay outside the public source tree. Maintainers with the original files can compare these SHA-256 values and run `scripts/verify.sh --handoff` for the additional appendix tests. The ordinary checks use the versioned schemas and synthetic fixtures in [contracts](https://github.com/contextplay-ai/contextplay/tree/d0691259f0902256cb5446f344d4e184d618721f/contracts).
+Original design materials stay outside the public source tree. Maintainers with the original files can compare these SHA-256 values and run `scripts/verify.sh --handoff` for the additional appendix tests. The ordinary checks use the versioned schemas and synthetic fixtures in [contracts](https://github.com/contextplay-ai/contextplay/tree/6a8aa809229f64531c3f832197d6ed4e62192f41/contracts).
 
 | Material | SHA-256 |
 | --- | --- |

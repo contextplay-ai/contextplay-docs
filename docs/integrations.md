@@ -74,7 +74,7 @@ Pass a parsed OTLP/HTTP JSON document to `import_traces(document)`. The importer
 
 ## Compatibility and verification
 
-The test kit in [test_integrations.py](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/sdk/python/tests/test_integrations.py) uses synthetic data. Run the local suite with `uv run pytest`. Install optional framework packages in a separate environment to exercise the additional native cases. Package installation and importing a vendor framework are separate from ContextPlay integration; metadata delivery only starts when the application supplies a sink.
+The test kit in [test_integrations.py](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/sdk/python/tests/test_integrations.py) uses synthetic data. Run the local suite with `uv run pytest`. Install optional framework packages in a separate environment to exercise the additional native cases. Package installation and importing a vendor framework are separate from ContextPlay integration; metadata delivery only starts when the application supplies a sink.
 
 | Framework | Evidence in this workspace | Capture boundary and call type |
 | --- | --- | --- |

@@ -71,7 +71,7 @@
       <section class="doc-section" id="quickstart" data-search="Quickstart|Install ContextPlay with uv and run the LangGraph chain.">
         <div class="section-title"><h2>Quickstart</h2><p>Run the LangGraph chain, then add observation by changing the command.</p></div>
         <ol class="steps">
-          <li><h3>Set up a local environment</h3><p>From the <a href="https://github.com/contextplay-ai/contextplay/tree/d0691259f0902256cb5446f344d4e184d618721f">pinned core checkout</a>, use CPython 3.13 and uv. The first install may download packages. The example runs offline.</p>
+          <li><h3>Set up a local environment</h3><p>From the <a href="https://github.com/contextplay-ai/contextplay/tree/6a8aa809229f64531c3f832197d6ed4e62192f41">pinned core checkout</a>, use CPython 3.13 and uv. The first install may download packages. The example runs offline.</p>
             <div class="code"><button type="button" class="copy">Copy</button><pre><code>uv venv --python 3.13 .venv-demo
 uv pip install --python .venv-demo/bin/python . langgraph==1.3.3 langchain-core==1.9.5</code></pre></div>
           </li>
@@ -172,7 +172,7 @@ cargo build --locked -p contextplay-plan
         <div class="section-title"><h2>Operations</h2><p>Keep local examples, live application effects and team recovery as separate operational paths.</p></div>
         <details><summary>Local reports and privacy</summary><p>No collector is contacted by default. The observer report contains metadata and the application's own logs remain separate. Keep a report only where your project permits it.</p></details>
         <details><summary>Troubleshoot a missing observer entry</summary><p>Check your CPython version, package pins and function mappings. A native extension, child process or different call path can fall outside the selected profile. Check the report's dropped count before comparing entries.</p></details>
-        <details><summary>Team pilot and recovery</summary><p>Use <a href="https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/docs/deployment.md"><code>docs/deployment.md</code></a> and <a href="https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/docs/operations.md"><code>docs/operations.md</code></a> for the authenticated offline pilot. Team deployment and recovery are independent of the example launcher. Restore into a fresh environment, and verify against the independently retained deletion checkpoint before resuming access.</p></details>
+        <details><summary>Team pilot and recovery</summary><p>Use <a href="https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/docs/deployment.md"><code>docs/deployment.md</code></a> and <a href="https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/docs/operations.md"><code>docs/operations.md</code></a> for the authenticated offline pilot. Team deployment and recovery are independent of the example launcher. Restore into a fresh environment, and verify against the independently retained deletion checkpoint before resuming access.</p></details>
       </section>
       <footer class="footer"><strong>ContextPlay</strong><a href="https://github.com/contextplay-ai/contextplay-docs/blob/main/docs/README.md">Handbook</a><a href="https://github.com/contextplay-ai/contextplay-examples">Examples</a><a href="#overview">Back to top ↑</a></footer>
     </main>

@@ -6,7 +6,7 @@ This is an optional team policy for registered workflows. The default local proj
 
 ## Set up a disposable pilot
 
-Use the [team setup](team.md) and [authority assignments](governance-team.md). Enable `platform.rollout.enabled` in [config.yaml](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/config.yaml) and configure the trusted team file as follows.
+Use the [team setup](team.md) and [authority assignments](governance-team.md). Enable `platform.rollout.enabled` in [config.yaml](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/config.yaml) and configure the trusted team file as follows.
 
 ```yaml
 governance:

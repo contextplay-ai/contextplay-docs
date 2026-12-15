@@ -1,13 +1,13 @@
 # ContextPlay handbook
 
-[Interactive walkthrough](../site/README.md) · [Start the studio](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/README.md#run-locally) · [Example library](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/examples/standalone.md) · [Operations](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/ops/RUNBOOK.md)
+[Interactive walkthrough](../site/README.md) · [Start the studio](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/README.md#run-locally) · [Example library](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/standalone.md) · [Operations](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/ops/RUNBOOK.md)
 
 ## Learn by doing
 
 | Chapter | What you will do | How to check your work |
 | --- | --- | --- |
-| 1. [Watch a workflow](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/examples/standalone.md) | Add an external observer to one unchanged Python file | Match the answer and count model and tool entries |
-| 2. [Edit the writer](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/examples/replay.md) | Try the same change from two starting points | Compare the writer request hashes and the executed steps |
+| 1. [Watch a workflow](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/standalone.md) | Add an external observer to one unchanged Python file | Match the answer and count model and tool entries |
+| 2. [Edit the writer](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/replay.md) | Try the same change from two starting points | Compare the writer request hashes and the executed steps |
 | 3. [Inspect a real graph](platform-workbench.md) | Open the research workflow and inspect Analysis | Find the first changed call and any downstream effects |
 | 4. [Compare candidates](campaign.md) | Search development cases and evaluate a frozen winner | Inspect failures and the held-out results |
 | 5. [Review a change](governance.md) | Trace an approval through a release | Verify scope, generation and rollback history |
@@ -36,7 +36,7 @@ Start with [Python extras](python-install.md) or the [native packages](native-pa
 
 ## Maintain the project
 
-Use [repository operations](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/ops/RUNBOOK.md) for branch policy and release checks, [CI](ci.md) for the individual test suites, [public contracts](kit-public.md) for the clients and [source provenance](sources.md) for historical material.
+Use [repository operations](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/ops/RUNBOOK.md) for branch policy and release checks, [CI](ci.md) for the individual test suites, [public contracts](kit-public.md) for the clients and [source provenance](sources.md) for historical material.
 
 ## Guides
 

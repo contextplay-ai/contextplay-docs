@@ -24,14 +24,14 @@ After building the root project with `cargo build --locked`, run the following c
 node tests/observe.mjs /path/to/frameworks/bin/python /path/to/crewai/bin/python
 ```
 
-[The collector test](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/tests/observe.mjs) creates a temporary SQLite service on loopback, records each team and restarts the service. It compares persisted events and checks for an unchanged release and audit log, no inferred edges and disabled replay. It also exercises a malformed HTTP reply, a nonzero script exit, duplicate output paths, invalid endpoints, private input and the 128-event cap. See [the observation guide](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/examples/standalone.md).
+[The collector test](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/tests/observe.mjs) creates a temporary SQLite service on loopback, records each team and restarts the service. It compares persisted events and checks for an unchanged release and audit log, no inferred edges and disabled replay. It also exercises a malformed HTTP reply, a nonzero script exit, duplicate output paths, invalid endpoints, private input and the 128-event cap. See [the observation guide](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/standalone.md).
 
 ## Verify standalone replay
 
-Build the planner with `cargo build --locked -p contextplay-plan`. Use CPython 3.12 or newer for the [replay test](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/tests/replay.py). The default pair is plain Python and LangGraph. Add optional interpreters to cover all six chains.
+Build the planner with `cargo build --locked -p contextplay-plan`. Use CPython 3.12 or newer for the [replay test](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/tests/replay.py). The default pair is plain Python and LangGraph. Add optional interpreters to cover all six chains.
 
 ```sh
 .venv/bin/python tests/replay.py --python /path/to/frameworks/bin/python --crew-python /path/to/crewai/bin/python
 ```
 
-Each chain runs eight experiments, with both scope orders and both explicit and saved inputs. The test compares the final request digest, original recipe, budgets, answers and source bytes. It checks the synthetic reconstructed base separately from the executed candidate. Negative tests include a pre-bound writer, hidden failure, input substitution, duplicate invocation, deadline, cancellation, stale registration and concurrent drafts. See [the user walkthrough](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/examples/replay.md).
+Each chain runs eight experiments, with both scope orders and both explicit and saved inputs. The test compares the final request digest, original recipe, budgets, answers and source bytes. It checks the synthetic reconstructed base separately from the executed candidate. Negative tests include a pre-bound writer, hidden failure, input substitution, duplicate invocation, deadline, cancellation, stale registration and concurrent drafts. See [the user walkthrough](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/replay.md).

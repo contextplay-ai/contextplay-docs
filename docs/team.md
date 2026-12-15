@@ -41,7 +41,7 @@ Recreate candidate drafts and save and evaluate a fresh revision before requesti
 
 ## Identity and permissions
 
-Each token resolves to an actor in one tenant and the project configured by `config.yaml`. The [example](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/team.example.yaml) uses two actors. In the static pilot, additional tenants need separate keys and unique bearer tokens. The [federated pilot](federation.md) maps a signed identity to a local member and requires a different organization per tenant. Restart both processes to apply changes to memberships.
+Each token resolves to an actor in one tenant and the project configured by `config.yaml`. The [example](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/team.example.yaml) uses two actors. In the static pilot, additional tenants need separate keys and unique bearer tokens. The [federated pilot](federation.md) maps a signed identity to a local member and requires a different organization per tenant. Restart both processes to apply changes to memberships.
 
 | Role | Ability |
 | --- | --- |
@@ -98,7 +98,7 @@ Use synthetic data. The project lock spans evaluation, the temporary database is
 
 ## Queue admission and scheduling
 
-Use the same [team YAML](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/team.example.yaml) on all API and worker processes serving a project. The project operator sets `queue` limits and an optional `queue_weight` for each tenant. The default weight is 1 and the allowed range is 1 through 100. The service serializes schema changes with a PostgreSQL transaction lock and records the applied schema digest. Simultaneous worker starts reuse an initialized schema.
+Use the same [team YAML](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/team.example.yaml) on all API and worker processes serving a project. The project operator sets `queue` limits and an optional `queue_weight` for each tenant. The default weight is 1 and the allowed range is 1 through 100. The service serializes schema changes with a PostgreSQL transaction lock and records the applied schema digest. Simultaneous worker starts reuse an initialized schema.
 
 ```text
 HTTP request → authorization → project lock → receipt lookup → capacity check → sealed job

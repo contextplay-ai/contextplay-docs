@@ -22,7 +22,7 @@ If your application already has the framework, you can install the base SDK and 
 | `adk` | Google ADK plugin | Google ADK 2.16.1 |
 | `crewai` | CrewAI event hooks | CrewAI 1.15.52 on Python 3.13 |
 
-Use separate environments for ADK and CrewAI because their telemetry dependencies conflict. The CrewAI extra uses a Python version marker and adds no packages on Python 3.14+. Select Python 3.13 for that track. See [the integration matrix](integrations.md) and [standalone instructions](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/examples/standalone.md) for tested pins. Observation profiles check exact installed versions. A package can install successfully yet fall outside a profile's tested range.
+Use separate environments for ADK and CrewAI because their telemetry dependencies conflict. The CrewAI extra uses a Python version marker and adds no packages on Python 3.14+. Select Python 3.13 for that track. See [the integration matrix](integrations.md) and [standalone instructions](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/standalone.md) for tested pins. Observation profiles check exact installed versions. A package can install successfully yet fall outside a profile's tested range.
 
 ## Upgrade a worker
 

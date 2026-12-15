@@ -4,7 +4,7 @@ The PostgreSQL dispatch authority can enforce shared ceilings across campaigns b
 
 ## Provision or upgrade
 
-Use PostgreSQL 15 or later. Fresh provisioning with [dispatch-postgres.sql](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/scripts/dispatch-postgres.sql) creates schema v2. For an existing v1 authority, stop its dispatch writers and run the following as the provisioning owner. Take a consistent backup first and preserve any independent witness.
+Use PostgreSQL 15 or later. Fresh provisioning with [dispatch-postgres.sql](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/scripts/dispatch-postgres.sql) creates schema v2. For an existing v1 authority, stop its dispatch writers and run the following as the provisioning owner. Take a consistent backup first and preserve any independent witness.
 
 ```sh
 psql -X -h /private/dispatch-socket -p 5432 -d dispatch_db -U dispatch_owner \

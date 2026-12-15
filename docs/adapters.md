@@ -6,7 +6,7 @@ Use Python or TypeScript to wrap an existing provider. The SDK forwards native r
 
 Both SDKs expose `Experiment` over injected renderer, provider and workflow functions. A prompt run takes explicit inputs or a saved invocation. When the invocation contains an observed request, the runner checks its release digest and reproduces the observed request before testing an edit. A workflow starts from its entry input. Set `compare` to execute a separate baseline. The original configuration remains pinned within the experiment.
 
-The SDKs share [the slide fixtures](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/sdk/fixtures/slides.json) for RFC 8785 SHA-256 identities, including Unicode key ordering, nulls and arrays. The registered renderer uses `slides/title` and the editable slot `title.instruction`. In the slide profile the brief, topic and audience have limits of 512, 256 and 128 Unicode code points respectively.
+The SDKs share [the slide fixtures](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/sdk/fixtures/slides.json) for RFC 8785 SHA-256 identities, including Unicode key ordering, nulls and arrays. The registered renderer uses `slides/title` and the editable slot `title.instruction`. In the slide profile the brief, topic and audience have limits of 512, 256 and 128 Unicode code points respectively.
 
 ## Runs, capture and signed pins
 

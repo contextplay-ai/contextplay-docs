@@ -2,7 +2,7 @@
 
 The offline campaign exercises admission, tenant fairness, bounded worker state, and retry reconciliation across 10,000 synthetic cases, four variants, and two repeats. Each case belongs to one tenant and every trial has a stable case/variant/repeat identity. Retries get distinct request IDs. The benchmark executes all scheduling transitions in process using a virtual clock and a deterministic synthetic worker. It makes no model or network calls.
 
-Run the default profile or provide a copy of the annotated [campaign YAML](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/sdk/campaign.example.yaml).
+Run the default profile or provide a copy of the annotated [campaign YAML](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/sdk/campaign.example.yaml).
 
 ```bash
 uv run python scripts/benchmark-campaign.py

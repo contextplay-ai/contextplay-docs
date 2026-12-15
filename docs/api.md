@@ -10,7 +10,7 @@ For team responses, `signing_key_id` and `signing_epoch` together select [v2 sig
 
 ## Framework tutorials and detached revisions
 
-The [framework examples](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/examples/README.md) expose a separate optional loopback FastAPI service. Its `POST /execute` accepts a lesson (`prompt`, `chain`, `tools` or `team`), optional scope (`workflow` by default or `prompt`) and optional boolean `compare` (default false). Each run reads the chosen track's local YAML. Unknown fields return 422.
+The [framework examples](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/README.md) expose a separate optional loopback FastAPI service. Its `POST /execute` accepts a lesson (`prompt`, `chain`, `tools` or `team`), optional scope (`workflow` by default or `prompt`) and optional boolean `compare` (default false). Each run reads the chosen track's local YAML. Unknown fields return 422.
 
 Under `/v1/projects/{project}/platform/workflows/{workflow}`, opt-in [revision retention](revision-collection.md) adds `POST revision-scan` with `version` and `POST revision-collect` with `version`, `plan` and `expected_digest`. Use distinct idempotency keys. Configure `platform.revision_retention` with catalog `workflows`, version `holds` and positive `minimum_age_seconds`, `grace_seconds` and `max_scan_bytes` up to 2147483647 each. The block is absent by default. Read the [team enrollment and recovery requirements](team-retention.md) before enabling it.
 
@@ -109,7 +109,7 @@ curl -sS -X POST http://127.0.0.1:8417/v1/projects/studio/experiments \
 # The candidate result is "Colors for artists". The trace is ["title"].
 ```
 
-For a scripted CLI release test, use [the executable acceptance test](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/tests/cli.mjs). It operates in a temporary directory. In your own project the following commands create permanent records. Replace the uppercase placeholders with the preceding JSON output.
+For a scripted CLI release test, use [the executable acceptance test](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/tests/cli.mjs). It operates in a temporary directory. In your own project the following commands create permanent records. Replace the uppercase placeholders with the preceding JSON output.
 
 ```sh
 contextplay draft --instruction 'Write a short title.'

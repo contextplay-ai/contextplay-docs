@@ -27,9 +27,13 @@ python3 -m venv .venv
 
 This repository packages the handbook and interactive walkthrough from core.
 Runtime behavior and versioned contracts live in
-[ContextPlay core](https://github.com/contextplay-ai/contextplay/tree/d0691259f0902256cb5446f344d4e184d618721f).
+[ContextPlay core](https://github.com/contextplay-ai/contextplay/tree/6a8aa809229f64531c3f832197d6ed4e62192f41).
 The [examples repository](https://github.com/contextplay-ai/contextplay-examples)
 contains the runnable workflow examples. When publishing a handbook update,
 sync the affected instructions to the referenced core version, update its
 commit in cross-repository links, and run the site checks. The site can be
 served from the `site/` directory under a project subpath with no build step.
+
+## License
+
+[Apache License 2.0](LICENSE) · [Notices](NOTICE)

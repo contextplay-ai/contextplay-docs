@@ -21,7 +21,7 @@ sequenceDiagram
 
 ## Run the disposable demonstration
 
-Follow the [build prerequisites](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/README.md#verify). These tests use synthetic data, temporary signing keys, loopback ports and disposable PostgreSQL. The second test exercises the same draft content under local SQLite, a local simulation of a regional team service, and the outbound customer profile.
+Follow the [build prerequisites](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/README.md#verify). These tests use synthetic data, temporary signing keys, loopback ports and disposable PostgreSQL. The second test exercises the same draft content under local SQLite, a local simulation of a regional team service, and the outbound customer profile.
 
 ```sh
 uv sync --locked
@@ -36,8 +36,8 @@ Each action runs with and without comparison. The checks compare ordered request
 ## Configure a trusted installation
 
 1. Assign a distinct Ed25519 key pair to each of the control service, operator and worker. Use standard padded Base64 for 32-byte raw seeds and public keys. Provision only the appropriate seed into the named environment variable for each role. Independently verify and distribute the public pins. Keep each configuration file private, with a dedicated mode-0700 directory for the ledger and another for worker scratch.
-2. Configure the [worker catalog](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/sdk/customer.example.yaml) per the [worker guide](customer-worker.md). Set an approved future Unix expiry before measuring. Use `--describe` locally. Review the measured application and CLI against the trusted installation before pinning both. Approve the exact policy and artifact digests. Keep the original catalog on the worker.
-3. Configure the [control roster](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/sdk/customer-control.example.yaml) and [operator client](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/sdk/customer-client.example.yaml). Match scope, inventory, policy digest and expiry exactly. Authorize one separate task per permitted combination of artifact, scope and comparison. The operator's task file contains a single resolved mapping from the tasks list, without the surrounding list or YAML aliases. Prompt takes one call, workflow takes two. Comparison doubles that ceiling. Example keys and digests are placeholders and the sample policy is expired.
+2. Configure the [worker catalog](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/sdk/customer.example.yaml) per the [worker guide](customer-worker.md). Set an approved future Unix expiry before measuring. Use `--describe` locally. Review the measured application and CLI against the trusted installation before pinning both. Approve the exact policy and artifact digests. Keep the original catalog on the worker.
+3. Configure the [control roster](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/sdk/customer-control.example.yaml) and [operator client](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/sdk/customer-client.example.yaml). Match scope, inventory, policy digest and expiry exactly. Authorize one separate task per permitted combination of artifact, scope and comparison. The operator's task file contains a single resolved mapping from the tasks list, without the surrounding list or YAML aliases. Prompt takes one call, workflow takes two. Comparison doubles that ceiling. Example keys and digests are placeholders and the sample policy is expired.
 4. Start the separate service. Use one role per shell and substitute your own paths. Reuse the same lowercase UUID on a submission retry. Use the returned job ID for status and cancellation.
 
 ```sh
@@ -54,7 +54,7 @@ Run the worker without `--once` for continuous polling. A second enrollment repl
 
 ## Wire contract and limits
 
-The service accepts `POST /v1/customer/{op}` on loopback. The [signing client](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/scripts/customer_client.py) uses the [control implementation](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/src/bin/contextplay-customer.rs) and [fixed metadata records](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/src/bin/customer/wire.rs).
+The service accepts `POST /v1/customer/{op}` on loopback. The [signing client](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/scripts/customer_client.py) uses the [control implementation](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/src/bin/contextplay-customer.rs) and [fixed metadata records](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/src/bin/customer/wire.rs).
 
 | Identity | Operations | Scope |
 | --- | --- | --- |

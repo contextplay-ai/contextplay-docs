@@ -4,7 +4,7 @@ Application model calls run on the existing client. By default ContextPlay expor
 
 ## Configure capture
 
-Use the [operator YAML profile](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/sdk/capture.example.yaml) to set queue, byte, batch, acknowledgement and late-error limits. Pass the endpoint and optional collector token from application configuration or environment.
+Use the [operator YAML profile](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/sdk/capture.example.yaml) to set queue, byte, batch, acknowledgement and late-error limits. Pass the endpoint and optional collector token from application configuration or environment.
 
 ```python
 import os

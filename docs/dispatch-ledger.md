@@ -6,7 +6,7 @@ For accounting independent of restored application files, see the [PostgreSQL au
 
 ## Provision an isolated campaign
 
-Build the local authority with `cargo build --locked --bin contextplay-dispatch`. Copy the [example policy](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/sdk/dispatch.example.yaml) and place the operator YAML and its database in directories with mode `0700`, and set the YAML file mode to `0600`. Set the YAML's key environment variable to the standard base64 encoding of the reconciliation authority's raw, 32-byte Ed25519 **public** key. Keep the signing key with the reconciliation operator.
+Build the local authority with `cargo build --locked --bin contextplay-dispatch`. Copy the [example policy](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/sdk/dispatch.example.yaml) and place the operator YAML and its database in directories with mode `0700`, and set the YAML file mode to `0600`. Set the YAML's key environment variable to the standard base64 encoding of the reconciliation authority's raw, 32-byte Ed25519 **public** key. Keep the signing key with the reconciliation operator.
 
 Initialize the database explicitly.
 

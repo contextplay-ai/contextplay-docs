@@ -4,7 +4,7 @@ Chapter 42 proposes starting targets for benchmarking. Use the team pilot with s
 
 ## Configure and inspect
 
-Use the annotated block in [team.example.yaml](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/team.example.yaml). A minimal configuration adds the following top-level fields to an existing team file.
+Use the annotated block in [team.example.yaml](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/team.example.yaml). A minimal configuration adds the following top-level fields to an existing team file.
 
 ```yaml
 region: test-east
@@ -63,6 +63,6 @@ Each request window spans the current partial UTC minute and the preceding minut
 
 ## Verification boundary
 
-[Service tests](objectives-tests.md) use disposable PostgreSQL. The [governance test](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/tests/governance.mjs) measures a real canary promotion. The [distribution test](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/tests/distribution.mjs) also injects deterministic publication times to exercise late and missing signals. The [trace test](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/tests/traces.mjs) checks Python and Node intake. The [team test](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/tests/team.mjs) exercises Slides intake, live erasure and restored deletion. Run the full command in [verification](verification.md).
+[Service tests](objectives-tests.md) use disposable PostgreSQL. The [governance test](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/tests/governance.mjs) measures a real canary promotion. The [distribution test](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/tests/distribution.mjs) also injects deterministic publication times to exercise late and missing signals. The [trace test](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/tests/traces.mjs) checks Python and Node intake. The [team test](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/tests/team.mjs) exercises Slides intake, live erasure and restored deletion. Run the full command in [verification](verification.md).
 
 Production qualification requires sustained representative traffic, independent client and query probes, warm and cold comparisons, regional measurements, external alert delivery and incident exercises. The dashboard does not implement an on-call paging service.

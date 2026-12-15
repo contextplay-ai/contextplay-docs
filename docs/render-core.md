@@ -25,9 +25,9 @@ Run `cargo test --locked -p contextplay-plan --test render` to verify strict dec
 
 ## Run a complete example
 
-The repository includes [28 synthetic renderer cases](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/sdk/fixtures/renderer.json). The base is a full input document. Each case replaces specific dimensions of that context and may override the provider or tool choice. Each positive case fixes the hash of the entire canonical response. Negative cases fix the refusal code.
+The repository includes [28 synthetic renderer cases](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/sdk/fixtures/renderer.json). The base is a full input document. Each case replaces specific dimensions of that context and may override the provider or tool choice. Each positive case fixes the hash of the entire canonical response. Negative cases fix the refusal code.
 
-From the checkout after the [local build](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/README.md#run-locally), use the subprocess interface as follows.
+From the checkout after the [local build](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/README.md#run-locally), use the subprocess interface as follows.
 
 ```sh
 cargo build --locked -p contextplay-plan

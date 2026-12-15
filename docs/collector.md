@@ -1,6 +1,6 @@
 # Protecting team capture intake
 
-New installations default to a single unmetered team listener. For a pilot, configure the optional collector in [team.example.yaml](https://github.com/contextplay-ai/contextplay/blob/d0691259f0902256cb5446f344d4e184d618721f/team.example.yaml). The standalone Slides application is unaffected. Captures still use the existing authenticated project transaction and encrypted state. Splitting the listener separates HTTP pools and process limits. PostgreSQL, project serialization and the object volume remain shared dependencies.
+New installations default to a single unmetered team listener. For a pilot, configure the optional collector in [team.example.yaml](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/team.example.yaml). The standalone Slides application is unaffected. Captures still use the existing authenticated project transaction and encrypted state. Splitting the listener separates HTTP pools and process limits. PostgreSQL, project serialization and the object volume remain shared dependencies.
 
 ## Enroll a disposable installation
 
