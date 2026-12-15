@@ -1,6 +1,11 @@
 # ContextPlay changelog
 
-## Unreleased
+The core repository maintains new release notes in `CHANGELOG.md`.
+
+## Before the repository split
+
+- The npm package ships compiled JavaScript, declarations and license files.
+- Slides Studio wraps the release indicator on narrow screens.
 
 - ContextPlay and its community repositories use Apache 2.0. The packaged application and SDKs carry license and notice files. See the [repository guide](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/REPOSITORIES.md) for ownership and update instructions.
 
