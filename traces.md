@@ -73,7 +73,7 @@ delivery.close()
 ```ts
 import {readFileSync} from "node:fs";
 import {randomUUID} from "node:crypto";
-import {Delivery, httpSink, StreamObserver, type StreamEvent} from "@contextplay/sdk";
+import {Delivery, httpSink, StreamObserver, type StreamEvent} from "contextplay";
 
 const policy = JSON.parse(readFileSync("sdk/streams.example.yaml", "utf8"));
 const sink = httpSink<StreamEvent>(process.env.TRACE_ENDPOINT!, process.env.COLLECTOR_TOKEN, randomUUID());

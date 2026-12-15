@@ -37,7 +37,7 @@ A denied or uncertain dispatch stops further guarded sends in that batch. An inc
 
 ### Instrument a Node provider
 
-Import `DispatchLedger` from `@contextplay/sdk/dispatch`. Construct it from trusted absolute `executable` and `config` paths, `reconcileKeyEnv`, `provider`, `model` and `endpoint`. The [cross-client test](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/tests/dispatch.mjs) is a runnable example. The equivalent Python client is `contextplay.dispatch.DispatchLedger`.
+Import `DispatchLedger` from `contextplay/dispatch`. Construct it from trusted absolute `executable` and `config` paths, `reconcileKeyEnv`, `provider`, `model` and `endpoint`. The [cross-client test](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/tests/dispatch.mjs) is a runnable example. The equivalent Python client is `contextplay.dispatch.DispatchLedger`.
 
 ```ts
 const ledger = new DispatchLedger(host)

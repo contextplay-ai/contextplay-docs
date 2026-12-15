@@ -6,6 +6,7 @@
   <meta name="description" content="Learn to observe an unchanged workflow and replay a selected call or the whole workflow with ContextPlay.">
   <meta name="theme-color" content="#faf9f6">
   <title>ContextPlay Docs</title>
+  <link rel="icon" type="image/svg+xml" href="./mark.svg">
   <link rel="stylesheet" href="./styles.css">
   <script defer src="./docs.js"></script>
 </head>
@@ -13,7 +14,7 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="header">
     <div class="header-inner">
-      <a href="#overview" class="brand"><span class="brand-symbol" aria-hidden="true"></span>ContextPlay<span class="brand-divider"></span><small>Docs</small></a>
+      <a href="#overview" class="brand"><img class="brand-symbol" src="./mark.svg" width="26" height="26" alt="">ContextPlay<span class="brand-divider"></span><small>Docs</small></a>
       <div class="header-actions">
         <button type="button" id="open-search" class="search-button" aria-label="Search docs"><span class="magnifier" aria-hidden="true"></span><span>Search docs</span><kbd>⌘ K</kbd></button>
         <button type="button" id="toggle-nav" class="menu-button" aria-expanded="false" aria-controls="docs-nav">Menu</button>
@@ -24,6 +25,7 @@
     <nav class="sidebar" id="docs-nav" aria-label="Documentation">
       <div class="nav-group"><p>Start here</p>
         <a href="#overview">Overview</a>
+        <a href="#install">Install</a>
         <a href="#quickstart">Quickstart</a>
         <a href="#walkthrough">Scope walkthrough</a>
       </div>
@@ -44,7 +46,7 @@
           <h1>Try a change.<br>Choose its scope.</h1>
           <p>Observe an unchanged Python workflow, then test an edit in one model call or replay the full workflow from its entry point.</p>
           <div class="hero-actions">
-            <a class="button primary" href="#quickstart">Get started <span aria-hidden="true">↗</span></a>
+            <a class="button primary" href="#install">Install ContextPlay <span aria-hidden="true">↗</span></a>
             <a class="button secondary" href="#walkthrough">Try the walkthrough <span aria-hidden="true">↓</span></a>
           </div>
         </div>
@@ -67,6 +69,17 @@
         <a class="jump" href="#frameworks"><span class="jump-icon" aria-hidden="true">{ }</span><span><strong>Pick your framework</strong><small>Six standalone Python chains</small></span><i aria-hidden="true">↗</i></a>
         <a class="jump" href="#replay"><span class="jump-icon" aria-hidden="true">↺</span><span><strong>Replay an edit</strong><small>Isolated prompt or full workflow</small></span><i aria-hidden="true">↗</i></a>
       </div>
+
+      <section class="doc-section" id="install" data-search="Install|Install the Rust CLI and Studio with Cargo, the Python SDK from PyPI, or the Node.js SDK from npm.">
+        <div class="section-title"><h2>Install ContextPlay</h2><p>Choose the CLI for the local Studio or install the SDK for your application. Both SDKs can compare local functions without a server or model key.</p></div>
+        <div class="install-grid">
+          <div><h3>Rust CLI and Studio</h3><div class="code"><button type="button" class="copy" aria-label="Copy Cargo command">Copy</button><pre><code>cargo install --locked contextplay --version 0.1.0</code></pre></div></div>
+          <div><h3>Python SDK</h3><div class="code"><button type="button" class="copy" aria-label="Copy Python command">Copy</button><pre><code>python -m pip install contextplay==0.1.0</code></pre></div></div>
+          <div><h3>Node.js SDK</h3><div class="code"><button type="button" class="copy" aria-label="Copy npm command">Copy</button><pre><code>npm install contextplay@0.1.0</code></pre></div></div>
+        </div>
+        <p>For an embedded Rust planner, run <code>cargo add contextplay-plan@=0.1.0</code> in your application crate.</p>
+        <p><a href="https://contextplay-ai.github.io/contextplay/docs/handbook/install.html#start-the-installed-studio">Start the installed Studio</a> · <a href="https://contextplay-ai.github.io/contextplay/docs/handbook/install.html#check-your-installation">Check your installation</a></p>
+      </section>
 
       <section class="doc-section" id="quickstart" data-search="Quickstart|Install ContextPlay with uv and run the LangGraph chain.">
         <div class="section-title"><h2>Quickstart</h2><p>Run the LangGraph chain, then add observation by changing the command. For an existing app, <a href="https://contextplay-ai.github.io/contextplay/docs/handbook/install.html">install from PyPI, npm or crates.io</a>.</p></div>

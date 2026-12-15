@@ -46,7 +46,7 @@ Pass upstream agent outputs with `upstream={...}` and preceding call outputs wit
 ### TypeScript
 
 ```typescript
-import { PlatformAuthority } from "@contextplay/sdk";
+import { PlatformAuthority } from "contextplay";
 
 const authority = new PlatformAuthority({
   tenant: "sandbox",

@@ -32,7 +32,7 @@ trust.rotate(3, {"pilot_b": public_b})
 ```
 
 ```typescript
-import {ManifestCache, PlatformAuthority, SigningTrust} from "@contextplay/sdk";
+import {ManifestCache, PlatformAuthority, SigningTrust} from "contextplay";
 
 const trust = new SigningTrust(1, {pilot_a: publicA});
 const slides = new ManifestCache({tenant: "sandbox", project: "studio", channel: "production"}, trust);
