@@ -1,11 +1,11 @@
 # Slides Studio workbench
 
-Start the [current workbench from source](install.md#run-the-current-workbench-from-source) and open [Slides Studio](http://127.0.0.1:8417/slides.html). The default capture shows a synthetic slide titled “A practical introduction to keyboard shortcuts for beginners.” The edit targets the **Title** binding. A full workflow measures the layout against the configured character budget.
+Start the [current workbench from source](install.md#run-the-current-workbench-from-source) and open [Slides Studio](http://127.0.0.1:8417/slides.html). The default capture shows a synthetic slide titled `A practical introduction to keyboard shortcuts for beginners`. The edit targets the **Title** binding. A full workflow measures the layout against the configured character budget.
 
 ## Compare your first titles
 
 1. In **Edit slide title**, read the recorded topic and audience. Choose **Try a shorter title**, then **Compare titles**. Review the plan and choose **Execute**.
-2. Read the **Title comparison** next to the recorded preview. Each arm runs the title model once with the existing context. The shorter title is “Keyboard shortcuts for beginners.”
+2. **Title comparison** replaces **Recorded preview**. Each arm runs the title model once with the existing context. The shorter title is `Keyboard shortcuts for beginners`.
 3. Choose **Test full workflow** to rerun the same edit from the brief. Each arm generates an outline and a title, then checks layout. With the default brief, the 32-character edit fits the 36-character layout budget. Choose **Save draft** to keep the change.
 
 ## Change inputs or inspect the run
