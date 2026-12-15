@@ -2,17 +2,7 @@
 
 The Python SDK can start a disposable execution of a trusted LangGraph suffix or root workflow. LangGraph runs the actual downstream nodes, conditional edges, reducers, joins and dynamic human interrupts. Use a suffix for an approved pre-node checkpoint and a root workflow for a fresh entry input. Native registrations are local Python objects owned by the integration. The portable manifest runner and metadata observers retain their own contracts.
 
-```mermaid
-flowchart LR
-    A[Allowlisted checkpoint state] --> C[Isolated native thread]
-    B[Validated entry input] --> C
-    C --> D[Graph and child tasks under one pin]
-    D --> E[Return selected state and proposals]
-    D --> F[Pause with checkpoint, reason and expiry]
-    F --> G[Authorize exact responses]
-    G --> H[Reauthorize and consume approval]
-    H --> D
-```
+[![Checkpointed tasks, interruption and reauthorization](diagrams/native-forks.svg)](diagrams/native-forks.svg)
 
 ## Register a trusted graph
 

@@ -2,15 +2,7 @@
 
 ContextPlay's [private pilot](team.md) runs PostgreSQL, the API and the replay runner on one customer-controlled Linux host. It ships the built-in synthetic workflows and browser with remote inference disabled. Use this profile for disposable trials and controlled pilots on trusted hosts.
 
-```mermaid
-flowchart LR
-    User -->|loopback or customer TLS ingress| Gateway
-    Gateway -->|isolated bridge| API
-    API -->|Unix socket| PG[(PostgreSQL)]
-    Runner -->|Unix socket| PG
-    API --> Objects[(Encrypted objects)]
-    Runner --> Objects
-```
+[![Gateway, API, runner and shared private pilot storage](diagrams/deployment.svg)](diagrams/deployment.svg)
 
 Use Linux Docker Engine 28 or later with Compose v2 or later. The API bridge uses Docker's isolated gateway mode. PostgreSQL, replay runner and maintenance have no container network. The only port binding is the gateway on host loopback. Use a customer-managed TLS reverse proxy or an SSH tunnel for access from another machine. Keep the Docker socket outside the workload. [Docker network gateway modes](https://docs.docker.com/engine/network/port-publishing/#gateway-modes).
 

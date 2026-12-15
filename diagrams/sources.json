@@ -1,0 +1,107 @@
+{
+  "readme": {
+    "alt": "From one draft through prompt or workflow scope to a comparison",
+    "source": "flowchart LR\n    D[One draft] --> P[Planner]\n    P --> I[Approved writer input]\n    P --> R[Workflow entry]\n    R --> E[Extract]\n    E --> W[Writer]\n    I --> W\n    W --> C[Compare evidence]",
+    "svg_sha256": "337276d1f109b2daf657b8b8b2e92c5f4d855a4dd8a3cd0ef3517c13645ee03f"
+  },
+  "architecture": {
+    "alt": "From brief and audience to a slide layout",
+    "source": "flowchart TD\n    A[Brief] --> B[Outline model] -->|Topic| C[Title model]\n    D[Audience] --> C\n    E[Edited instruction] --> C\n    C --> F[Deterministic layout]",
+    "svg_sha256": "7eca2ec383e3429805c4ffdd00dd494534dc9565272c627d49b5f19fabb4831f"
+  },
+  "architecture-2": {
+    "alt": "Application, release pin, service and replay boundaries",
+    "source": "flowchart TD\n    App[Application] --> SDK[Python or TypeScript SDK with local pin] --> Client[Existing model client]\n    SDK -. Permitted events .-> API[Rust service]\n    B[Browser or CLI] --> API\n    API --> DB[(Registry, experiments, evidence and audit)]\n    API --> Prompt[Isolated rendering and inference]\n    API --> Workflow[Registered LangGraph workflow]",
+    "svg_sha256": "c647bba670470463f575eaa164f8fd82dbee0b8608e029c905e3ed93728d3f1e"
+  },
+  "collector": {
+    "alt": "Capture admission, deduplication and quota accounting",
+    "source": "flowchart TD\n    A[Authorized request] --> B[Local permits]\n    B --> C[Bounded JSON upload]\n    C --> D[Project lock and pin check]\n    D --> E{Existing receipt?}\n    E -->|Yes| F[Replay after checks]\n    E -->|No| G[Reserve shared quota]\n    G --> H[Validate encrypted storage and live authority]\n    H --> I[Commit pointer, receipt and debit]",
+    "svg_sha256": "e8a029ee8f8395a136fd86b0604c3127726bc438da6b45a75ef428be248a8e84"
+  },
+  "customer": {
+    "alt": "Signed task submission, worker enrollment, execution and report",
+    "source": "sequenceDiagram\n    participant O as Task owner\n    participant C as Control and SQLite\n    participant W as Customer worker\n    participant R as Private offline CLI\n    O->>C: Submit pinned task and idempotency key\n    W->>C: Enroll inventory and pull\n    C-->>W: Signed session and attempt grant\n    W->>R: Authorize source, preview and replay\n    W->>C: Heartbeat\n    C-->>W: Active attempts\n    R-->>W: Local report\n    W->>C: Signed aggregate hashes and counts\n    O->>C: Read status or cancel",
+    "svg_sha256": "040df26ed0b3b3c7cfd218b3abe7e536fed9d23883bc1dc0f9d65fc91c98cd56"
+  },
+  "deployment": {
+    "alt": "Gateway, API, runner and shared private pilot storage",
+    "source": "flowchart TD\n    User -->|loopback or customer TLS ingress| Gateway\n    Gateway -->|isolated bridge| API\n    API -->|Unix socket| PG[(PostgreSQL)]\n    Runner -->|Unix socket| PG\n    API --> Objects[(Encrypted objects)]\n    Runner --> Objects",
+    "svg_sha256": "de30bbdc5018a0fe443825d42bc426b0f1a0dd90ccba457a6540b1c3fca826f8"
+  },
+  "engine": {
+    "alt": "Branches and repeat visits in Slides Studio",
+    "source": "flowchart LR\n    A[Brief and audience] --> B[Outline]\n    B --> C[Title]\n    B -->|Skip title| E[Target not reached]\n    C -->|Another visit| C\n    C --> D[Layout]",
+    "svg_sha256": "a81df539eafaa55693d9014aac922251b439a4195d3067736e83794c94fcfc85"
+  },
+  "native-forks": {
+    "alt": "Checkpointed tasks, interruption and reauthorization",
+    "source": "flowchart TD\n    A[Allowlisted checkpoint state] --> C[Isolated native thread]\n    B[Validated entry input] --> C\n    C --> D[Graph and child tasks under one pin]\n    D --> E[Return selected state and proposals]\n    D --> F[Pause with checkpoint, reason and expiry]\n    F --> G[Authorize exact responses]\n    G --> H[Reauthorize and consume approval]\n    H --> D",
+    "svg_sha256": "5893593f4724bb3e86be5ad8fdbe2f12e9f6979d045d337521fc7097335295e9"
+  },
+  "native-recovery": {
+    "alt": "Recovery from an encrypted native task ticket",
+    "source": "flowchart TD\n    A[Paused native thread] --> B[Detach and encrypt]\n    B --> C[Store ticket in trusted host records]\n    C --> D[Verify build, pin, sources and permissions]\n    D --> E[Check native round trip]\n    E --> F[Consume SQLite row]\n    F --> G[Claim ticket on independent volume]\n    G --> H[Reauthorize and issue fresh challenge]\n    H --> I[Approve exact responses and resume]",
+    "svg_sha256": "d508c92c366af483db74b693944affae7400e72533247f4b87aef0a7f8265e23"
+  },
+  "objectives": {
+    "alt": "Collection and reporting of service objectives",
+    "source": "flowchart TD\n    A[Authenticated project handler] --> B[Request outcome]\n    A --> C[Committed capture counts]\n    B --> D[Bounded local channel]\n    C --> D\n    D --> E[PostgreSQL minute histograms]\n    F[Queue admissions and claims] --> G[Operator report]\n    H[Signed process acknowledgements] --> G\n    E --> G",
+    "svg_sha256": "3d27a10e142b120aadc898ee084e02a2a771dec620357d00a4fca4d360f818d0"
+  },
+  "platform-api": {
+    "alt": "Workflow version, paired runs, evaluation and release gates",
+    "source": "flowchart TD\n    Manifest[Registered manifest] --> Version[Immutable context version]\n    Version --> Plan[Scope preview]\n    Plan --> Run[Paired execution]\n    Version --> Matrix[Dataset matrix]\n    Matrix --> Selection[Selection frontier]\n    Selection --> Holdout[Independent holdout]\n    Holdout --> Review[Environment review]\n    Review --> Stage[Staging]\n    Stage --> Canary[Canary allocation]\n    Canary --> Release[Stable version]\n    Release --> Rollback[New rollback generation]",
+    "svg_sha256": "3bab17df54c35b1bae720233141b35c223c76289d9f3d26e63924906430a9472"
+  },
+  "platform-architecture": {
+    "alt": "Application inference, capture, control and isolated experiments",
+    "source": "flowchart TD\n    App[Existing application] --> Pin[Verified local release pin] --> Renderer[Local renderer] --> Client[Existing client] --> Model[Provider]\n    App -. Approved observations .-> Queue[Bounded SDK queue] --> Collector[Collector]\n    UI[Browser, CLI or CI] --> Service[Project API and Rust service]\n    Service --> Registry[(Project registry)]\n    Collector --> Registry\n    Registry --> Versions[Versions and channels]\n    Registry --> Cases[Cases and read sets]\n    Registry --> Audit[Audit and outbox]\n    Service --> Plan[Plans and policy] --> Jobs[Jobs and leases]\n    Jobs --> Prompt[Isolated request]\n    Jobs --> Workflow[Registered application]\n    Prompt --> Result[Output, read log, proposals and usage]\n    Workflow --> Result\n    Result --> Score[Trials and scoring] --> Registry",
+    "svg_sha256": "e2a79a46012aa31bdf69b766e62442b6619145d0a3aa8c55eca9821287113388"
+  },
+  "platform-architecture-2": {
+    "alt": "Analysis is the selected binding in the research workflow",
+    "source": "flowchart LR\n    Q[Query] --> R[Research] --> A[Analysis] --> W[Writing] --> E[Editing] --> O[Report]\n    X[Selected binding] --> A",
+    "svg_sha256": "4420951b3eaf81c6c446bbc307183e58f03b7b92e5f75c8dfb06da4296b71603"
+  },
+  "runtime": {
+    "alt": "Parallel research, analysis, writing and staged effects",
+    "source": "flowchart LR\n    I[Query] --> R[Research]\n    I --> S[Source review]\n    R --> A[Analysis]\n    S --> A\n    A --> W[Writing]\n    W --> E[Editing]\n    W --> F[Staged draft note]",
+    "svg_sha256": "e905eab1a6a31f5a2db5cd669aa1d1f6d763a43ce67347b70eb0cd7f77653556"
+  },
+  "rust-graph": {
+    "alt": "Rust planner and language binding dependencies",
+    "source": "flowchart TD\n    Service[Service and CLI] --> Planner[Pure planner]\n    Node[Node extension] --> Planner\n    Python[Python extension] --> Planner\n    Node --> NAPI[Node-API dependencies]\n    Python --> PyO3[PyO3 dependencies]",
+    "svg_sha256": "8f68d36c83b0d7e5c4e155926a84caf7674f5da238bef67fd04456f04c771ffe"
+  },
+  "placement": {
+    "alt": "The signer authorizes routing and placement changes through a frozen epoch",
+    "source": "flowchart TB\n S[Independent signer] -->|Signed epoch| I[Operator install]\n S --> D[Client directory]\n I --> P[(PostgreSQL)]\n D --> E[Local endpoint] --> C[Scope check]\n C --> P\n C --> V[Encrypted project volume]\n subgraph H[Ownership transfer]\n direction LR\n A[Active A • epoch 1] --> F[Frozen A • epoch 2] --> B[Active B • epoch 3]\n end\n P -.-> H",
+    "svg_sha256": "2bc3a75be0df47ccda02c65d53fdf3e4e1aae104613a27aca1a68a1ed078d9f9"
+  },
+  "team": {
+    "alt": "Authenticated clients use the Rust service for protected storage and synthetic jobs",
+    "source": "flowchart TB\n A[Browser, SDK or CLI] -->|Bearer token| B[Rust API]\n B --> C[(PostgreSQL)]\n C --> R[Locks, receipts, jobs, approvals and audit]\n B --> D[Encrypted snapshot on private volume]\n B --> E[Bounded worker] --> F[Synthetic execution]",
+    "svg_sha256": "5688dd685fde0fa7e94d74afba8134e392f32fc820e397ba17e39515ad1ff5d5"
+  },
+  "queue": {
+    "alt": "Admission, scheduling and execution each check authority before committing work",
+    "source": "flowchart TB\n A[HTTP request] --> B[Authorize and lock project] --> C[Check receipt and capacity] --> D[Seal job]\n E[Worker poll] --> F[Lock scheduler] --> G[Select tenant and reserve calls] --> H[Commit lease]\n I[Worker execution] --> J[Open project transaction] --> K[Verify lease and grants] --> L[Commit result and charge]\n D -.-> H\n H -.-> L",
+    "svg_sha256": "fa485b6736fdfa80e40ce2c14adb29f9aaf60c8e7c5e504cd57b41f0cf97b1fb"
+  },
+  "trace-collection": {
+    "alt": "Metadata becomes a causal trace and an arrival-ordered fragment history",
+    "source": "flowchart TB\n P[Provider iterator] --> Q[SDK metadata queue] --> E[Workflow events:batch]\n E --> C[Immutable offsets, causal graph and search summaries]\n C --> T[Traces in causal order]\n C --> F[Fragments in arrival order]",
+    "svg_sha256": "55ee96213ee60471066b5167af1705bbb2319d9849751f843368d25b7536e537"
+  },
+  "restricted-host": {
+    "alt": "An independent verifier stages the signed sidecar before clients connect",
+    "source": "flowchart TB\n B[Trusted builder] --> M[Ed25519 signed manifest] --> V[Verifier]\n K[Public key and current manifest digest] --> V\n V --> S[Private staged files] --> R[Rust planner and renderer]\n C[Python or Node] --> U[Authenticated Unix socket] --> R",
+    "svg_sha256": "94b415c116e5ee1f14f1ae8e700fed22b4f17d6622854816bafd17ea9f42a4bb"
+  },
+  "study-storage": {
+    "alt": "A leased study verifies saved or fresh pages before scoring and holdout publication",
+    "source": "flowchart TB\n A[Admit under trial and call limits] --> G[Generate paired inputs in order]\n G --> R{Matching saved page?}\n R -->|Yes| V[Open and verify]\n R -->|No| N[Run and verify]\n N --> C[Commit encrypted page and cursor under lease]\n C --> S[Score pairs]\n V --> S\n S -->|More pages in split| G\n S -->|Development complete| W[Shortlist, select and freeze winner]\n W --> H[Check holdout before reading pages]\n H -->|Available| G\n S -->|Holdout complete| P[Commit receipt, result and holdout use]\n P --> F[Erase page bodies in the same transaction]",
+    "svg_sha256": "032e3fe3d124365e7b9067632d1c23b6774a12ce12f2c38d8f0d9ad62a4ee374"
+  }
+}

@@ -23,17 +23,7 @@ curl -fsS -H "Authorization: Bearer $OPERATOR_TOKEN" \
 
 The response is scoped to the operator's tenant and project. A missing field indicates collection is off. The report distinguishes `observed`, `partial` and `unavailable`. Observed samples can cover a small part of the reporting window. A null rate or percentile means no denominator or no finite percentile bound. Inspect counts, overflow and the oldest and newest minute alongside any percentage.
 
-```mermaid
-flowchart LR
-    A[Authenticated project handler] --> B[Request outcome]
-    A --> C[Committed capture counts]
-    B --> D[Bounded local channel]
-    C --> D
-    D --> E[PostgreSQL minute histograms]
-    F[Queue admissions and claims] --> G[Operator report]
-    H[Signed process acknowledgements] --> G
-    E --> G
-```
+[![Collection and reporting of service objectives](diagrams/objectives.svg)](diagrams/objectives.svg)
 
 ## Read each measurement
 

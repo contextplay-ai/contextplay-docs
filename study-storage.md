@@ -10,16 +10,7 @@ Terminal success, failure and cancellation delete page ciphertext atomically wit
 
 ## Execution and recovery boundaries
 
-```text
-Admit the whole study under its trial and call limits
-  -> generate a page of paired inputs in deterministic order
-  -> open and verify a matching saved page, or run and verify a fresh page
-  -> commit the new encrypted page and cursor under the active job lease
-  -> score pairs, then repeat until this split is complete
-  -> shortlist on development, optionally select, then freeze one winner
-  -> check holdout availability before fetching any holdout pages
-  -> commit the result, receipt and holdout use together and erase page bodies
-```
+[![A leased study verifies saved or fresh pages before scoring and holdout publication](diagrams/study-storage.svg)](diagrams/study-storage.svg)
 
 The last dimension changes fastest. A page contains up to `platform.study_page_pairs` pairs (1–32, default 32) in variant, case and repeat order. The transport size limit can shorten a page. A pair that needs two worker batches still forms one recovery unit. Page boundaries never cross a dataset split. The engine computes the full grid size before worker dispatch and generates inputs by index. It retains the configured datasets, rankings and report details in memory, so keep the trial and inference caps sized for the machine. The indexing test reads the last of 16,777,216 possible combinations directly. It runs no such workload.
 

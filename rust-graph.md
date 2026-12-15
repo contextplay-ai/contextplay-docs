@@ -2,14 +2,7 @@
 
 The service and its helper binaries depend on `contextplay-plan`. The planner is a pure Rust crate with no local crate dependencies. Its approved dependency closure supplies serialization, encoding, hashing and supporting compiler macros and target helpers. The separate Node and Python extension workspaces depend on the planner and their own native ABI libraries. Neither binding is a dependency of the service, the planner or the other binding.
 
-```mermaid
-flowchart TD
-    Service[Service and CLI] --> Planner[Pure planner]
-    Node[Node extension] --> Planner
-    Python[Python extension] --> Planner
-    Node --> NAPI[Node-API dependencies]
-    Python --> PyO3[PyO3 dependencies]
-```
+[![Rust planner and language binding dependencies](diagrams/rust-graph.svg)](diagrams/rust-graph.svg)
 
 [The contract](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/contracts/rust-graph.json) records the approved workspace members, local manifests, direct dependencies, pure dependency closures and graph fingerprints. The [checker](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/scripts/ci/rust_graph.py) reads each of the three lockfiles through Cargo metadata. It checks default features and all features. Cargo reports dependencies across all declared targets in that mode. The checker retains dependency aliases, kinds and target conditions while removing absolute paths and Cargo's opaque package IDs. It rejects cycles, additional local crates, unapproved registries, new native dependencies and changes to locked dependencies or features. A planner-only Cargo tree checks the tighter dependency set used when building the planner independently. The service-wide graph records additional packages activated by workspace feature unification. [Cargo metadata reference](https://doc.rust-lang.org/cargo/commands/cargo-metadata.html).
 

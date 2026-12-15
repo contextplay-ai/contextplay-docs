@@ -2,13 +2,7 @@
 
 Use the [Rust sidecar](sidecar-server.md) for applications that can connect to a local Unix socket but cannot load a native extension. The owner starts the host once. The [async SDK clients](sidecar-sdk.md) open a new connection for each decision or render. The service does no model work. It does not retrieve missing context, check source authorization or run a workflow. The application must authorize and resolve inputs before sending them.
 
-```text
-Trusted builder → Ed25519 signature over a release manifest
-                            ↓
-Separate public key and latest manifest digest → verifier → private staged files
-                                                               ↓
-Python or Node → private authenticated Unix socket → pure Rust plan or render
-```
+[![An independent verifier stages the signed sidecar before clients connect](diagrams/restricted-host.svg)](diagrams/restricted-host.svg)
 
 Use a dedicated account, a trusted interpreter and trusted path ancestors. Keys for release signatures and for the running socket are separate. The service checks the peer UID. Both parties check message authentication codes. This protects integrity and prevents the clients sending a document to a peer that cannot answer the challenge. A hostile process under the same account could relay the exchange and read plaintext. Keep untrusted processes out of that account.
 

@@ -6,11 +6,7 @@ This is the design and acceptance plan for ContextPlay, based on the [December p
 
 ## First experiment
 
-```text
-Brief ──► Outline (model) ──► topic ──► Title (model) ──► Layout (function)
-Audience ──────────────────────────────────▲
-                                  edit instruction here
-```
+[![From brief and audience to a slide layout](diagrams/architecture.svg)](diagrams/architecture.svg)
 
 Use the brief “Keyboard shortcuts: Use the keys to navigate faster.” and audience “beginners”. The outline extracts the text before the first colon. The title request sends the system instruction, an optional user message “Audience: beginners”, then the topic as a user message. The local model recognizes three title instructions. Show an error for unsupported instructions. A script cannot predict how an arbitrary instruction would perform.
 
@@ -40,16 +36,7 @@ Preview the exact field, input fidelity, destination, maximum calls, cost and al
 
 ## Service boundaries
 
-```text
-Application ──► Python or TypeScript SDK + local pin ──► existing model client
-                             │
-                     permitted events
-                             ▼
-Browser / CLI ──► Rust service ──► registry, experiments, evidence and audit
-                       │
-                       ├──► isolated request rendering and inference
-                       └──► registered Python LangGraph workflow
-```
+[![Application, release pin, service and replay boundaries](diagrams/architecture-2.svg)](diagrams/architecture-2.svg)
 
 * Rust owns validation, deterministic planning, structural diffs, scoring and release decisions. The browser, CLI and SDKs use the same versioned contracts. Keep rendering and policy independent of storage. The local deployment uses SQLite.
 * Application code owns orchestration. Inject a renderer, inference function and workflow entry point. A generic experiment runner knows nothing about slides. The prompt path must work without loading the workflow. Full execution uses a fixed build and typed input. Never load trace-supplied code, commands or serialized runtime objects.

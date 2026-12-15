@@ -123,6 +123,19 @@ contextplay rollback --generation 2
 
 For the registered workflow service, see [plan, study, release and erasure contracts](platform-api.md). Authenticated workers can consume [committed invalidations and signed revocation proofs](team.md#follow-committed-release-changes). Operators can inspect [queue and capture counters](team.md#interpret-operational-metrics).
 
+With a trusted `subject_lineage` inventory configured, team erasers can use
+`POST /v1/projects/{project}/platform/workflows/{workflow}/subject-erasure-plan`
+and `POST /v1/projects/{project}/platform/workflows/{workflow}/subject-erase`.
+Both require an idempotency key and the opaque `subject` handle for the
+operator-attested, exclusive workflow. Confirmation also requires `plan`,
+`confirm` and `expected_digest`. An absent or unverified lineage returns
+`403 SUBJECT_LINEAGE_UNVERIFIED`. An inventory change returns `409 STALE_PLAN`.
+The existing `GET .../tombstone` confirms the erasure. See [subject withdrawal](platform-api.md#withdraw-one-subject-from-an-exclusive-workflow).
+
+Subject withdrawal uses these exact POST routes. GET requests resolve workflow
+and resource IDs literally, including IDs named `subject-erase` or
+`subject-erasure-plan`.
+
 ## Operator controls
 
 A team policy with `source_grants` and `region` requires an explicit `"@slides"` source for the slide routes. The service rechecks grants before returning stored receipts, running queued work or releasing results. Channel manifest ETags cover the signed representation, including its expiry. A renewed signature can change the tag without moving the release. The event ID `demo-title` is reserved for the tutorial.
@@ -134,6 +147,8 @@ A `worker.timeout_ms` expiry stops the local Slides workflow with `BUDGET_EXCEED
 ## Admission and release controls
 
 The optional [governance contract](governance.md) covers registered workflows under `/v1/projects/{project}/platform/workflows/{workflow}`. It adds signoffs, exception requests and decisions, incidents, follow-ups and [signed checkpoints](governance-checkpoints.md). The trusted team YAML sets the epoch, replacement digests, approval duties and time limits. The catalog, rollout and study policies come from the project YAML. The Slides endpoints retain their own approval flow.
+
+On a governed registered workflow, `GET incidents` adds a `governance` object for the caller with `actor`, `reviewer`, `publisher`, `on_call`, `emergency` and `signoff_duties`. Signoff and review requests supply the destination’s `expected_generation`. Emergency rollback and revocation also supply the incident reference and an operator-observed `health` object. The service checks eligible signers and current authority again at publication.
 
 For authenticated experiments see [queue limits and scheduling](team.md#queue-admission-and-scheduling). Send a slide experiment body to `POST jobs` or a registered operation and its request to `POST platform/workflows/{id}/jobs`. Submit an unexpired plan with its reviewed digest for a registered run. `queue.require_for_runs` makes these routes mandatory for supported operations. A full queue returns `429 QUEUE_FULL` with `Retry-After`. Reuse the same request key after the delay. Operators can read outstanding work and reserved and reconciled calls under `GET operations` → `queue`.
 

@@ -2,22 +2,7 @@
 
 This optional chapter 10 pilot runs the offline Slides example. The customer retains the brief, audience, title edit, requests and results. A separate control process can authorize a reviewed descriptor, schedule attempts and store aggregate evidence. It has no access to the customer's Python installation or source catalog. The regular developer and team commands need no changes.
 
-```mermaid
-sequenceDiagram
-    participant O as Task owner
-    participant C as Control and SQLite
-    participant W as Customer worker
-    participant R as Private offline CLI
-    O->>C: Submit pinned task and idempotency key
-    W->>C: Enroll inventory and pull
-    C-->>W: Signed session and attempt grant
-    W->>R: Authorize source, preview and replay
-    W->>C: Heartbeat
-    C-->>W: Active attempts
-    R-->>W: Local report
-    W->>C: Signed aggregate hashes and counts
-    O->>C: Read status or cancel
-```
+[![Signed task submission, worker enrollment, execution and report](diagrams/customer.svg)](diagrams/customer.svg)
 
 ## Run the disposable demonstration
 
