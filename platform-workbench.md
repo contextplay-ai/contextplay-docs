@@ -10,6 +10,8 @@ Start the [current workbench from source](install.md#run-the-current-workbench-f
 
 The sample supplies the upstream inputs for Analysis. With **This call**, ContextPlay runs Analyze once per arm. The full workflow also executes the upstream branches and downstream calls. Run records are available in **Runs**. The **Tools** menu groups the other workbench pages.
 
+You can use the same workflow code to test changes across several context paths. Review the baseline and candidate outputs, then follow [the release steps](#review-and-release) when an eligible version is ready for approval.
+
 ## Inspect and edit another model call
 
 Open **Explore workflow** for the graph of declared dependencies from the registered manifest. Research and Source Review both feed Analysis. Click an agent and choose a call in the context editor. Repeated invocations have a stable call binding and a separate visit number. A draft changes the chosen binding wherever that binding runs. The **Latest run path** shows calls observed during an execution. **Integration observations** shows imported metadata graphs independently, with correlation state, provider attempts and missing parents. Import versioned observation batches as JSON. The metadata graph has no request bodies or replay authority.

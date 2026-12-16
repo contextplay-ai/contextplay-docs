@@ -1,8 +1,8 @@
 # ContextPlay Docs
 
-Learn to observe an existing workflow, replay a selected model call or run the
-whole workflow from approved inputs. The interactive guide uses offline
-fixtures and runs entirely in the browser.
+Learn to observe an existing workflow, compare a change in one call or a full
+replay, and release approved context without changing application code. The
+interactive guide uses offline fixtures and runs entirely in the browser.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory site

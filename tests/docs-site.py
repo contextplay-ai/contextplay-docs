@@ -53,7 +53,8 @@ def serve_site() -> Iterator[str]:
 
 def verify_document(page: Page, mobile: bool) -> None:
     """Check navigation, scope controls, examples, search, and the operations disclosure."""
-    expect(page.get_by_role("heading", name="Try a change. Choose its scope.")).to_be_visible()
+    expect(page.get_by_role("heading", name="Change the context. Keep the code.")).to_be_visible()
+    expect(page.get_by_role("heading", name="Review and release")).to_have_count(1)
     assert page.evaluate("document.documentElement.scrollWidth === window.innerWidth")
     nav = page.get_by_role("navigation", name="Documentation")
     if mobile:
@@ -140,6 +141,9 @@ def exercise(browser: Browser, url: str, viewport: tuple[int, int], screenshots:
         verify_document(page, mobile=width <= 820)
         assert (url + "styles.css", 200) in responses
         assert (url + "docs.js", 200) in responses
+        assert (url + "mark.svg", 200) in responses
+        for font in ("manrope.woff2", "fraunces-italic.woff2", "plex-mono.woff2"):
+            assert (url + "fonts/" + font, 200) in responses
         assert not unexpected, unexpected
         assert not errors, errors
     finally:
