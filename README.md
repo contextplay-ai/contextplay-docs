@@ -1,3 +1,5 @@
+<img src="site/mark.svg" width="54" alt="ContextPlay">
+
 # ContextPlay handbook
 
 **Change the context. Keep the code.** Edit prompts and instructions at one call or across several workflow nodes. Compare outputs with a baseline, refine the context and release the version you approve without editing application code.
