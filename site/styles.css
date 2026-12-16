@@ -1,3 +1,22 @@
+@font-face {
+  font-family: Manrope;
+  src: url("./fonts/manrope.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Fraunces;
+  src: url("./fonts/fraunces-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./fonts/plex-mono.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
 :root {
   color-scheme: light;
   --paper: #faf9f6;
@@ -9,8 +28,9 @@
   --purple: #5137a4;
   --purple-dark: #38216f;
   --lilac: #f0eafb;
-  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  --ui: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+  --ui: Manrope, system-ui, sans-serif;
+  --display: Fraunces, Georgia, serif;
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-padding-top: 88px; }
@@ -47,15 +67,16 @@ button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visibl
 .nav-group a:hover { background: #f3eff8; color: var(--purple-dark); }
 .nav-group a[aria-current] { color: var(--purple-dark); font-weight: 690; background: #eee8fa; }
 .main { min-width: 0; padding: 30px 0 0 35px; }
-.hero { display: grid; grid-template-columns: 1fr .88fr; gap: 16px; align-items: center; overflow: hidden; min-height: 334px; padding: clamp(28px, 4vw, 60px); border: 1px solid #e6dcf8; border-radius: 20px; background: radial-gradient(ellipse at 100% 8%, #e8ddf9 0%, transparent 64%), #f4effa; }
+.hero { display: grid; grid-template-columns: 1fr .88fr; gap: 24px; align-items: center; overflow: hidden; min-height: 334px; padding: clamp(28px, 4vw, 60px); border: 1px solid var(--line); border-radius: 14px; background: radial-gradient(ellipse at 100% 8%, var(--lilac) 0%, transparent 68%), var(--paper); }
 .hero-copy { min-width: 0; z-index: 1; }
-.eyebrow { display: flex; align-items: center; gap: 8px; color: #594293; font-size: 12px; font-weight: 740; margin-bottom: 17px; }
+.eyebrow { display: flex; align-items: center; gap: 8px; color: var(--purple); font: 500 11px/1.5 var(--mono); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 17px; }
 .eyebrow > span { width: 7px; height: 7px; border-radius: 50%; background: #7355c7; }
-.hero h1 { margin-bottom: 16px; letter-spacing: -.056em; font-size: clamp(39px, 4.2vw, 68px); font-weight: 780; }
+.hero h1 { margin-bottom: 16px; letter-spacing: -.056em; font-size: clamp(39px, 4.2vw, 68px); font-weight: 780; line-height: 1.02; }
+.hero h1 em { display: block; margin-top: .12em; color: var(--purple); font-family: var(--display); font-weight: 500; }
 .hero p { max-width: 430px; color: #534663; font-size: 16px; margin-bottom: 23px; }
 .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
 .button { display: inline-flex; align-items: center; gap: 12px; min-height: 42px; padding: 8px 13px; border-radius: 8px; font-size: 13px; font-weight: 680; text-decoration: none; white-space: nowrap; }
-.button.primary { color: #fff; background: #4f389a; border: 1px solid #4f389a; }
+.button.primary { color: #fff; background: var(--purple); border: 1px solid var(--purple); }
 .button.primary:hover { background: #3e297e; }
 .button.secondary { color: #4a337f; border: 1px solid #dbcfed; background: #ffffff73; }
 .button.secondary:hover { background: #fff; }

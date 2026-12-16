@@ -1,4 +1,8 @@
+<img src="site/mark.svg" width="54" alt="ContextPlay">
+
 # ContextPlay handbook
+
+**Change the context. Keep the code.** Edit prompts and instructions at one call or across several workflow nodes. Compare outputs with a baseline, refine the context and release the version you approve without editing application code.
 
 [Interactive walkthrough](https://contextplay-ai.github.io/contextplay/docs/) · [Local preview and contributions](CONTRIBUTING.md) · [Start the studio](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/README.md#run-locally) · [Example library](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/standalone.md) · [Operations](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/ops/RUNBOOK.md)
 
