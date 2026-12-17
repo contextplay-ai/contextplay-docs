@@ -6,6 +6,8 @@
 
 [Interactive walkthrough](https://contextplay-ai.github.io/contextplay/docs/) · [Local preview and contributions](CONTRIBUTING.md) · [Start the studio](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/README.md#run-locally) · [Example library](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/standalone.md) · [Operations](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/ops/RUNBOOK.md)
 
+New to ContextPlay? [Start here](start-here.md) for a first replay in about 10 minutes and a route through the beginner program in the tutorials repository.
+
 ## Learn by doing
 
 | Chapter | What you will do | How to check your work |
