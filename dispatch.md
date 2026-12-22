@@ -97,7 +97,7 @@ See the [independent review](acceptance-review.md) for fault injection, process 
 
 For an installed local model, the [optional smoke checks](verification.md#installed-model-checks) verify reported token usage, duplicate suppression, both scope orders and a byte-for-byte replay using the saved outline. Check content quality separately. The explicit prompt input and a newly generated outline may differ even for the same draft.
 
-Keep the independent checkpoint current. Replacing just one file with an older copy blocks the next command. Replacing both with a matching old pair can restore a spent permit. After joint loss, stop the campaign and reconcile against an independent source before resuming provider work.
+Keep the independent checkpoint current. Replacing only one file with an older copy blocks the next command. Replacing both with a matching old pair can restore a spent permit. After joint loss, stop the campaign and reconcile against an independent source before resuming provider work.
 
 ## Run against a separate accounting database
 

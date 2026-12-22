@@ -6,18 +6,33 @@
 
 [Interactive walkthrough](https://contextplay-ai.github.io/contextplay/docs/) · [Local preview and contributions](CONTRIBUTING.md) · [Start the studio](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/README.md#run-locally) · [Example library](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/standalone.md) · [Operations](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/ops/RUNBOOK.md)
 
-New to ContextPlay? [Start here](start-here.md) for a first replay in about 10 minutes and a route through the beginner program in the tutorials repository.
+## Start here
 
-## Learn by doing
+New to ContextPlay? Follow the guided path in order. Each step has a command to run and the output to expect. Steps 1 to 4 run on your machine with synthetic data and include screenshots. Step 5 is optional and calls OpenAI or Claude with your own key.
+
+| Step | Page | You finish with | Time |
+| ---: | --- | --- | ---: |
+| 0 | [Start here](start-here.md) | The idea, the five words you need and the route | 3 min |
+| 1 | [Set up once](guide-setup.md) | The examples, the Python SDK and the planner installed and checked | 10 min |
+| 2 | [LangGraph from first run to your own graph](guide-langgraph.md) | An edit compared in a graph you wrote | 45 min |
+| 3 | [Deep Agents from first run to your own agents](guide-deepagents.md) | The same for agents, middleware and subagents | 45 min |
+| 4 | [CLI and Studio from first replay to a release](guide-studio.md) | An edit planned, replayed, evaluated, promoted and rolled back, then repeated in the browser | 40 min |
+| 5 | [Use a real model with OpenAI or Claude](guide-real-models.md) | LangGraph, LangChain and Deep Agents examples wired to a provider with your own key | 30 min |
+
+The framework pages climb the same nine levels: run, observe, edit one call, run the full workflow, change the wording and input, reuse a saved handoff, observe tools and teams, add hooks, and compare an edit in your own app.
+
+Everything below this section is reference. You do not need it to finish the guided path.
+
+## Go further
+
+After the guided path, these chapters cover the Studio, candidate search, review and operations. They are reference walkthroughs and some need a source checkout or a running service.
 
 | Chapter | What you will do | How to check your work |
 | --- | --- | --- |
-| 1. [Watch a workflow](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/standalone.md) | Add an external observer to one unchanged Python file | Match the answer and count model and tool entries |
-| 2. [Edit the writer](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/replay.md) | Try the same change from two starting points | Compare the writer request hashes and the executed steps |
-| 3. [Compare a prompt edit](platform-workbench.md) | Compare the Research assistant’s original and edited Analysis prompts | Inspect the output and check which calls ran |
-| 4. [Compare candidates](campaign.md) | Search development cases and evaluate a frozen winner | Inspect failures and the held-out results |
-| 5. [Review a change](governance.md) | Trace an approval through a release | Verify scope, generation and rollback history |
-| 6. [Operate a pilot](deployment.md) | Exercise the team service with disposable state | Rehearse restore before handling sensitive data |
+| 1. [Compare a prompt edit](platform-workbench.md) | Compare the Research assistant’s original and edited Analysis prompts | Inspect the output and check which calls ran |
+| 2. [Compare candidates](campaign.md) | Search development cases and evaluate a frozen winner | Inspect failures and the held-out results |
+| 3. [Review a change](governance.md) | Trace an approval through a release | Verify scope, generation and rollback history |
+| 4. [Operate a pilot](deployment.md) | Exercise the team service with disposable state | Rehearse restore before handling sensitive data |
 
 ## Understand the system
 
@@ -37,46 +52,72 @@ Start with [Python extras](python-install.md) or the [native packages](native-pa
 
 Use [repository operations](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/ops/RUNBOOK.md) for branch policy and release checks, [CI](ci.md) for the individual test suites, [public contracts](kit-public.md) for the clients and [source provenance](sources.md) for historical material.
 
-## Guides
+## Reference
+
+Every guide, grouped by what you are trying to do. On the published site, **All guides** at the end of this page lists them by title.
+
+### Use the Studio, CLI and API
 
 | Guide | Contents |
 | --- | --- |
+| [General playground](platform-workbench.md) | Edit a call, inspect assembly, branch, evaluate and release from the browser |
+| [Platform API](platform-api.md) and [CLI](platform-cli.md) | Registration, immutable versions, Git import, comparisons, optimization and releases |
+| [CLI and API](api.md) | Reproducible experiments, cases and version operations |
+| [Review a shared prompt](components.md) | Use Versions → Shared components to inspect consumers, review the diff and save one branch. An offline example is available. |
+| [Campaigns](campaign.md) | Evaluation and optimization evidence |
+| [Slides workbench](workbench.md) | Inputs, source links, previews, results and release controls |
+| [Queue a reviewed preview](kit-api.md) | Same-edit prompt and workflow jobs, resumable status, signed index and conditional transitions |
+
+### Connect your application
+
+| Guide | Contents |
+| --- | --- |
+| [Framework integrations](integrations.md) | Native observation hooks, discovery, correlation and compatibility |
+| [Runtime adapters](adapters.md) | SDKs, signed run pins, capture policy and local inference |
+| [Python and TypeScript delivery](platform-sdk.md) | Signature verification, local rendering, cohort scope and revocable run leases |
+| [Go and JVM clients](remote-clients.md) | Local observation, packaged SDKs, scoped credentials, job cancellation and shared conformance checks |
+| [Stream traces](traces.md) | Collect metadata, find missing fragments and inspect earlier revisions across Python and Node |
+| [Capture pipeline](capture.md) | Metadata policy, overload behavior, mandatory delivery and reproducible SDK benchmarks |
+| [Run a customer worker](customer.md) | Signed outbound jobs, private inputs and three-profile offline verification |
+
+### Review and release
+
+| Guide | Contents |
+| --- | --- |
+| [Release governance](governance.md) | Assign review duties, approve bounded edits, monitor promotion, handle incidents and verify signed checkpoints |
+| [Signing keys](signing.md) | Named signers, trust changes and emergency retirement |
+| [Incident response](incident-response.md) | Contain a failed rollout, provider interruption, access incident or service outage and verify recovery |
+| [Offline worker admission](worker-supply.md) | Sign and review a staged Python installation, bind queued work and revoke a build |
+
+### Run a team service
+
+| Guide | Contents |
+| --- | --- |
+| [Team pilot](team.md) | PostgreSQL, encrypted snapshots, approvals, jobs and rollback |
+| [Private installation](deployment.md) | Compose profile, build verification and operating limits |
+| [Team data keys](team-keys.md) | Provision a scoped envelope, rotate wrapping keys and recover encrypted state |
+| [Organization sign-in](federation.md) | Configure an optional team issuer, provision people and workloads, rotate trust and require fresh authentication |
+| [Operations](operations.md) | Retention, backup and recovery checks |
 | [Worker autoscaling](autoscaling.md) | Run bounded local pools, inspect scoped leases and drain safely before changing project limits. |
 | [Team service objectives](objectives.md) | Inspect registry latency and error budgets, capture intake, queue delays and signed release acknowledgements in Operations. |
 | [Team capture limits](collector.md) | Split the collector from the API, enforce shared quotas, inspect storage and rehearse recovery. |
-| [Release governance](governance.md) | Assign review duties, approve bounded edits, monitor promotion, handle incidents and verify signed checkpoints |
-| [Organization sign-in](federation.md) | Configure an optional team issuer, provision people and workloads, rotate trust and require fresh authentication |
-| [Registered request rendering](render-core.md) | Render approved inputs, verify tool turns and inspect retained and dropped content |
-| [Restricted hosts](restricted-host.md) | Verify signed packages and serve pure planning and rendering over a private Unix socket. |
-| [Rust planning and bindings](planner.md) | Scope, expected slot hashes, rejection codes and host conformance |
-| [Platform API](platform-api.md) and [CLI](platform-cli.md) | Registration, immutable versions, Git import, comparisons, optimization and releases |
-| [General playground](platform-workbench.md) | Edit a call, inspect assembly, branch, evaluate and release from the browser |
-| [Framework integrations](integrations.md) | Native observation hooks, discovery, correlation and compatibility |
-| [Review a shared prompt](components.md) | Use Versions → Shared components to inspect consumers, review the diff and save one branch. An offline example is available. |
-| [Run a customer worker](customer.md) | Signed outbound jobs, private inputs and three-profile offline verification |
-| [Queue a reviewed preview](kit-api.md) | Same-edit prompt and workflow jobs, resumable status, signed index and conditional transitions |
-| [Go and JVM clients](remote-clients.md) | Local observation, packaged SDKs, scoped credentials, job cancellation and shared conformance checks |
-| [Python and TypeScript delivery](platform-sdk.md) | Signature verification, local rendering, cohort scope and revocable run leases |
-| [Stream traces](traces.md) | Collect metadata, find missing fragments and inspect earlier revisions across Python and Node |
-| [Capture pipeline](capture.md) | Metadata policy, overload behavior, mandatory delivery and reproducible SDK benchmarks |
-| [Slides design](architecture.md) and [independent slides review](review.md) | Scope, trade-offs, verification and open limits of the original example |
-| [Slides workbench](workbench.md) | Inputs, source links, previews, results and release controls |
-| [Slides execution](engine.md) | Local engine, workflow boundaries and release gate |
-| [CLI and API](api.md) | Reproducible experiments, cases and version operations |
-| [Runtime adapters](adapters.md) | SDKs, signed run pins, capture policy and local inference |
-| [PostgreSQL accounting](dispatch-postgres.md) | Independent campaign storage, policy pins and recovery after a stale restore |
-| [Shared dispatch quotas](dispatch-quotas.md) | Scope limits for requests, tokens, bytes and unresolved provider calls across campaigns |
-| [Metered local experiments](dispatch.md) | Per-call limits, stable retries, uncertain outcomes and signed reconciliation |
-| [Offline worker admission](worker-supply.md) | Sign and review a staged Python installation, bind queued work and revoke a build |
-| [Operations](operations.md) | Retention, backup and recovery checks |
-| [Incident response](incident-response.md) | Contain a failed rollout, provider interruption, access incident or service outage and verify recovery |
-| [Native forks](native-forks.md) and [replay capture](replay-capture.md) | Trusted application runs and recoverable inputs |
-| [Campaigns](campaign.md) | Evaluation and optimization evidence |
 | [Queued study recovery](study-storage.md) | Encrypted evaluation pages, progress counters, crash recovery and cancellation |
-| [Private installation](deployment.md) | Compose profile, build verification and operating limits |
-| [Team data keys](team-keys.md) | Provision a scoped envelope, rotate wrapping keys and recover encrypted state |
-| [Signing keys](signing.md) | Named signers, trust changes and emergency retirement |
-| [Team pilot](team.md) | PostgreSQL, encrypted snapshots, approvals, jobs and rollback |
+
+### How it works inside
+
+| Guide | Contents |
+| --- | --- |
+| [Registered request rendering](render-core.md) | Render approved inputs, verify tool turns and inspect retained and dropped content |
+| [Rust planning and bindings](planner.md) | Scope, expected slot hashes, rejection codes and host conformance |
+| [Restricted hosts](restricted-host.md) | Verify signed packages and serve pure planning and rendering over a private Unix socket. |
+| [Native forks](native-forks.md) and [replay capture](replay-capture.md) | Trusted application runs and recoverable inputs |
+| [Metered local experiments](dispatch.md) | Per-call limits, stable retries, uncertain outcomes and signed reconciliation |
+| [Shared dispatch quotas](dispatch-quotas.md) | Scope limits for requests, tokens, bytes and unresolved provider calls across campaigns |
+| [PostgreSQL accounting](dispatch-postgres.md) | Independent campaign storage, policy pins and recovery after a stale restore |
+| [Slides design](architecture.md) and [independent slides review](review.md) | Scope, trade-offs, verification and open limits of the original example |
+| [Slides execution](engine.md) | Local engine, workflow boundaries and release gate |
+
+### Limits and measurements
 
 Use synthetic data during development. The default setup runs locally with deterministic fixtures. The authenticated team service is a small-project pilot. Its operational limits are documented in the team guide. A passing fixture test cannot establish production model quality or production capacity.
 
