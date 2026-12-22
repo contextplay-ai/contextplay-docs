@@ -81,7 +81,7 @@ The launcher prints one message for every refusal: `Experiment refused. Check th
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | `Run contextplay init in an empty directory` | The directory has files, for example `.venv` | Make a new directory and run `init` first |
-| `Create .venv and install contextplay[worker]==0.1.0 in it before running this workspace` | The worker is not installed, and the command can start it: `replay` in `workflow`, `node` or `branch` mode (with `--dry-run` too), `search`, `evaluate`, `promote`, `rollback`, `platform`, `serve`, `worker`, or `api` with a file or a `platform/` endpoint | Run the environment lines on the page inside the workspace. `workspace`, `calls`, `draft`, `version`, `case`, other `api` reads and prompt-scope `replay` work without the worker |
+| `Create .venv and install contextplay[worker]==0.1.0 in it before running this workspace` | The worker is not installed. Release 0.1.0 needs it for every command. Later releases need it only when the command can start it: `replay` in `workflow`, `node` or `branch` mode (with `--dry-run` too), `search`, `evaluate`, `promote`, `rollback`, `platform`, `serve`, `worker`, or `api` with a file or a `platform/` endpoint | Run the environment lines on the page inside the workspace. After 0.1.0, `workspace`, `calls`, `draft`, `version`, `case`, other `api` reads and `replay` in its other modes work without the worker |
 | `CONFIG_ERROR: No such file or directory` | You are not in the workspace directory | Change into it |
 | ``CONFIG_ERROR: unknown field `layout_limits`, expected one of ...`` | `config.yaml` has a top-level key that ContextPlay does not know. The message names it and its line | Correct the spelling or remove the key |
 | `error sending request for url` | `CONTEXTPLAY_URL` is set, so the CLI calls a server | Unset it |
@@ -91,6 +91,7 @@ The launcher prints one message for every refusal: `Experiment refused. Check th
 | `Address already in use` from `contextplay serve` | Another program uses the port | Stop it, or pass `--listen 127.0.0.1:<port>` |
 | `UNSUPPORTED_PROMPT`, or the Studio alert "Select an approved local instruction" | The instruction is not one of the three the starter allows | Use one exactly as listed, with its final full stop |
 | `STALE_PLAN` | The options differ from the dry run that gave the digest | Dry-run again with the same options |
+| `calls --run` prints `[]` for a run that exists | Release 0.1.0 searches only the 50 newest calls. Later releases read the whole run | Read the run through `contextplay api` as [Create a workspace](cli-workspace.md) shows |
 | `NOT_FOUND` after a step that used a shell variable | The variable is empty in a new terminal | Read the id back from the saved JSON file |
 | `POLICY_DENIED` from `case` or `search` | The dataset is the holdout | Use the development dataset |
 | `STALE_GENERATION` | The channel has moved since you read it | Read the channel again and pass its current generation |
