@@ -138,7 +138,7 @@ Add this function below `render`.
 +    return call_model(request["instruction"], request["text"])
 ```
 
-What moved: nothing. `call_model` is not touched. Not one character of it changes.
+What moved: nothing. `call_model` stays exactly as it is.
 
 Why it exists: it is the single door every model call goes through, in every arm. ContextPlay records the request and the response at that door.
 
