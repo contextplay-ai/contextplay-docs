@@ -1,5 +1,7 @@
 # Signed placement integration checks
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Build ContextPlay, then run the placement suite with PostgreSQL tools on PATH.
 
 ```sh

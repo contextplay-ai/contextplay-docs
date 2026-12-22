@@ -1,5 +1,7 @@
 # Restricted local planner and renderer sidecar
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Build the standalone Rust host and start it with an operator-controlled
 configuration.
 

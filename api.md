@@ -1,5 +1,7 @@
 # CLI and HTTP guide
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 For general workflows use the [platform HTTP reference](platform-api.md) and [CLI walkthrough](platform-cli.md). The routes below describe the original Slides Studio application. They coexist in the same project under separate resource paths.
 
 The CLI calls the same Rust router as the workbench. With no remote URL it opens the SQLite file specified in the YAML settings. Set `CONTEXTPLAY_CONFIG` or pass `--config FILE` to change the settings path. Pass `--remote URL` or set `CONTEXTPLAY_URL` to call an existing server. The CLI accepts HTTPS and local loopback HTTP. A team connection reads `CONTEXTPLAY_TOKEN` from the environment.

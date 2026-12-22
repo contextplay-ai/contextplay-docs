@@ -1,5 +1,7 @@
 # Local worker autoscaling
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The team worker can opt into a bounded local pool. Set the policy in team
 YAML and run the regular worker command without `--once`.
 

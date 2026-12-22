@@ -1,5 +1,7 @@
 # Recoverable provider requests
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The ordinary [framework observers](integrations.md) collect metadata. A separate Python SDK in `contextplay.replay_capture` captures recoverable inputs for explicitly approved synthetic calls. A bounded in-memory vault retains the exact OpenAI-shaped request at the application client boundary, plus an ordered normalized view, source provenance and outcome status. It makes no network calls by itself.
 
 A wrapped client still executes the application's existing provider call. Recoverable capture requires a valid scoped grant and explicit capture intent for each logical invocation and attempt. The operator grants one subject permission for one provider, one run, and specific source identifiers. A request must contain validated JSON, with no known credentials or reasoning, to be recoverable. Duplicate invocation and attempt identities are rejected before another call can overwrite evidence.

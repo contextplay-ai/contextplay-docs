@@ -1,6 +1,6 @@
 # Troubleshooting
 
-**Beginner** · reference · nothing to install
+**Look up** · Reference · nothing to install
 
 Something printed an error. Find the message below, read the likely cause, apply the fix. Every row was reproduced while the pages in this handbook were written.
 

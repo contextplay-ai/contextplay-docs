@@ -1,5 +1,7 @@
 # Install only the Python integration you use
 
+**Look up** · Reference · [All shelves](README.md)
+
 Install [ContextPlay 0.1.0](https://pypi.org/project/contextplay/0.1.0/) into your application's virtual environment. For a new application, use the first command for the base SDK or the second for the LangGraph integration.
 
 ```sh

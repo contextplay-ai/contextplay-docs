@@ -1,6 +1,6 @@
 # Register, test and release your own workflow from the command line
 
-**Advanced** · 60 minutes · Rust, uv, Python 3.13 · offline
+**Do** · Advanced · 60 minutes · Rust, uv, Python 3.13 · offline
 
 A support team has a two-step workflow. The first step summarizes a customer ticket. The second step drafts a reply and follows one shared tone rule: "Be brief and polite." Someone wants to change that rule to "Be warm and specific." How do you register this workflow, try the change, prove it on test cases and stage it, without touching application code?
 

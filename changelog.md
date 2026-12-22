@@ -1,5 +1,7 @@
 # ContextPlay changelog
 
+**Look up** · Reference · [All shelves](README.md)
+
 The core repository maintains new release notes in `CHANGELOG.md`.
 
 ## Before the repository split

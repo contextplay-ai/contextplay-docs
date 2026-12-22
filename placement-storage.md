@@ -1,5 +1,7 @@
 # Signed team placement
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Team placement optionally assigns a tenant-project scope to a named cell in
 one operator-approved region. Participating cells share one authoritative
 PostgreSQL primary and must have the authorized object volume and tenant

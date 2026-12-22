@@ -1,5 +1,7 @@
 # Outbound customer jobs
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 This optional chapter 10 pilot runs the offline Slides example. The customer retains the brief, audience, title edit, requests and results. A separate control process can authorize a reviewed descriptor, schedule attempts and store aggregate evidence. It has no access to the customer's Python installation or source catalog. The regular developer and team commands need no changes.
 
 [![Signed task submission, worker enrollment, execution and report](diagrams/customer.svg)](diagrams/customer.svg)

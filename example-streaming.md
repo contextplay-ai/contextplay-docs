@@ -1,6 +1,6 @@
 # Streaming capture: follow a model stream chunk by chunk
 
-**Intermediate** · 30 minutes · Python 3.13 through uv, Node.js 20 or later, npm · offline
+**Do** · Intermediate · 30 minutes · Python 3.13 through uv, Node.js 20 or later, npm · offline
 
 A museum assistant streams its answer in three chunks: the word `Orbit`, then two pieces of a proposed tool call that says which hall. Sometimes a stream like this stops early, skips a piece, or fails and is tried again. The answer on screen can look the same either way. How do you tell a stream that finished properly from one that did not, without reading what was in it?
 

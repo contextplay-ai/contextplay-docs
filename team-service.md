@@ -1,6 +1,6 @@
 # Run a shared team service on one machine
 
-**Advanced** · 45 minutes · Rust, Python 3, PostgreSQL 16 tools, openssl · offline
+**Do** · Advanced · 45 minutes · Rust, Python 3, PostgreSQL 16 tools, openssl · offline
 
 Until now ContextPlay has lived in one folder on your laptop, and anyone who could open that folder could do anything. A team wants one shared copy: an author who runs replays, a colleague who may only look, and a partner group that sees none of it. How do you start that shared service, give each person their own access, and hand slow work to a background process?
 

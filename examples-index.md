@@ -1,6 +1,6 @@
 # Examples index
 
-**Beginner** · reference · nothing to install
+**Look up** · Reference · nothing to install
 
 You know which framework your app uses, or which kind of app you are building. This page takes you straight to a worked example of it.
 
@@ -8,7 +8,7 @@ Every example on these pages shows the full source, explains it step by step, sh
 
 ## Five kinds of app in every framework
 
-Each framework page builds the same five kinds of app, from simple to advanced.
+Each framework has the same five kinds of app, from simple to advanced, one page each.
 
 | Example | Kind of app | What it teaches |
 | ---: | --- | --- |
@@ -20,13 +20,22 @@ Each framework page builds the same five kinds of app, from simple to advanced.
 
 | Framework | 1. Simple prompt | 2. RAG | 3. One tool | 4. Several tools | 5. Several agents |
 | --- | --- | --- | --- | --- | --- |
-| [Plain Python](example-python.md) | [Example 1](example-python.md#1-simple-prompt-one-model-call) | [Example 2](example-python.md#2-retrieval-find-a-note-then-answer-from-it) | [Example 3](example-python.md#3-one-agent-with-one-tool) | [Example 4](example-python.md#4-one-agent-with-two-tools) | [Example 5](example-python.md#5-two-agents-with-tools) |
-| [LangGraph](example-langgraph.md) | [Example 1](example-langgraph.md#1-simple-prompt-one-model-call) | [Example 2](example-langgraph.md#2-rag-retrieve-notes-then-answer) | [Example 3](example-langgraph.md#3-one-agent-with-one-tool) | [Example 4](example-langgraph.md#4-one-agent-with-three-tools) | [Example 5](example-langgraph.md#5-two-agents-with-four-tools) |
-| [LangChain](example-langchain.md) | [Example 1](example-langchain.md#1-simple-prompt-one-model-call) | [Example 2](example-langchain.md#2-rag-answer-from-retrieved-notes) | [Example 3](example-langchain.md#3-one-agent-with-one-tool) | [Example 4](example-langchain.md#4-one-agent-with-two-tools) | [Example 5](example-langchain.md#5-two-agents-with-four-tools) |
-| [Deep Agents](example-deepagents.md) | [Example 1](example-deepagents.md#1-simple-prompt-one-model-call) | [Example 2](example-deepagents.md#2-rag-answer-from-retrieved-text) | [Example 3](example-deepagents.md#3-single-agent-with-a-single-tool) | [Example 4](example-deepagents.md#4-single-agent-with-multiple-tools) | [Example 5](example-deepagents.md#5-multiple-agents-with-multiple-tools) |
-| [Google ADK](example-adk.md) | [Example 1](example-adk.md#1-simple-prompt-one-agent-one-model-call) | [Example 2](example-adk.md#2-retrieval-answer-from-passages-found-in-a-manual) | [Example 3](example-adk.md#3-single-agent-with-a-single-tool) | [Example 4](example-adk.md#4-single-agent-with-multiple-tools) | [Example 5](example-adk.md#5-multiple-agents-with-multiple-tools) |
-| [CrewAI](example-crewai.md) | [Example 1](example-crewai.md#1-simple-prompt-one-agent-one-task) | [Example 2](example-crewai.md#2-retrieval-answer-from-passages-found-in-a-handbook) | [Example 3](example-crewai.md#3-single-agent-with-a-single-tool) | [Example 4](example-crewai.md#4-single-agent-with-multiple-tools) | [Example 5](example-crewai.md#5-multiple-agents-with-multiple-tools) |
-| [Node.js](example-node.md) | [Example 1](example-node.md#example-1-a-single-prompt) | [Example 2](example-node.md#example-2-retrieval-before-the-answer) | [Example 3](example-node.md#example-3-one-agent-with-one-tool) | [Example 4](example-node.md#example-4-one-agent-with-two-tools) | [Example 5](example-node.md#example-5-two-agents-with-four-tools) |
+| [Plain Python](example-python.md) | [Example 1](example-python-simple-prompt.md) | [Example 2](example-python-rag.md) | [Example 3](example-python-one-tool.md) | [Example 4](example-python-many-tools.md) | [Example 5](example-python-multi-agent.md) |
+| [LangGraph](example-langgraph.md) | [Example 1](example-langgraph-simple-prompt.md) | [Example 2](example-langgraph-rag.md) | [Example 3](example-langgraph-one-tool.md) | [Example 4](example-langgraph-many-tools.md) | [Example 5](example-langgraph-multi-agent.md) |
+| [LangChain](example-langchain.md) | [Example 1](example-langchain-simple-prompt.md) | [Example 2](example-langchain-rag.md) | [Example 3](example-langchain-one-tool.md) | [Example 4](example-langchain-many-tools.md) | [Example 5](example-langchain-multi-agent.md) |
+| [Deep Agents](example-deepagents.md) | [Example 1](example-deepagents-simple-prompt.md) | [Example 2](example-deepagents-rag.md) | [Example 3](example-deepagents-one-tool.md) | [Example 4](example-deepagents-many-tools.md) | [Example 5](example-deepagents-multi-agent.md) |
+| [Google ADK](example-adk.md) | [Example 1](example-adk-simple-prompt.md) | [Example 2](example-adk-rag.md) | [Example 3](example-adk-one-tool.md) | [Example 4](example-adk-many-tools.md) | [Example 5](example-adk-multi-agent.md) |
+| [CrewAI](example-crewai.md) | [Example 1](example-crewai-simple-prompt.md) | [Example 2](example-crewai-rag.md) | [Example 3](example-crewai-one-tool.md) | [Example 4](example-crewai-many-tools.md) | [Example 5](example-crewai-multi-agent.md) |
+| [Node.js](example-node.md) | [Example 1](example-node-simple-prompt.md) | [Example 2](example-node-rag.md) | [Example 3](example-node-one-tool.md) | [Example 4](example-node-many-tools.md) | [Example 5](example-node-multi-agent.md) |
+
+Some frameworks have one more page.
+
+| Framework | Extra page |
+| --- | --- |
+| Plain Python | [Replay a registered chain through the planner](example-python-launcher.md) |
+| LangGraph | [A graph with a conditional branch](example-langgraph-branch.md), [Replay a reviewed app with the launcher](example-langgraph-launcher.md) |
+| Google ADK | [Replay the repository's chain with the launcher](example-adk-launcher.md) |
+| CrewAI | [Replay the repository's chain with the launcher](example-crewai-launcher.md) |
 
 **Limit.** In workflow scope every retriever and tool runs again in each arm. If your tools send, write or charge, read [Replay a whole workflow with an edit](replay-workflow.md) before you compare a real app.
 

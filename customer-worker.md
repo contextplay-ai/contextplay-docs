@@ -1,5 +1,7 @@
 # Customer-managed offline Slides worker
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The customer worker pulls signed job grants from the control service. Keep the signing key, source text, reviewed executable, and offline application installation on the customer host. The control service receives artifact and policy digests, leased attempt identifiers, and aggregate evidence. The worker has no inbound listener.
 
 ## Install and enroll

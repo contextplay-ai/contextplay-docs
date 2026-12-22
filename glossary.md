@@ -1,6 +1,6 @@
 # Glossary
 
-**Beginner** · reference · nothing to install
+**Look up** · Reference · nothing to install
 
 Every page uses these words in the same way. Each entry says what the word means and names a page that shows it in a real run.
 

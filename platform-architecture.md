@@ -1,5 +1,7 @@
 # ContextPlay platform architecture
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 This is the target design for the universal workbench. [Requirements and verification](requirements.md) separates the starting implementation from the acceptance criteria. Use the [API guide](api.md) for shipped commands. The [Slides design](architecture.md) specifies one application and its regression oracle. The [revision 1.0 engineering specification](sources.md) defines the system boundaries. The [acceptance review](acceptance-review.md) identifies which features have direct test evidence and which remain design targets.
 
 A developer investigating a poor report should be able to change the analysis instructions, see exactly what the model received, and find out whether the editor produced a better final report. The same draft should work on one query, a captured failure or a versioned set of cases. Saving a finding, creating a revision and publishing to other users are independent decisions.

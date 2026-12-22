@@ -1,5 +1,7 @@
 # Run a controlled ContextPlay pilot
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The local runtime accepts data declarations. The team profile runs the same checked-in workers and confines workflow inference to offline models. Use synthetic data on a trusted host. The workers run as operating-system processes with cleared environments, separate temporary working directories and a wall-clock deadline. The project does not provision kernel isolation, manage customer identity or enforce an external network firewall. Never run a third-party Python package supplied in a trace.
 
 ## Grant access to workflow sources

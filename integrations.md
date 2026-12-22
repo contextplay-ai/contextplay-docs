@@ -1,5 +1,7 @@
 # Native observations and framework discovery
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 ContextPlay can observe application calls through framework hooks and through the native client that sends the provider request. These boundaries produce separate evidence for one logical invocation. Metadata captured by an observer does not grant permission to reconstruct a request or run a node. Register approved replay declarations through the platform workflow registry. [Registered workflow runtime](runtime.md)
 
 ## Quick start

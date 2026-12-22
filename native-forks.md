@@ -1,5 +1,7 @@
 # Execute approved native LangGraph runs
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The Python SDK can start a disposable execution of a trusted LangGraph suffix or root workflow. LangGraph runs the actual downstream nodes, conditional edges, reducers, joins and dynamic human interrupts. Use a suffix for an approved pre-node checkpoint and a root workflow for a fresh entry input. Native registrations are local Python objects owned by the integration. The portable manifest runner and metadata observers retain their own contracts.
 
 [![Checkpointed tasks, interruption and reauthorization](diagrams/native-forks.svg)](diagrams/native-forks.svg)

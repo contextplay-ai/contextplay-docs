@@ -1,5 +1,7 @@
 # Capture delivery and capacity
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Application model calls run on the existing client. By default ContextPlay exports metadata through a bounded background queue and keeps recoverable data out of the collector. Native framework and OTLP observations always use the metadata contract. The managed synthetic slide integration can explicitly capture exact request and response fixtures when the local renderer verifies the pinned binding. [Native integrations](integrations.md), [slide capture](adapters.md)
 
 ## Configure capture

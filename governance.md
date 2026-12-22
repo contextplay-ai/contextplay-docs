@@ -1,5 +1,7 @@
 # Governed releases for registered workflows
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 A reviewer can approve an unshared literal prompt change after the paired study passes. A change to memory also needs the binding owner, data owner, security reviewer and service owner. ContextPlay reconstructs this difference from the two saved versions and checks each reviewer against the current team authority.
 
 This is an optional team policy for registered workflows. The default local project, Slides Studio and its release API retain their existing behavior. Use Releases in the browser to record reviews, specialist signoffs, emergency actions and incident follow-ups. The team API and CLI also support these operations.

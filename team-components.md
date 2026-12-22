@@ -1,5 +1,7 @@
 # Team component authoring
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 A registered workflow can map a local fragment name to a reusable project component ID in `manifest.component_ids`. The registration locks the fragment's revision and lists its affected bindings. Another workflow can map its own fragment to the same component ID while retaining its own revision and release.
 
 Team workflow registration at `POST /v1/projects/{project}/platform/workflows` requires JSON with unique keys at every depth, including inside manifest fragments. Duplicate keys return HTTP 400 with `INVALID_INPUT` before the registration or its idempotency receipt is saved.

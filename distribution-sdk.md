@@ -1,5 +1,7 @@
 # Acknowledge an installed release
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 An authenticated runtime principal that resolves a release while team objectives are enabled can receive a signed compact acknowledgement alongside the resolution. Install the verified resolution first. Then use the acknowledgement helper in optional monitoring code outside the inference path.
 
 Python

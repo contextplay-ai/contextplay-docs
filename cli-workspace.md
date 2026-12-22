@@ -1,6 +1,6 @@
 # Create a workspace and replay from the command line
 
-**Beginner** · 45 minutes · Rust with Cargo, Python 3.11 or newer · offline after install
+**Do** · Beginner · 45 minutes · Rust with Cargo, Python 3.11 or newer · offline after install
 
 A slide deck app writes the title **A practical introduction to keyboard shortcuts for beginners**. The title is 60 characters long, the slide fits 36, and so the title wraps onto a second line. The app asks a model for the title with the instruction `Write a descriptive title.` If you change that one instruction, does the title fit, and can you find out without touching the app?
 

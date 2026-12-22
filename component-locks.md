@@ -1,5 +1,7 @@
 # Shared component locks
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 A registered workflow may declare `component_ids` in its manifest. It maps
 local names from `fragments` to distinct project component IDs. For example,
 `component_ids: {headline: title-style}` assigns the local `headline` fragment

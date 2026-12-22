@@ -1,6 +1,6 @@
 # Save a handoff and replay from it
 
-**Intermediate** · 30 minutes · Python 3.13, uv, the planner · offline
+**Do** · Intermediate · 30 minutes · Python 3.13, uv, the planner · offline
 
 The tide board app reads `06:40` from `North Pier low tide: 06:40.` and hands it to the writer. When you replayed the writer alone, you typed `06:40` yourself and trusted that it was right. Can you capture what the workflow really handed over, and replay from that, with proof that nobody changed it in between?
 

@@ -1,6 +1,6 @@
 # Write a replay profile
 
-**Intermediate** · 45 minutes · Python 3.13, the planner · offline
+**Do** · Intermediate · 45 minutes · Python 3.13, the planner · offline
 
 A tide board says `North Pier low tide: 06:40.` A LangGraph app reads the time and writes `Open the survey gate at 06:40.` The survey team wants to try `Close the survey gate` instead. Before ContextPlay runs that call again, something has to state which file is trusted, which function may be edited, which input is approved and how many model calls may run. What is that statement, who checks it, and what happens when one line of it is wrong?
 

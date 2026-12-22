@@ -1,5 +1,7 @@
 # Team federation acceptance test
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 From the repository root, run the synthetic federation suite with Node 24 or newer and PostgreSQL 15 or newer. Put `initdb`, `pg_ctl` and `psql` on `PATH` and use an unprivileged account. The suite starts its own PostgreSQL cluster on a private Unix socket and binds the API to loopback. It generates throwaway Ed25519 keys and uses the offline Slides Studio and Research fixtures.
 
 ```sh

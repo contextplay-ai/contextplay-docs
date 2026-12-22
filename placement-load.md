@@ -1,5 +1,7 @@
 # Local cell-loss drill
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Run on an otherwise idle host with PostgreSQL tools on PATH. The drill is separate from the normal verification suite.
 
 ```sh

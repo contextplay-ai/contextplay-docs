@@ -1,5 +1,7 @@
 # ContextPlay local verification
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The local application passed the chapter 48 slide scenario on macOS arm64. The same draft produced “Keyboard shortcuts for beginners” both ways. The isolated action called Title once. A fresh workflow called Outline and Title, then selected a single-line layout for the 32-character title. Neither action advanced the release. See [Astra’s acceptance review](acceptance-review.md) for independent findings and the [engineering goal](sources.md) for the full scope.
 
 ## Reproduce the checks

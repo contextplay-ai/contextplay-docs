@@ -1,5 +1,7 @@
 # Continuous integration and release packages
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 [CI](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/.github/workflows/ci.yml) runs on pushes to `main`, pull requests, merge queue updates and manual dispatches. It checks out the pinned public submodules and requires no repository secrets. The test environment builds from the Cargo, uv and npm locks. Runtime tests use synthetic inputs, localhost services and disposable state. Dependency installation downloads build tools, libraries and browser binaries.
 
 | Job | Coverage |

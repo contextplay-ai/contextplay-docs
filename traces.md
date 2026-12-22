@@ -1,5 +1,7 @@
 # Stream metadata and trace revisions
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Use this collector to answer three questions. Which invocation ran first? Which attempt failed? Did a fragment go missing? The [original framework observations](integrations.md) and the Slides capture route remain independent. A trace never supplies inputs or permissions for replay.
 
 [![Metadata becomes a causal trace and an arrival-ordered fragment history](diagrams/trace-collection.svg)](diagrams/trace-collection.svg)

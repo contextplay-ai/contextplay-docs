@@ -1,5 +1,7 @@
 # Governed release integration checks
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 From the repository root with the locked Python environment and PostgreSQL server tools on your PATH, build the workspace and run the suite.
 
 ```sh

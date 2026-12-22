@@ -1,5 +1,7 @@
 # ContextPlay architecture
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 A slide author asks whether a shorter title can still name the audience. A developer should be able to change one instruction, see the title alone, and check its effect on the finished slide. Either experiment can come first. Both leave the running application’s release untouched.
 
 This is the design and acceptance plan for ContextPlay, based on the [December proposal](sources.md) and [offline example](sources.md). The example defines the behavior of the synthetic slides application. The proposal also describes future deployment targets. The [review](review.md) tracks verification separately.

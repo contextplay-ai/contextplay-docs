@@ -1,5 +1,7 @@
 # Observe a provider stream in Go or Java
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 You can see whether the application received a whole response without uploading the response. The adapter supplies the provider's sequence number and final marker. The application keeps its native chunk objects, including content indices and tool fragments. Nothing in a fragment is executed or serialized by the recorder.
 
 ## Try a broken stream

@@ -1,5 +1,7 @@
 # Team identity federation
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Federation is an optional team configuration for synthetic projects. ContextPlay acts as an OAuth resource server. An operator pins a single issuer and its public verification keys, and provisions each member's organization, subject, client ID, and local roles. The default team configuration uses [static tokens](team.md#identity-and-permissions).
 
 ## Configure the pilot

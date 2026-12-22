@@ -1,5 +1,7 @@
 # PostgreSQL dispatch quotas
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The PostgreSQL dispatch authority can enforce shared ceilings across campaigns before granting a provider permit. Quotas are optional. An authority with an empty quota catalog preserves campaign accounting and accepts existing reservation commands. The SQLite authority uses its existing campaign budgets.
 
 ## Provision or upgrade

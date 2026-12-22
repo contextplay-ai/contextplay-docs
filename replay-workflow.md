@@ -1,6 +1,6 @@
 # Replay a whole workflow with an edit
 
-**Beginner to intermediate** · 30 minutes · Python 3.13, uv, the planner · offline
+**Do** · Beginner to intermediate · 30 minutes · Python 3.13, uv, the planner · offline
 
 In [replay one call](replay-one-call.md) the writer answered **Close the survey gate at 06:40.** But you handed it `06:40` yourself. In the real app, the time comes from a tide board entry, through a graph, and only then reaches the writer. Does the edited writer still get the right time when the whole chain runs?
 

@@ -1,5 +1,7 @@
 # ContextPlay workbench
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Start the [current workbench from source](install.md#run-the-current-workbench-from-source) and open [ContextPlay](http://127.0.0.1:8417/). The default local workspace includes the Research assistant, which runs on synthetic inputs and requires no model key. For the original title replay, open [Slides Studio](workbench.md).
 
 ## Compare your first prompt edit

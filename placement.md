@@ -1,5 +1,7 @@
 # Move a workspace between service cells
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 This pilot gives one tenant and project a single active cell in an approved region. A signed directory entry tells the client which local endpoint to use. The receiving service verifies the actor, destination and current epoch against the same authoritative PostgreSQL primary used by the other cell. Both installations require the same encrypted project volume. The feature is off unless a team operator enrolls a scope.
 
 [![The signer authorizes routing and placement changes through a frozen epoch](diagrams/placement.svg)](diagrams/placement.svg)

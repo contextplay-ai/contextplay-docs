@@ -1,5 +1,7 @@
 # ContextPlay requirements and acceptance
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 This audit records the **starting point before the general platform work** and defines the tests for closing each gap. “Baseline” means the slide implementation reviewed in [the earlier review](review.md) and its SDK and team pilot. The final column in each table is a requirement, never a claim that a test passed. Use [the design](platform-architecture.md) for responsibilities, [the API guide](api.md) for supported operations and [the root verification instructions](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/README.md#verify) for the current test targets.
 
 The sources are the expanded platform goal (sections 1–4), the [replacement proposal](sources.md) and the [companion archive](sources.md). [Source checksums](sources.md) identify the active copies. Keep them unchanged. The companion is an independent oracle. Its test results alone cannot certify the service.

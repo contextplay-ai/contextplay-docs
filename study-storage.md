@@ -1,5 +1,7 @@
 # Queued study recovery
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 In the team deployment, registered `experiments` and `optimize` jobs can reuse completed synthetic evaluation pages after a worker dies. PostgreSQL stores the zero-based cursor alongside the job and seals each validated worker page with the tenant key. The authenticated scope includes the project, submitting actor, workflow, job, page identity and operator paging settings. A page and the authenticated cursor advance together on a separate database transaction, conditioned on the current unexpired lease and live source grant. Recovery opens each page against the freshly derived study identity before using its evidence.
 
 Read `GET /v1/projects/{project}/jobs/{id}` with the existing team access and source grants. For studies, `study_pages` counts committed pages and `reused_pages` counts pages loaded by the latest attempt. A new attempt resets the reuse count. The counters contain no trial measurements, outputs, page digests or holdout scores.

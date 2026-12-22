@@ -1,5 +1,7 @@
 # Generic platform API
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The generic API registers a declarative workflow, preserves its exact manifest, and applies experimental context versions independently of the execution scope. The browser, CLI, and authenticated team service consume the same resource contract under `/v1/projects/{project}/platform`. The route examples below use the local `studio` project. The slide tutorial remains available through the original studio endpoints.
 
 For detached revisions, see [the scan and collection contract](revision-collection.md) and [team access and recovery](team-retention.md). Collection is disabled by default.

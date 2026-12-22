@@ -1,5 +1,7 @@
 # Verify browser federation locally
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Run the federation browser suite from the repository root after building the Rust service. Use Python with Playwright and cryptography, installed Chromium and WebKit binaries, and PostgreSQL's `initdb` and `pg_ctl` on the executable path.
 
 ```sh

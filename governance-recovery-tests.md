@@ -1,5 +1,7 @@
 # Governed recovery integration checks
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Build the workspace and run the recovery suite with the locked Python environment and PostgreSQL tools on your PATH.
 
 ```sh

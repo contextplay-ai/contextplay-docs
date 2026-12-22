@@ -1,5 +1,7 @@
 # Registered request renderer
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The Rust renderer assembles one registered request from a normalized context and sources the host has already resolved and authorized. It performs no network or file I/O. The host owns release and source authorization, manifest validation, inference and effects.
 
 Build and run the process-isolated renderer with a synthetic contract document.

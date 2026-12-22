@@ -1,5 +1,7 @@
 # Encrypted release snapshots
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The Python and TypeScript SDKs can explicitly persist verified release cache state in a private file. Use a separate caller-managed key containing 32 random bytes encoded as canonical, padded standard Base64. The file store does not fetch a release or verify its signature, expiry or scope. Use the [verified cache and authority methods](signing.md#optional-restart-checkpoints) for application restores. The functions below describe the internal storage contract.
 
 ## File format

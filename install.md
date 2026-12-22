@@ -1,5 +1,7 @@
 # Install ContextPlay 0.1.0
 
+**Look up** · Reference · [All shelves](README.md)
+
 Choose the package for your application. The SDKs can compare local functions without a running server or a model key.
 
 | Package | Install | Getting started |

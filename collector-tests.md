@@ -1,5 +1,7 @@
 # Collector intake integration checks
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Build the workspace, then run the collector integration suite with PostgreSQL tools on your PATH.
 
 ```sh

@@ -1,5 +1,7 @@
 # PostgreSQL dispatch accounting
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The standalone `contextplay-dispatch` executable can use a PostgreSQL authority shared by cooperating processes. It accepts the same [metadata commands and responses](dispatch-ledger.md#dispatch-and-settlement) as the SQLite authority. Each policy selects one backend.
 
 ## Provision the authority and campaign

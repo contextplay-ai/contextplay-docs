@@ -1,5 +1,7 @@
 # ContextPlay developer workflow
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Use the CLI to experiment against the local registry or a running team service. The commands below use the same project API as the browser. The annotated [research assistant](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/workflows/research.yaml) supplies the context, dependency graph, synthetic catalog and budgets. Read the [runtime field guide](runtime.md) when you need a different graph.
 
 ## Start a reproducible experiment

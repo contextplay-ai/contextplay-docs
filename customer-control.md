@@ -1,5 +1,7 @@
 # Customer worker control ledger
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The optional customer-worker profile keeps one control ledger for a tenant,
 project and region. The SQLite database contains queue metadata, configured
 inventory, lease fences and digest-only outcomes. The execution host keeps the

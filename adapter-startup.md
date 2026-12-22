@@ -1,5 +1,7 @@
 # Python adapter startup checks
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Applications can use the opt-in `contextplay.integrations.startup` gate before constructing a provider client or running an experiment. Keep the descriptor and probe functions with the trusted application build. Do not derive expected versions from installed package metadata, invocation input or a remote manifest.
 
 Provide an exact distribution version such as `1.2.3` and an explicit tuple of Python major and minor versions such as `("3.13", "3.14")`. The descriptor names the adapter, package, provider and call type. It declares the installed hooks in protocol order, whether the hook can mutate context, the recursion guard (`contextvar` or `explicit`), stream mode (`none`, `pull` or `push`), retry owner (`none`, `adapter`, `provider` or `framework`) and the renderer revision when available.

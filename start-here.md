@@ -1,28 +1,20 @@
 # Start here
 
-**Change the context. Keep the code.** The handbook has one path. It starts at [What ContextPlay is](intro.md) and the [front page](README.md) lists every step in order.
+**Learn** · Beginner · 2 minutes · nothing to install
 
-| You want to | Go to |
+**Change the context. Keep the code.** There is one way in. Open lesson 1, then follow Learn in order.
+
+| Step | Open | You finish with |
+| ---: | --- | --- |
+| 1 | [Lesson 1: try one edit in your browser](https://contextplay-ai.github.io/contextplay/docs/) | One edit tried on one call, with both answers side by side. Nothing installed |
+| 2 | [Learn](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/README.md) | The same edit run on your machine, and the report read field by field |
+| 3 | [Zero to first replay](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/first-replay.md) | A first replay in about 10 minutes |
+| 4 | [Pick your framework](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/quickstarts/README.md) | One example running in the framework you use |
+
+## After Learn
+
+| Shelf | Open it when |
 | --- | --- |
-| Understand the idea | [What ContextPlay is](intro.md) |
-| Install and check | [Set up once](setup.md) |
-| Try one edit now | [Your first replay](first-replay.md) |
-| See your framework | [Examples index](examples-index.md) |
-| Look up a term | [Glossary](glossary.md) |
-| Fix an error | [Troubleshooting](troubleshooting.md) |
-
-## Learn in the beginner program
-
-The beginner program in the tutorials repository teaches the same ideas as short lessons with labs.
-
-| You want | Open |
-| --- | --- |
-| A first replay in about 10 minutes | [Zero to first replay](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/first-replay.md) |
-| The whole learning path and its time estimates | [Start here in the tutorials](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/README.md) |
-| A quickstart for your framework | [Pick your framework](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/quickstarts/README.md) |
-| Every runnable example with its expected output | [Example gallery](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/gallery/README.md) |
-| A procedure for a real change | [Playbook](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/playbook/README.md) |
-
-## After the guided path
-
-Architecture, deployment, operations and API contracts are in the [advanced reference](advanced-reference.md).
+| [Do](do.md) | You have a task: add ContextPlay to your app, replay a call, release an edit |
+| [Look up](look-up.md) | You need a word, a command or the fix for an error |
+| [Internals](advanced-reference.md) | You build or operate ContextPlay itself |

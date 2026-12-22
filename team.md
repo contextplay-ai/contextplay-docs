@@ -1,5 +1,7 @@
 # ContextPlay team pilot
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 This optional service shares registered workflows, experiments and Slides Studio between authenticated clients. Start with local mode for single-user work. The team profile needs a dedicated PostgreSQL database, a private local filesystem volume shared by the service and worker, and an independent key per tenant.
 
 [![Authenticated clients use the Rust service for protected storage and synthetic jobs](diagrams/team.svg)](diagrams/team.svg)

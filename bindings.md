@@ -1,5 +1,7 @@
 # Governed public binding names
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Each registered agent and call initially has its canonical `agent/call` as
 a public name. A governed team can rename that public name without changing
 either canonical identifier. New names are single identifiers scoped to one

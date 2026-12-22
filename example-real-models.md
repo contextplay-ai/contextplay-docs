@@ -1,6 +1,6 @@
 # Use a real model with OpenAI or Claude
 
-**Advanced** · 30 minutes · Python 3.13, uv, your own API key · calls a paid API
+**Do** · Advanced · 30 minutes · Python 3.13, uv, your own API key · calls a paid API
 
 Every other page uses an offline stand-in model. On this page the same tide example calls a real model. You ask Claude or an OpenAI model to write the gate instruction, then compare `open the gate` with `close the gate` in LangGraph, LangChain and Deep Agents.
 

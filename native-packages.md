@@ -1,5 +1,7 @@
 # Optional native planner packages
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The native planner and renderer use the same Rust implementation as the
 [subprocess transport](planner.md). Applications install these packages
 explicitly and call the native entry points directly. The ordinary Python and

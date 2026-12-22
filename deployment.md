@@ -1,5 +1,7 @@
 # Private offline pilot deployment
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 ContextPlay's [private pilot](team.md) runs PostgreSQL, the API and the replay runner on one customer-controlled Linux host. It ships the built-in synthetic workflows and browser with remote inference disabled. Use this profile for disposable trials and controlled pilots on trusted hosts.
 
 [![Gateway, API, runner and shared private pilot storage](diagrams/deployment.svg)](diagrams/deployment.svg)

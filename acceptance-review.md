@@ -1,5 +1,7 @@
 # ContextPlay acceptance review
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 **Decision for architecture revision 1.0.** Continue local development. The tested backend can run the two scopes independently and keep simultaneous drafts separate. Production approval remains open. The strongest result is the same edited request on an isolated inference and in a fresh workflow, even after removing the tutorial trace.
 
 Chapters 03–48 of the [Markdown handoff](sources.md) control this review, consistent with the [engineering goal](sources.md). The [50-page companion](sources.md) supplies diagrams. I verified the PDF against the supplied file and compared each chapter with the Markdown. The ordered words and numbers agree after removing page furniture, diagram syntax and code-fence language tags. Page 48 retains the same immediate decision and seven milestones. The [engineering kit](sources.md) supplies executable examples. I verified all 67 listed checksums and reran the kit against the 19 appendix examples. [Source inventory and checksums](sources.md)

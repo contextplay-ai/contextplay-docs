@@ -1,5 +1,7 @@
 # Interactive queue objective
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Enable team `objectives.enabled` to measure interactive queue starts. The default target is 10,000 milliseconds, configurable through `objectives.queue_ms`. Operators read the current tenant's aggregated report at `GET /v1/projects/{project}/operations` under `objectives.queue`. Measurements exclude batch studies and provide no job IDs, identities, or inputs.
 
 The 30-day cohort measures wall time from admission to the first committed claim. Lease retries do not reset first-claim time. The p95 uses nearest rank and includes the current age of unclaimed jobs, so it is a lower bound for the final cohort delay. Pending and overdue unclaimed jobs appear separately. Still-queued measured admissions older than the window appear in a separate backlog count. The target is met when at least 95% of eligible admissions have started on time. The report marks a miss once known late starts and overdue jobs make the target unattainable. Other active cohorts remain pending until enough outcomes are known.

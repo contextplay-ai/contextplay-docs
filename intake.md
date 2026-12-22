@@ -1,5 +1,7 @@
 # Shared capture admission
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The optional team collector policy applies to project-level Slides
 `events:batch` and registered workflow `events:batch` and `observations`
 writes. Admission is shared by replicas connected to the same team database
