@@ -30,6 +30,8 @@ export CONTEXTPLAY_PLANNER_EXECUTABLE="$HOME/.contextplay-plan/bin/contextplay-p
 Open the survey gate at 06:40.
 ```
 
+![Terminal showing this command and its output](screenshots/term-8a3b1cceca6f.png)
+
 The `uv` lines print their own progress first. The last line is the app's answer.
 
 This page uses the same app and the same profile as [replay one call](replay-one-call.md). Here is the short version, in case you start here.
@@ -80,6 +82,8 @@ The command is the one from the previous page with one word changed: `workflow` 
 }
 ```
 
+![Terminal showing this command and its output](screenshots/term-9edf12cc7604.png)
+
 What this shows:
 
 The answer is the same as in prompt scope: **Close the survey gate at 06:40.** Four fields are different, and they tell you that more of the app ran.
@@ -124,6 +128,8 @@ baseline ['root', 'extract', 'writer'] 2 Open the survey gate at 06:40.
 candidate ['root', 'extract', 'writer'] 2 Close the survey gate at 06:40.
 ```
 
+![Terminal showing this command and its output](screenshots/term-ec67a035696e.png)
+
 What this shows:
 
 - Each arm ran the whole chain. Both traces are `root`, `extract`, `writer`.
@@ -155,6 +161,8 @@ prompt candidate 2c2a357fa4fcb702421dc9542ccf2448c5c54c82257fd000cc24218ec314f58
 workflow baseline d253d5c6cec1ad3b6093052d57c7638aa5c38987b978ed13a13b94266ad34a1d
 workflow candidate 2c2a357fa4fcb702421dc9542ccf2448c5c54c82257fd000cc24218ec314f584
 ```
+
+![Terminal showing this command and its output](screenshots/term-e3956d93422d.png)
 
 What this shows:
 
@@ -189,6 +197,8 @@ In workflow scope, `--input` replaces the app's input: a whole board entry, not 
       "writer_request_sha256": "61e8f51396b2be987940c0143e6b40eeaed88d8beab42b3c08aafbcd154c632c",
 ```
 
+![Terminal showing this command and its output](screenshots/term-25af0009cc5c.png)
+
 What this shows:
 
 - The first pair of lines is workflow scope. The app read `17:25` out of the new entry and handed it to the writer.
@@ -206,6 +216,8 @@ echo "exit code: $?"
 Experiment refused. Check the pinned script, dependencies, planner, inputs and budget.
 exit code: 2
 ```
+
+![Terminal showing this command and its output](screenshots/term-414a3c0de337.png)
 
 Nothing ran. A refusal happens before any arm starts, and it is never retried for you.
 
@@ -229,6 +241,8 @@ same trace: True
 same writer request: False
 same result: False
 ```
+
+![Terminal showing this command and its output](screenshots/term-6be1727b56ef.png)
 
 What this shows:
 
@@ -256,6 +270,8 @@ ls -d my-app
 ```text
 my-app
 ```
+
+![Terminal showing this command and its output](screenshots/term-cf87e15b49dc.png)
 
 Save this as `my-app/two_arms.py`.
 
@@ -341,6 +357,8 @@ write    differs
 first divergence: write
 ```
 
+![Terminal showing this command and its output](screenshots/term-5cf849a1b498.png)
+
 What this shows:
 
 - **notices after prompt scope: 0** Prompt scope ran the `write` call in two arms and never ran the `workflow` function. No notice went out.
@@ -388,6 +406,8 @@ ls -d my-app workflow.json prompt.json 2>/dev/null | wc -l | tr -d ' '
 0
 ```
 
+![Terminal showing this command and its output](screenshots/term-e2edcf72b998.png)
+
 ## Try it yourself
 
 Try different wording through the whole chain, with both arms.
@@ -400,6 +420,8 @@ Try different wording through the whole chain, with both arms.
       "result": "Open the survey gate at 06:40.",
       "result": "Inspect the gate at 06:40.",
 ```
+
+![Terminal showing this command and its output](screenshots/term-643fe2d0cf40.png)
 
 Then see the planner enforce a budget. Copy the app and its profile, lower the budget in the copy from four model calls to two, and ask for a workflow comparison. `--profile` tells the launcher to use the copy.
 
@@ -417,6 +439,8 @@ Experiment refused. Check the pinned script, dependencies, planner, inputs and b
   "budget": 2,
       "result": "Close the survey gate at 06:40.",
 ```
+
+![Terminal showing this command and its output](screenshots/term-e337caed8ca6.png)
 
 The comparison needs four model calls and the copy allows two, so the planner refuses it. No arm starts. The candidate alone needs two, so it runs.
 

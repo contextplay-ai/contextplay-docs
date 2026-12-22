@@ -31,6 +31,8 @@ uv pip install --python .venv-adk/bin/python -r adk/standalone/requirements.txt 
 2.16.1 0.1.0
 ```
 
+![Terminal showing this command and its output](screenshots/term-9083c6e2fcdf.png)
+
 The two `uv` commands print install progress above that line. The package metadata of `google-adk` 2.16.1 and `contextplay` 0.1.0 both declare Python 3.11 or newer. The observation script in step 1.3 needs CPython 3.12 or newer. This page was run on Python 3.13.
 
 Point the shell at the planner. The planner is a small program that checks a replay against its budget before anything runs. A budget is the largest number of model calls a comparison may make. Only section 6 needs the planner, and you installed it in [Set up](setup.md).
@@ -44,6 +46,8 @@ ls -d my-app
 ```text
 my-app
 ```
+
+![Terminal showing this command and its output](screenshots/term-72d11a38b4d3.png)
 
 You save your own files in `my-app`, so that they stay apart from the repository's own files.
 
@@ -152,6 +156,8 @@ Context is everything a model call receives: here the instruction and the user m
 Order note: Gasket kit GX-42 is needed Friday.
 ```
 
+![Terminal showing this command and its output](screenshots/term-873cad8cb125.png)
+
 What this shows. The agent made one model call. The stand-in put `Order note:` in front of the request text. Nothing left your machine.
 
 ### 1.3 Observe the app without editing it
@@ -166,6 +172,8 @@ Observation records metadata about calls: which calls ran and how often. It neve
 Order note: Gasket kit GX-42 is needed Friday.
 ContextPlay google-adk · complete · agent=1, model=1 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-37adb180309f.png)
 
 What this shows. The first line is the app's own answer, unchanged. The second line is the observation summary.
 
@@ -415,6 +423,8 @@ events in the workflow baseline arm:
   agent unknown writer
 ```
 
+![Terminal showing this command and its output](screenshots/term-6f5d11b32f0a.png)
+
 What this shows. Read the output in three parts.
 
 The first two lines count events. Prompt scope produced 0 events, because ADK never started: the experiment called `render` and `infer` directly. Workflow scope produced 6 events: 3 for each arm.
@@ -469,6 +479,8 @@ print(json.dumps(app.EVENTS[0], indent=2))"
   "session_id": "<id>"
 }
 ```
+
+![Terminal showing this command and its output](screenshots/term-73e65f1611a8.png)
 
 What this shows. The identifiers change on every run and are shown as `<run id>` and `<id>`. One line is left out: `duration_ms`, the milliseconds between creating the observation and recording it, which varies from run to run.
 
@@ -538,6 +550,8 @@ print(json.dumps(arms, indent=2))"
   }
 }
 ```
+
+![Terminal showing this command and its output](screenshots/term-9425ec89df1c.png)
 
 What this shows. The report has one entry per arm.
 
@@ -668,6 +682,8 @@ if __name__ == "__main__":
 Tighten GX-42 cover bolts to 12 Nm.
 ```
 
+![Terminal showing this command and its output](screenshots/term-77ee6fc9d94d.png)
+
 What this shows. The first two lines are what the retriever found, best match first. The torque passage shares the most words with the question. The last line is the agent's answer, taken from the first passage. The retrieved text is context: the model received it inside the instruction and answered from it.
 
 ### 2.3 Observe the retrieval app
@@ -679,6 +695,8 @@ What this shows. The first two lines are what the retriever found, best match fi
 ```text
 ContextPlay google-adk · complete · agent=1, model=1 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-922bcacff33f.png)
 
 What this shows. One agent and one model call, the same as example 1. The retriever is a plain Python function, and the `adk` profile watches only functions inside Google ADK. The script cannot see the lookup. The hook in the next step can.
 
@@ -870,6 +888,8 @@ events in the workflow baseline arm:
   agent unknown advisor
 ```
 
+![Terminal showing this command and its output](screenshots/term-a480cf9a6ac9.png)
+
 What this shows.
 
 - In prompt scope, the saved input holds one passage. The retriever did not run and ADK did not start, so there are 0 events. The candidate adds `Source: gx-42-torque.`
@@ -992,6 +1012,8 @@ So one user message leads to two model calls with one tool run between them.
 Stock note: Cedar Parts has 7 GX-42 kits and ships Thursday.
 ```
 
+![Terminal showing this command and its output](screenshots/term-e41697c54303.png)
+
 What this shows. The sentence after `Stock note:` is the tool's result. The model never knew it. ADK ran the lookup and gave the result back to the model as context for the second call.
 
 ### 3.3 Observe the tool app
@@ -1003,6 +1025,8 @@ What this shows. The sentence after `Stock note:` is the tool's result. The mode
 ```text
 ContextPlay google-adk · complete · agent=1, model=2, tool=1 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-0bd1a275307a.png)
 
 What this shows. `model=2` is the two model turns: one to ask for the tool, one to answer. `tool=1` is the single run of `lookup_supplier`. The script counted the tool run without recording the part number or the stock sentence.
 
@@ -1192,6 +1216,8 @@ events in the workflow baseline arm:
   agent unknown writer
 ```
 
+![Terminal showing this command and its output](screenshots/term-7ea8060e6335.png)
+
 What this shows.
 
 - After prompt scope there are 0 events and 0 tool runs. Prompt scope ran the `write` step alone from the saved input, `Cedar Parts has 7 GX-42 kits and ships Thursday.` The saved input is the tool result, so the tool was not needed.
@@ -1333,6 +1359,8 @@ if __name__ == "__main__":
 Quote: 7 GX-42 kits are in stock. One GX-42 kit costs 18.50.
 ```
 
+![Terminal showing this command and its output](screenshots/term-f26385251cd5.png)
+
 What this shows. The quote joins the two tool results in the order the agent requested them.
 
 ### 4.3 Observe the two-tool app
@@ -1344,6 +1372,8 @@ What this shows. The quote joins the two tool results in the order the agent req
 ```text
 ContextPlay google-adk · complete · agent=1, model=3, tool=2 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-5bde3d65efbd.png)
 
 What this shows. Three model turns and two tool runs, from one agent. The script works on your own file as well as on the repository's files, because it watches Google ADK and not your code.
 
@@ -1543,6 +1573,8 @@ events in the workflow baseline arm:
   agent unknown quoter
 ```
 
+![Terminal showing this command and its output](screenshots/term-397ebf84c5df.png)
+
 What this shows.
 
 - Prompt scope: 0 events and 0 tool runs. The saved input already holds both facts.
@@ -1708,6 +1740,8 @@ if __name__ == "__main__":
 Buyer brief: 7 GX-42 kits are in stock. One GX-42 kit costs 18.50. The parts budget has 400.00 left.
 ```
 
+![Terminal showing this command and its output](screenshots/term-44426c617ccf.png)
+
 What this shows. The brief contains three facts from three tools. The first two crossed from the researcher to the writer through session state.
 
 ### 5.3 Observe the team app
@@ -1719,6 +1753,8 @@ What this shows. The brief contains three facts from three tools. The first two 
 ```text
 ContextPlay google-adk · complete · agent=3, model=5, tool=3 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-d50477972cb2.png)
 
 What this shows. `agent=3` counts the sequential agent and its two sub-agents. `model=5` is three researcher turns and two writer turns. `tool=3` is one run of each tool.
 
@@ -1975,6 +2011,8 @@ events in the workflow baseline arm:
   agent unknown writer
 ```
 
+![Terminal showing this command and its output](screenshots/term-940db5e62d5c.png)
+
 What this shows.
 
 - Prompt scope ran `['write']` alone. Its saved input is the text the writer's answering turn received: the findings plus the budget fact. No agent ran, no tool ran and no event was recorded.
@@ -2119,6 +2157,8 @@ Dispatch note: Reserve two Gasket kit GX-42 units.
 ContextPlay google-adk · complete · agent=3, model=2 · dropped=0 · run <run id>
 ```
 
+![Terminal showing this command and its output](screenshots/term-910c30a50720.png)
+
 What this shows. The answer appears twice, once per command. The summary counts three agents, which are the sequential agent and its two sub-agents, and two model calls.
 
 The file beside it, `adk/standalone/replay.yaml`, registers the chain for replay:
@@ -2153,6 +2193,8 @@ ttl_seconds: 3600
 timeout_seconds: 45
 max_inferences: 4
 ```
+
+![Terminal showing this command and its output](screenshots/term-47d86a7d4910.png)
 
 | Field | Meaning |
 | --- | --- |
@@ -2190,6 +2232,8 @@ The launcher edits the `instruction` argument of `write`. That is why `chain.py`
       "writer_request_sha256": "eb2e6540b4ade9bc44e1f41617939eb43bacf077b928171e8a34aca7c9c7439d",
 ```
 
+![Terminal showing this command and its output](screenshots/term-28d1a9c4c274.png)
+
 What this shows. These are selected lines of a longer JSON report. `budget` is 2: one model call per arm. Each arm's trace holds one step, `writer`. The baseline starts with `Dispatch note` and the candidate with `Priority dispatch`. `writer_request_sha256` is a digest of the request the writer received.
 
 ### 6.3 Compare in workflow scope
@@ -2214,6 +2258,8 @@ What this shows. These are selected lines of a longer JSON report. `budget` is 2
       "inferences": 2,
       "writer_request_sha256": "eb2e6540b4ade9bc44e1f41617939eb43bacf077b928171e8a34aca7c9c7439d",
 ```
+
+![Terminal showing this command and its output](screenshots/term-046b937cb55c.png)
 
 What this shows. Each arm now ran `root`, `extract` and `writer`. `root` is the script's entry function and is not a model call, so each arm made 2 inferences and the budget is 4.
 
@@ -2242,6 +2288,8 @@ ContextPlay events: model, model, agent, tool, tool, agent, model, model, agent
 Visitor information: Orbit opens at 10:30 in Hall B.
 ContextPlay events: model, model, agent, tool, tool, agent, model, model, agent, model, model, agent, agent
 ```
+
+![Terminal showing this command and its output](screenshots/term-8f80c738507c.png)
 
 What this shows. Each file prints the same answer and a different event list.
 
@@ -2274,6 +2322,8 @@ baseline -> Buyer brief: 7 GX-42 kits are in stock. One GX-42 kit costs 18.50. T
 candidate -> Hold for review: 7 GX-42 kits are in stock. One GX-42 kit costs 18.50. The parts budget has 400.00 left.
 ```
 
+![Terminal showing this command and its output](screenshots/term-10eea9be6e14.png)
+
 Only the candidate changes. `RELEASE` in the file still says `Buyer brief`.
 
 Give the launcher your own wording and your own saved input. `--edit` replaces the draft for this run, and in prompt scope `--input` replaces the writer's saved input.
@@ -2286,6 +2336,8 @@ Give the launcher your own wording and your own saved input. `--edit` replaces t
       "result": "Dispatch note: Reserve two Filter kit AB-17 units.",
       "result": "Rush order: Reserve two Filter kit AB-17 units.",
 ```
+
+![Terminal showing this command and its output](screenshots/term-956f2994a8c1.png)
 
 ## If something went wrong
 

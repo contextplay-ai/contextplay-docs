@@ -38,6 +38,8 @@ CONTEXTPLAY_TOKEN="$CONTEXTPLAY_WATCHER_TOKEN" contextplay workspace > workspace
 watcher sandbox
 ```
 
+![Terminal showing this command and its output](screenshots/term-5909d30c4f20.png)
+
 **If it does not match:** an `UNAUTHORIZED` answer or a connection error means the service or the database is not running. Go back to the previous page and start them again.
 
 ## 1. Give the app an identity and start the collector
@@ -57,6 +59,8 @@ cut -d= -f1 team.env | tail -n 1
 ```text
 export CONTEXTPLAY_APP_TOKEN
 ```
+
+![Terminal showing this command and its output](screenshots/term-8c7ffb85f601.png)
 
 Now rewrite the team file. Compared with the previous page it has two additions: a `collector` block, and a third member in the `sandbox` tenant named `museum-app`.
 
@@ -124,6 +128,8 @@ ContextPlay at http://127.0.0.1:8442
 ContextPlay Ed25519 verification key <verification key>
 ContextPlay collector at http://127.0.0.1:8443
 ```
+
+![Terminal showing this command and its output](screenshots/term-8ca737df08a9.png)
 
 What this shows:
 
@@ -223,6 +229,8 @@ queue drained: True
 {"admitted": 3, "delivered": 3, "export_failed": 0, "acknowledgement_timeouts": 0}
 ```
 
+![Terminal showing this command and its output](screenshots/term-c445bc4762ec.png)
+
 What this shows:
 
 - The three answers come from `OfflineModel`. Wrapping the client did not change them.
@@ -257,6 +265,8 @@ CONTEXTPLAY_TOKEN="$CONTEXTPLAY_WATCHER_TOKEN" contextplay calls --run museum-1 
 3 museum/guide/welcome welcome complete metadata
 ```
 
+![Terminal showing this command and its output](screenshots/term-767b69c4b03b.png)
+
 What this shows:
 
 - The service holds three records for run `museum-1`, one per model call.
@@ -278,6 +288,8 @@ echo "exit code $?"
 exit code 1
 ```
 
+![Terminal showing this command and its output](screenshots/term-47702c577e0b.png)
+
 What this shows:
 
 - The peer is in the `partner` tenant and gets an empty list. The observations belong to the tenant of the token that sent them.
@@ -296,6 +308,8 @@ grep -c -e "Fossil" -e "Meteorite" -e "Greet the visitor" -e "Welcome to" calls.
 ['attempt', 'boundary', 'fidelity', 'format', 'id', 'path', 'release', 'request_hash', 'run_id', 'status', 'step', 'turn']
 0
 ```
+
+![Terminal showing this command and its output](screenshots/term-959c9ef46f79.png)
 
 What this shows:
 
@@ -341,6 +355,8 @@ queue drained: True
 6 calls [('complete', 3), ('incomplete', 3)]
 ```
 
+![Terminal showing this command and its output](screenshots/term-9c9c6d37a1c4.png)
+
 What this shows:
 
 - The answers are the same. The collector was up, so nothing was blocked.
@@ -367,6 +383,8 @@ queue drained: True
 []
 ```
 
+![Terminal showing this command and its output](screenshots/term-8c20b3f501ce.png)
+
 What this shows:
 
 - The visitor still gets all three answers. The app did not raise an error and did not slow down.
@@ -391,6 +409,8 @@ blocked: mandatory capture collector rejected the event
 queue drained: True
 {"admitted": 3, "delivered": 0, "export_failed": 3, "acknowledgement_timeouts": 0}
 ```
+
+![Terminal showing this command and its output](screenshots/term-85e948e07d85.png)
 
 What this shows:
 
@@ -423,6 +443,8 @@ museum-1 3
 museum-2 6
 museum-5 3
 ```
+
+![Terminal showing this command and its output](screenshots/term-919564440491.png)
 
 What this shows:
 
@@ -470,6 +492,8 @@ print(json.dumps(events[0]["invocation"], indent=2))
 }
 ```
 
+![Terminal showing this command and its output](screenshots/term-411ca7924957.png)
+
 This is the record as the app builds it, before any network call. The text `Fossil hall` is already gone. With no `lab.run` and no `observation` block, the SDK picks a random run id and the default path `slides/title`.
 
 ### Send to the wrong port
@@ -488,6 +512,8 @@ queue drained: True
 {"admitted": 3, "delivered": 0, "export_failed": 3, "acknowledgement_timeouts": 0}
 ```
 
+![Terminal showing this command and its output](screenshots/term-16908ce336ae.png)
+
 The app looks the same as with the collector down: answers, and `export_failed` 3. A wrong address, a wrong token and a stopped collector all end in this counter. Watch `export_failed` in your own app, because nothing else reports the loss.
 
 ## Stop and clean up
@@ -505,6 +531,8 @@ unset CONTEXTPLAY_URL CONTEXTPLAY_EVENTS_URL
 waiting for server to shut down.... done
 server stopped
 ```
+
+![Terminal showing this command and its output](screenshots/term-bd24691a8e8c.png)
 
 `team.env` still holds the generated keys. Delete the whole `contextplay-demo` directory when you are done.
 

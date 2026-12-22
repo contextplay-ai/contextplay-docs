@@ -81,6 +81,8 @@ Start with a replay that works, so you know what the profile makes possible.
 }
 ```
 
+![Terminal showing this command and its output](screenshots/term-ba7c0c110cf9.png)
+
 What this shows: `scripts/replay.py` is the replay launcher. You gave it a track (`langgraph`), a scope (`prompt`) and `--compare`. It printed one report.
 
 | Term | Meaning here |
@@ -134,6 +136,8 @@ timeout_seconds: 45
 max_inferences: 4
 ```
 
+![Terminal showing this command and its output](screenshots/term-2da391a025cc.png)
+
 What this shows: 19 fields in five groups. The app, `chain.py`, does not mention this file. The profile sits beside the app and points at it. Someone who reviewed `chain.py` wrote the profile, and the first comment says so.
 
 The next three steps go through the groups. All 19 fields are required. A field that is not in this list is refused, and so is a field that appears twice.
@@ -160,6 +164,8 @@ You can check the two pins yourself. First compute the digest of `chain.py`:
 abbfd45240425d8f5d917bf3c60745573e7e695db34e6098d9c47c00a8df6a7d
 ```
 
+![Terminal showing this command and its output](screenshots/term-3e3425a58ff4.png)
+
 What this shows: the same 64 characters as the `sha256` field. The launcher does this comparison before it imports the script. If one byte of `chain.py` changes, the digests differ and nothing runs.
 
 Now print the installed versions of the two packages:
@@ -171,6 +177,8 @@ Now print the installed versions of the two packages:
 ```text
 1.3.3 1.9.5
 ```
+
+![Terminal showing this command and its output](screenshots/term-d5d6931bd647.png)
 
 What this shows: both match the `packages` field. A different version of a framework can change how a call is made, so the launcher refuses to run until someone reviews the change and updates the pin.
 
@@ -201,6 +209,8 @@ grep -n -A 2 '^def write' langgraph/standalone/chain.py
 24-    """Turn the extracted time into a gate instruction."""
 25-    return f"{instruction} at {text}."
 ```
+
+![Terminal showing this command and its output](screenshots/term-fc39d57c1f03.png)
 
 What this shows: the second argument is named `instruction` and its default is `Open the survey gate`, the same text as `base`. This is how the launcher knows that the profile and the code agree about today's instruction. If they disagree, the arm refuses to run.
 
@@ -248,6 +258,8 @@ One more value in the report comes from the profile. `build` is a digest of ever
   "draft": "73783b07a9c2ce2094d82eb908730840900d22f3f721b4b7805c11a2d878f591",
       "result": "Inspect the survey gate at 06:40.",
 ```
+
+![Terminal showing this command and its output](screenshots/term-54edc9ec3450.png)
 
 What this shows: `build` equals the value in step 1, and `draft` is new. A new wording does not change the build. A new script digest, package pin, function name, pattern or limit does. Without `--compare` there is one arm, so one `result`.
 
@@ -332,6 +344,8 @@ Send the document to the planner. `python3 -m json.tool` formats the one-line an
 }
 ```
 
+![Terminal showing this command and its output](screenshots/term-45137c38ddae.png)
+
 What this shows: `"ok": true` means the replay is authorized. The rest is exactly what is authorized.
 
 - `actions` is the ordered list of arms. Each `infer_one` is one isolated model call.
@@ -355,6 +369,8 @@ sed 's/"max_inferences": 4/"max_inferences": 1/' my-app/plan-request.json | "$CO
 {"format":"contextplay-plan-v1","ok":false,"code":"BUDGET_EXCEEDED"}
 ```
 
+![Terminal showing this command and its output](screenshots/term-4f0da91e7471.png)
+
 What this shows: `"ok": false` and a code. Two arms of one inference need two, and the budget is one. A refusal contains no actions, so there is nothing to run.
 
 Now pretend the app's instruction changed after the edit was written. The patch expects one value and the environment reports another.
@@ -367,6 +383,8 @@ sed 's/"current": "token-for-open-the-survey-gate"/"current": "token-for-a-newer
 {"format":"contextplay-plan-v1","ok":false,"code":"STALE"}
 ```
 
+![Terminal showing this command and its output](screenshots/term-68d96d324e74.png)
+
 What this shows: `STALE` means the edit was written against a release that is no longer current. Applying it would overwrite something the author of the edit never saw.
 
 Last, ask for workflow scope against a build that is not the registered one.
@@ -378,6 +396,8 @@ sed 's/{"kind": "direct", "binding": "langgraph\/writer"}/{"kind": "workflow", "
 ```text
 {"format":"contextplay-plan-v1","ok":false,"code":"WRONG_BUILD"}
 ```
+
+![Terminal showing this command and its output](screenshots/term-8b5cbd817e48.png)
 
 What this shows: the request names `build-2` and the environment says `build-1`. The planner will not start a whole app that is not the registered build.
 
@@ -410,6 +430,8 @@ echo "exit code: $?"
 Experiment refused. Check the pinned script, dependencies, planner, inputs and budget.
 exit code: 2
 ```
+
+![Terminal showing this command and its output](screenshots/term-829f774fc900.png)
 
 What this shows: `--profile` points the launcher at your copy. The launcher refused, printed one line and exited with code `2`. No arm ran and no model call was made.
 
@@ -451,6 +473,8 @@ The helper imports the launcher and calls its first two stages: `load`, which ch
 profile check refused: WRONG_BUILD
 ```
 
+![Terminal showing this command and its output](screenshots/term-785373c54bff.png)
+
 What this shows: the launcher's own profile check failed with `WRONG_BUILD`. The digest in the profile does not match the script, so the script is not the reviewed build. The planner was never asked.
 
 The same thing happens when the profile is right and the script changes. Restore the profile, then add one comment line to the copied script:
@@ -466,6 +490,8 @@ echo '# a comment added after review' >> lab/chain.py
 Experiment refused. Check the pinned script, dependencies, planner, inputs and budget.
 profile check refused: WRONG_BUILD
 ```
+
+![Terminal showing this command and its output](screenshots/term-53d0cd60ea15.png)
 
 What this shows: a comment changes no behavior, and the launcher still refuses. The digest covers bytes, not meaning. Any change to the script needs a new review and a new pin.
 
@@ -485,6 +511,8 @@ Experiment refused. Check the pinned script, dependencies, planner, inputs and b
 profile check refused: Unsupported package version
 ```
 
+![Terminal showing this command and its output](screenshots/term-588980efbe8c.png)
+
 What this shows: the profile says `1.3.2` and the environment has `1.3.3`. The launcher does not install or change packages. It refuses, and a person decides whether to fix the environment or review the new version and change the pin.
 
 ## 10. Name a step that does not exist
@@ -501,6 +529,8 @@ sed 's/^writer: write/writer: compose/' langgraph/standalone/replay.yaml > lab/r
 Experiment refused. Check the pinned script, dependencies, planner, inputs and budget.
 profile check passed, planner allows 2 inferences
 ```
+
+![Terminal showing this command and its output](screenshots/term-07b14ab39160.png)
 
 What this shows: the launcher refused, and the helper found nothing wrong. Both are correct. The helper covers two stages, and this breakage is caught at a third. There are three:
 
@@ -527,6 +557,8 @@ Experiment refused. Check the pinned script, dependencies, planner, inputs and b
 planner refused: BUDGET_EXCEEDED
 ```
 
+![Terminal showing this command and its output](screenshots/term-b4d31ff71efc.png)
+
 What this shows: the profile passed the launcher's check, and this time the planner said no. It is the same `BUDGET_EXCEEDED` you produced by hand in step 7.
 
 The budget is a ceiling, not a switch. The same profile still allows a run that fits. Drop `--compare`:
@@ -539,6 +571,8 @@ The budget is a ceiling, not a switch. The same profile still allows a run that 
   "budget": 1,
       "result": "Close the survey gate at 06:40.",
 ```
+
+![Terminal showing this command and its output](screenshots/term-2d4f42cfd660.png)
 
 What this shows: one arm, one inference, inside a budget of one. Only the candidate ran.
 
@@ -557,6 +591,8 @@ echo 'owner: survey-team' >> lab/replay.yaml
 Experiment refused. Check the pinned script, dependencies, planner, inputs and budget.
 profile check refused: 1 validation error for Profile owner Extra inputs are not permitted [type=extra_forbidden, input_value='survey-team', input_type=str]
 ```
+
+![Terminal showing this command and its output](screenshots/term-774b7501ce45.png)
 
 What this shows: an unknown field is refused, not ignored. A misspelt field name therefore cannot silently fall back to a default. Every field of a profile is read, and nothing else is accepted.
 
@@ -628,6 +664,8 @@ Run it as an ordinary script first.
 Ship order 4471 today.
 ```
 
+![Terminal showing this command and its output](screenshots/term-63f5aa661e17.png)
+
 What this shows: the app works alone and does not import ContextPlay. The two functions `extract` and `write` stand in for model calls, so the page stays offline.
 
 The app has the shape that the `two-call-v1` format requires. Check your own apps against this list before you write a profile:
@@ -655,6 +693,8 @@ echo "$digest"
 ```text
 14eb8add7515e2c763b9d3aeb1b016f49a111d3feb0bd72111ca08eab5d16d30
 ```
+
+![Terminal showing this command and its output](screenshots/term-16e2ab9b35b3.png)
 
 Your value is the digest of your own file. It matches this one only if your file is the same byte for byte.
 
@@ -689,6 +729,8 @@ grep -c '^[a-z_0-9]*:' my-app/replay.yaml
 ```text
 19
 ```
+
+![Terminal showing this command and its output](screenshots/term-33a1e4f0dfa0.png)
 
 What this shows: the file was written. The count is the number of lines that start a field at the left margin: all 19.
 
@@ -731,6 +773,8 @@ profile check passed, planner allows 2 inferences
       "inferences": 1,
 ```
 
+![Terminal showing this command and its output](screenshots/term-bdf1b18356ee.png)
+
 What this shows: the baseline is `Ship order 4471 today.` and the candidate is `Hold order 4471 today.` Only `write` ran, once per arm, starting from the `text` in your profile.
 
 Now run workflow scope. It starts from `entry` and runs your real graph.
@@ -754,6 +798,8 @@ Now run workflow scope. It starts from `entry` and runs your real graph.
       "inferences": 2,
 ```
 
+![Terminal showing this command and its output](screenshots/term-c4fdb654d9f8.png)
+
 What this shows: each arm ran `root`, then `extract`, then `writer`. Those are the report's names for your `run`, `extract` and `write`. Each arm made two inferences, so the command used the whole budget of four. The same answers came out of the full graph as out of the single call.
 
 **Check.** You compared an edit in your own app in both scopes. You did not edit `orders.py`, and `scripts/replay.py` was not changed for your app. The profile is the only thing you added.
@@ -773,6 +819,8 @@ Experiment refused. Check the pinned script, dependencies, planner, inputs and b
 profile check refused: WRONG_BUILD
 ```
 
+![Terminal showing this command and its output](screenshots/term-6e9473b106b4.png)
+
 What this shows: your own profile now refuses your own app, for the same reason as in step 8.
 
 The fix is a decision, not a command. Read the change. If it is what you intend to replay, write the new digest into the profile:
@@ -786,6 +834,8 @@ The fix is a decision, not a command. Read the change. If it is what you intend 
       "result": "Ship order 4471 today.",
       "result": "Hold order 4471 today.",
 ```
+
+![Terminal showing this command and its output](screenshots/term-4fa812af5771.png)
 
 What this shows: with the new pin the comparison runs again. The `build` digest in the report is now different, because `sha256` is part of it. Any saved input made under the old build is no longer accepted.
 
@@ -803,6 +853,8 @@ What this shows: with the new pin the comparison runs again. The `build` digest 
       "result": "Gift-wrap order 9003 today.",
 ```
 
+![Terminal showing this command and its output](screenshots/term-aea2950f932f.png)
+
 Then try an input your pattern does not approve. It has five digits, and `input_pattern` allows four.
 
 ```sh
@@ -812,6 +864,8 @@ Then try an input your pattern does not approve. It has five digits, and `input_
 ```text
 Experiment refused. Check the pinned script, dependencies, planner, inputs and budget.
 ```
+
+![Terminal showing this command and its output](screenshots/term-840f299e566d.png)
 
 ### Remove the quotes around a number
 
@@ -826,6 +880,8 @@ rm my-app/unquoted.yaml
 ```text
 profile check refused: 1 validation error for Profile text Input should be a valid string [type=string_type, input_value=4471, input_type=int]
 ```
+
+![Terminal showing this command and its output](screenshots/term-85e24fea0909.png)
 
 The profile check does not convert types. A value that YAML reads as a number is refused where text is required.
 

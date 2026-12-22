@@ -44,6 +44,8 @@ contextplay --version
 contextplay 0.1.0
 ```
 
+![Terminal showing this command and its output](screenshots/term-c5d75b927622.png)
+
 Now list what it can do.
 
 ```sh
@@ -84,6 +86,8 @@ Options:
   -V, --version            Print version
 ```
 
+![Terminal showing this command and its output](screenshots/term-c0eb7ecf46a2.png)
+
 What this shows: the tool has one subcommand per task. Every subcommand prints JSON, so you can save the output to a file and read fields from it.
 
 | Command | What it does | Where it is covered |
@@ -113,6 +117,8 @@ contextplay init
 ```text
 {"config":"config.yaml","status":"initialized","worker":"contextplay[worker]==0.1.0"}
 ```
+
+![Terminal showing this command and its output](screenshots/term-74fd44c6133f.png)
 
 What this shows:
 
@@ -150,6 +156,8 @@ web
 workflows
 ```
 
+![Terminal showing this command and its output](screenshots/term-f5a12f7519eb.png)
+
 | Path | What it is |
 | --- | --- |
 | `config.yaml` | The workspace configuration. You read it below. |
@@ -177,6 +185,8 @@ draft_prompt: Write a short title.
 layout_limit: 36
 entry: {brief: "Keyboard shortcuts: Use the keys to navigate faster.", audience: beginners}
 ```
+
+![Terminal showing this command and its output](screenshots/term-79a5f13b07af.png)
 
 | Key | Meaning |
 | --- | --- |
@@ -215,6 +225,8 @@ available_prompts:
 layout_limit: 36
 ```
 
+![Terminal showing this command and its output](screenshots/term-2707fdda3031.png)
+
 - `baseline` is the context the app uses today: one instruction for `outline`, and one instruction plus a switch for `title`. The switch `include_audience` decides whether the audience is sent to the model.
 - `available_prompts` lists the only three title instructions this workspace accepts. The starter has no real model. It has an offline stand-in that knows these three instructions and nothing else.
 
@@ -232,6 +244,8 @@ grep -E '^  (executable|pythonpath|timeout_ms|max_inferences|max_parallel|slides
   max_parallel: 4
   slides_max_attempts: 1
 ```
+
+![Terminal showing this command and its output](screenshots/term-bad33d5ea1bc.png)
 
 `executable` and `pythonpath` point at the `.venv` you created. `timeout_ms` and `max_inferences` are the budget of one command: how long it may run and how many model calls it may make. `max_parallel` and `slides_max_attempts` limit parallel work and retries.
 
@@ -256,6 +270,8 @@ datasets:
       - {id: h2, entry: {brief: "Chart labels: Tips", audience: beginners}}
       - {id: h3, entry: {brief: "Font size: Tips", audience: beginners}}
 ```
+
+![Terminal showing this command and its output](screenshots/term-c0b3b89e8088.png)
 
 A dataset is a list of test inputs. The starter has two, with three cases each. You use them in [Evaluate an edit](cli-evaluate.md).
 
@@ -289,6 +305,8 @@ target: str slides/title#title.instruction
 versions: list 1
 ```
 
+![Terminal showing this command and its output](screenshots/term-f927218fe388.png)
+
 What this shows: each line is one key, its type, and either its size or its value.
 
 | Key | Meaning |
@@ -314,6 +332,8 @@ revision 93fda5c69e0d
 title {'include_audience': True, 'instruction': 'Write a descriptive title.'}
 ```
 
+![Terminal showing this command and its output](screenshots/term-65328d1cf76e.png)
+
 - The target reads as path, then slot. `slides/title` is the path of the title call. `title.instruction` is the slot: the named part of that call's context that you may edit.
 - The channel holds a bundle, which is the full set of instructions the app uses. The bundle has a revision, which is the digest of its content. A digest is a fingerprint: the same content always gives the same digest. The pages print the first 12 characters.
 - `generation` counts how many times production has changed. It starts at 1.
@@ -327,6 +347,8 @@ ls .contextplay
 ```text
 studio.sqlite3
 ```
+
+![Terminal showing this command and its output](screenshots/term-cbaf0cdcb97b.png)
 
 ## 6. Look at the recorded call
 
@@ -354,6 +376,8 @@ user: Keyboard shortcuts
 slot: title.instruction at /messages/0/content
 ```
 
+![Terminal showing this command and its output](screenshots/term-49cb836410da.png)
+
 What this shows:
 
 - `id` names this call. `run_id` names the run of the workflow it belongs to.
@@ -380,6 +404,8 @@ contextplay replay --dry-run > plan.json
 prompt 1 slides/title#title.instruction
 replace /messages/0/content: Write a descriptive title. -> Write a short title.
 ```
+
+![Terminal showing this command and its output](screenshots/term-16754f3c2f82.png)
 
 Read the first line as: prompt scope, one model call, aimed at the title instruction. The second line is the edit. You did not name an edit, so the plan uses `draft_prompt` from `config.yaml`.
 
@@ -409,6 +435,8 @@ revision: 93fda5c69e0d
 timeout_ms: 60000
 tool_executions: 0
 ```
+
+![Terminal showing this command and its output](screenshots/term-92219f5a499a.png)
 
 | Field | Meaning |
 | --- | --- |
@@ -443,6 +471,8 @@ user: Audience: beginners
 user: Keyboard shortcuts
 ```
 
+![Terminal showing this command and its output](screenshots/term-b0f9b864cbf4.png)
+
 What this shows:
 
 - `completed` is the status of the whole replay. `success` is the status of the candidate run.
@@ -468,6 +498,8 @@ baseline | A practical introduction to keyboard shortcuts for beginners
 candidate | Keyboard shortcuts for beginners
 ```
 
+![Terminal showing this command and its output](screenshots/term-46741266a3e0.png)
+
 What this shows: two model calls ran, one per arm. `first_divergence` names the first step where the two arms gave different results. With one step, that is `title`.
 
 ## 10. Choose a different edit
@@ -485,6 +517,8 @@ contextplay replay --prompt 'Write a question.' > question.json
 How do you use keyboard shortcuts for beginners?
 ```
 
+![Terminal showing this command and its output](screenshots/term-a148de0c7ed6.png)
+
 `--file` reads the instruction from a file. This suits long instructions. You cannot combine it with `--prompt`.
 
 ```sh
@@ -496,6 +530,8 @@ contextplay replay --file question.txt > question.json
 ```text
 How do you use keyboard shortcuts for beginners?
 ```
+
+![Terminal showing this command and its output](screenshots/term-a1ebf5b36601.png)
 
 `--include-audience false` changes a second part of the context: it stops sending the audience to the model. Here it is combined with the original instruction.
 
@@ -510,6 +546,8 @@ system: Write a descriptive title.
 user: Keyboard shortcuts
 ```
 
+![Terminal showing this command and its output](screenshots/term-f6d8473c4b13.png)
+
 The request now has two messages. The `Audience: beginners` message is gone, and so is the end of the title.
 
 An instruction outside `available_prompts` is refused. The offline stand-in has no answer for it.
@@ -523,6 +561,8 @@ echo "exit code $?"
 {"code":"UNSUPPORTED_PROMPT","message":"Select an approved local instruction for the title binding","trace_id":"<id>"}
 exit code 1
 ```
+
+![Terminal showing this command and its output](screenshots/term-13c1cd1636fa.png)
 
 Errors are printed as one JSON line with a `code`, a `message` and a `trace_id`, and the exit code is 1. The `trace_id` is different every time.
 
@@ -541,6 +581,8 @@ contextplay replay demo-title > prompt.json
 demo-title | Keyboard shortcuts for beginners
 ```
 
+![Terminal showing this command and its output](screenshots/term-51adb5c5c734.png)
+
 `--inputs` skips the recorded call and supplies the saved inputs directly, as a JSON or YAML file. The title step takes exactly two inputs, `topic` and `audience`.
 
 ```sh
@@ -555,6 +597,8 @@ baseline | A practical introduction to colors for artists
 candidate | Colors for artists
 ```
 
+![Terminal showing this command and its output](screenshots/term-a3112e9ff63e.png)
+
 `None` means no recorded call was used. `approved_fixture` means the replay ran on inputs you supplied, not on an exact record.
 
 Write `-` in place of the file name to read the inputs from standard input.
@@ -567,6 +611,8 @@ echo '{"topic":"Colors","audience":"artists"}' | contextplay replay --inputs - >
 ```text
 Colors for artists
 ```
+
+![Terminal showing this command and its output](screenshots/term-3f878618bdd1.png)
 
 You cannot give both a call `id` and `--inputs`. They are two answers to the same question.
 
@@ -584,6 +630,8 @@ completed 4 title
 baseline | A practical introduction to keyboard shortcuts for beginners | 60 | wrap | ['outline', 'title', 'layout']
 candidate | Keyboard shortcuts for beginners | 32 | single line | ['outline', 'title', 'layout']
 ```
+
+![Terminal showing this command and its output](screenshots/term-e70e7c189c12.png)
 
 What this shows:
 
@@ -608,6 +656,8 @@ baseline | A practical introduction to page layout for designers | wrap
 candidate | Page layout for designers | single line
 ```
 
+![Terminal showing this command and its output](screenshots/term-327c8eb733de.png)
+
 The `outline` step took the part of the brief before the colon as the topic. The rest of the workflow followed from it.
 
 ### Edit one visit with `--target-visit`
@@ -631,6 +681,8 @@ title | visit 1 | edited False | A practical introduction to page layout for des
 title | visit 2 | edited True | Page layout for designers
 ```
 
+![Terminal showing this command and its output](screenshots/term-3316511c402b.png)
+
 What this shows: the title step ran twice. Visit 1 used the original instruction and gave the long title. Visit 2 used the edit. The `targeted` field marks the calls the edit applied to.
 
 ## 13. Filter the list of calls
@@ -647,6 +699,8 @@ contextplay calls > calls.json
 slides/outline 5
 slides/title 17
 ```
+
+![Terminal showing this command and its output](screenshots/term-54094c39720c.png)
 
 `calls` has four filters. Each one keeps the calls whose field equals the value you give.
 
@@ -668,6 +722,8 @@ contextplay calls --run demo-slides > filtered.json
 demo-title | slides/title | A practical introduction to keyboard shortcuts for beginners
 ```
 
+![Terminal showing this command and its output](screenshots/term-f484ebdddad0.png)
+
 Filter by path. The newest call comes first.
 
 ```sh
@@ -683,6 +739,8 @@ slides/outline | Keyboard shortcuts: Use the keys to navigate faster. -> Keyboar
 slides/outline | Keyboard shortcuts: Use the keys to navigate faster. -> Keyboard shortcuts
 ```
 
+![Terminal showing this command and its output](screenshots/term-5f8d45bab8c3.png)
+
 Combine filters to narrow the list. Only the two-visit replay reached a second visit.
 
 ```sh
@@ -693,6 +751,8 @@ contextplay calls --path slides/title --visit 2 --attempt 1 > filtered.json
 ```text
 slides/title | visit 2 | attempt 1 | Page layout for designers
 ```
+
+![Terminal showing this command and its output](screenshots/term-e6016538469c.png)
 
 **Limit** `calls` reads the 50 newest calls and filters those. In a workspace with more than 50 calls, an old call such as `demo-title` no longer appears in it.
 
@@ -716,6 +776,8 @@ node | 1 | success | ['title'] | Keyboard shortcuts for beginners
 branch | 1 | success | ['title', 'layout'] | {'characters': 32, 'layout': 'single line', 'title': 'Keyboard shortcuts for beginners'}
 workflow | 2 | success | ['outline', 'title', 'layout'] | {'characters': 32, 'layout': 'single line', 'title': 'Keyboard shortcuts for beginners'}
 ```
+
+![Terminal showing this command and its output](screenshots/term-f6eda2cbc43d.png)
 
 Each line shows the mode, the number of model calls, the status, the trace and the result. All seven modes work in the starter workspace.
 
@@ -741,6 +803,8 @@ contextplay replay --mode inspect --compare
 {"code":"INVALID_INPUT","message":"Inspect has no fresh inference or edit to validate","trace_id":"<id>"}
 ```
 
+![Terminal showing this command and its output](screenshots/term-81ea77bf6623.png)
+
 `call` keeps the recorded request and swaps only the instruction. It refuses an edit that would change the shape of the request.
 
 ```sh
@@ -750,6 +814,8 @@ contextplay replay --mode call --include-audience false
 ```text
 {"code":"REBUILD_REQUIRED","message":"Change context settings using rebuild or the high-level prompt action","trace_id":"<id>"}
 ```
+
+![Terminal showing this command and its output](screenshots/term-5e5f8900e868.png)
 
 The message tells you what to use. `prompt` and `rebuild` both accept this edit, as step 10 showed for `prompt`.
 
@@ -762,6 +828,8 @@ contextplay replay --mode rebuild --inputs colors.json
 ```text
 {"code":"FIXTURE_MISS","message":"Choose an approved saved invocation","trace_id":"<id>"}
 ```
+
+![Terminal showing this command and its output](screenshots/term-9773e5821d73.png)
 
 `branch` is the middle ground between prompt scope and workflow scope. It starts at the recorded title call and continues downstream. It does not run `outline` again.
 
@@ -776,6 +844,8 @@ baseline | wrap | ['title', 'layout']
 candidate | single line | ['title', 'layout']
 ```
 
+![Terminal showing this command and its output](screenshots/term-98a4b72efdbb.png)
+
 Two model calls gave the same layout answer that took four in step 12.
 
 Workflow mode has its own rules for the starting point. It takes `--entry`, never a call `id` or `--inputs`. The other modes never take `--entry`. The tool checks this before it reads the workspace.
@@ -789,6 +859,8 @@ contextplay replay --entry entry.yaml
 {"code":"CLI_ERROR","message":"A fresh workflow takes --entry"}
 {"code":"CLI_ERROR","message":"--entry requires --mode workflow"}
 ```
+
+![Terminal showing this command and its output](screenshots/term-acc8d73453c5.png)
 
 ## 15. Pin a replay to the plan you read
 
@@ -806,6 +878,8 @@ contextplay replay --expected-plan-digest "$digest" > pinned.json
 completed | Keyboard shortcuts for beginners
 ```
 
+![Terminal showing this command and its output](screenshots/term-b9794825c320.png)
+
 Ask for something the plan did not cover, and the digest no longer matches.
 
 ```sh
@@ -815,6 +889,8 @@ contextplay replay --expected-plan-digest "$digest" --compare
 ```text
 {"code":"STALE_PLAN","message":"Review a new replay plan for the current release and inputs","trace_id":"<id>"}
 ```
+
+![Terminal showing this command and its output](screenshots/term-b4a3e7242d24.png)
 
 `--expected-slot-hash` takes the digest of the instruction you believe you are replacing. The recorded call carries it in `slots`. If the instruction in the call is a different one, the replay stops.
 
@@ -828,6 +904,8 @@ contextplay replay --prompt 'Write a question.' --expected-slot-hash "$slot" > q
 How do you use keyboard shortcuts for beginners?
 ```
 
+![Terminal showing this command and its output](screenshots/term-55769e47919d.png)
+
 Now pass the digest of another instruction. The call made in step 8 carries the digest of `Write a short title.`
 
 ```sh
@@ -838,6 +916,8 @@ contextplay replay --prompt 'Write a question.' --expected-slot-hash "$other"
 ```text
 {"code":"STALE_SLOT","message":"The selected slot changed since the draft was prepared","trace_id":"<id>"}
 ```
+
+![Terminal showing this command and its output](screenshots/term-83b016339586.png)
 
 ## 16. Point the tool at a workspace with `--config`
 
@@ -851,6 +931,8 @@ Every command so far found `config.yaml` in the current directory. `--config` na
 ```text
 demo-title | A practical introduction to keyboard shortcuts for beginners
 ```
+
+![Terminal showing this command and its output](screenshots/term-92465bf7d563.png)
 
 The environment variable `CONTEXTPLAY_CONFIG` does the same. That is why step 2 cleared it.
 
@@ -870,6 +952,8 @@ baseline | A practical introduction to speaker notes for teachers
 candidate | Speaker notes for teachers
 ```
 
+![Terminal showing this command and its output](screenshots/term-b1185f7ecab0.png)
+
 Skip the title step. The starter entry also accepts `skip_title`. The workflow then stops after `outline`, and the replay reports that the edit was never reached.
 
 ```sh
@@ -885,6 +969,8 @@ contextplay replay --mode workflow --entry entry-skip.yaml > skip.json
 ```text
 target_not_reached | ['outline'] | None
 ```
+
+![Terminal showing this command and its output](screenshots/term-0babbe6cb556.png)
 
 A replay that says `target_not_reached` did not test your edit. Read the status before you read the result.
 

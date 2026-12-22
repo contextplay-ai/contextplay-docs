@@ -48,6 +48,8 @@ contextplay --version
 contextplay 0.1.0
 ```
 
+![Terminal showing this command and its output](screenshots/term-0fd5d8255f48.png)
+
 Create a workspace in a new, empty directory. The first line clears settings that would point the CLI at a remote service. Run `init` before you create the Python environment, because `init` only writes into an empty directory.
 
 ```sh
@@ -62,6 +64,8 @@ uv pip install --quiet --python .venv/bin/python 'contextplay[worker]==0.1.0'
 ```text
 {"config":"config.yaml","status":"initialized","worker":"contextplay[worker]==0.1.0"}
 ```
+
+![Terminal showing this command and its output](screenshots/term-c75c2aaf6d01.png)
 
 `init` writes `config.yaml`, a `workflows` directory and the browser files. The worker is the Python program that executes workflow calls. The CLI starts it from `.venv` for every plan and run.
 
@@ -108,6 +112,8 @@ items.0.actor: "config"
 items.0.trusted_catalog: true
 ```
 
+![Terminal showing this command and its output](screenshots/term-997cf0160ce0.png)
+
 What this shows:
 
 - `items.0.id` is the workflow ID you type in every later command.
@@ -123,6 +129,8 @@ contextplay platform import workflows/research.yaml
 ```text
 {"code":"CONFLICT","message":"Workflow ID has already been registered","trace_id":"<trace id>"}
 ```
+
+![Terminal showing this command and its output](screenshots/term-b18c583db381.png)
 
 A workflow ID can be registered once. That is why this page uses a new, smaller manifest with its own ID. The `trace_id` in an error is a random label for that one request. Yours differs.
 
@@ -218,6 +226,8 @@ discovery.workflow_digest: "82505707d87d90d5f0ea6db773a44739866e7dbae194b3a859a6
 default_version: "bc3395a0c890b1bb37e97774db637d5eb4c2c4c2ecd54b279a97e7dd31caac4c"
 ```
 
+![Terminal showing this command and its output](screenshots/term-27567fd95f8a.png)
+
 What this shows:
 
 - `actor: "local"` and `trusted_catalog: false`: you registered it, not the config file.
@@ -241,6 +251,8 @@ contextplay serve
 ```text
 ContextPlay at http://127.0.0.1:8417
 ```
+
+![Terminal showing this command and its output](screenshots/term-58cd53d4c9a2.png)
 
 Open `http://127.0.0.1:8417/` in a browser. The page opens on **Playground** with the research workflow. In the **Workflow** list at the top right, choose **Helpdesk replies**. Then click **Reply** in the **Workflow graph**.
 
@@ -290,6 +302,8 @@ items.0.version: "bc3395a0c890b1bb37e97774db637d5eb4c2c4c2ecd54b279a97e7dd31caac
   ]
 }
 ```
+
+![Terminal showing this command and its output](screenshots/term-f313fd960ab0.png)
 
 What this shows:
 
@@ -342,6 +356,8 @@ preview.candidate.steps: ["triage", "reply"]
 preview.candidate.requests.0.request.messages: [{"content": "Summarize the ticket in one line.", "role": "system"}, {"content": "Ticket: My invoice is wrong", "role": "user"}]
 ```
 
+![Terminal showing this command and its output](screenshots/term-1419acea4742.png)
+
 What this shows:
 
 - The second argument, `$BASE`, is the candidate: the version whose context the run uses.
@@ -374,6 +390,8 @@ contextplay platform run helpdesk "$PLAN" --expected-plan-digest bad
 {"code":"STALE_PLAN","message":"Plan integrity could not be verified. Review a fresh plan.","trace_id":"<trace id>"}
 ```
 
+![Terminal showing this command and its output](screenshots/term-a3de0f1176f7.png)
+
 Now run it with the digest from the preview:
 
 ```sh
@@ -394,6 +412,8 @@ candidate.output: "Be brief and polite. Summary: My invoice is wrong"
 candidate.counts: {"fixture_read": 0, "model": 2, "tool": 0, "write": 0}
 candidate.metrics.cost_usd: 0
 ```
+
+![Terminal showing this command and its output](screenshots/term-35b9f3f67303.png)
 
 What this shows:
 
@@ -444,6 +464,8 @@ effective_context.reply.draft.system_prompt: "Be warm and specific."
 effective_context.triage.summarize.system_prompt: "Summarize the ticket in one line."
 ```
 
+![Terminal showing this command and its output](screenshots/term-9acec3a8f7b7.png)
+
 What this shows:
 
 - `id` is the version ID, a digest of its content. Saving the same file again returns the same ID.
@@ -477,6 +499,8 @@ contextplay platform diff helpdesk "$BASE" "$WARM"
 }
 ```
 
+![Terminal showing this command and its output](screenshots/term-57573e7f83f1.png)
+
 What this shows:
 
 - `changes` has one entry, so the two versions differ in exactly one place.
@@ -505,6 +529,8 @@ generation: 2
 version: "fdd3b9e12d59602b7f7cd78a4468aa6677bb345f7c6e08eea3377aa6c4740178"
 ```
 
+![Terminal showing this command and its output](screenshots/term-51232768796e.png)
+
 What this shows:
 
 - The new branch starts at `generation` 1 and points at the default version.
@@ -520,6 +546,8 @@ contextplay platform version helpdesk warm.yaml --branch friendly --generation 1
 ```text
 {"code":"STALE_GENERATION","message":"Expected generation 1, found 2","trace_id":"<trace id>"}
 ```
+
+![Terminal showing this command and its output](screenshots/term-ee8c55f192ff.png)
 
 The branch is already at generation 2, so the save is refused and the branch does not move.
 
@@ -547,6 +575,8 @@ decision.total_inferences: 4
 diff: [{"after": "Be warm and specific.", "before": "Be brief and polite.", "op": "replace", "path": "/reply/draft/system_prompt"}]
 ```
 
+![Terminal showing this command and its output](screenshots/term-bf783a5c94de.png)
+
 What this shows:
 
 - `arm_inferences: 2`: each arm makes two model calls.
@@ -569,6 +599,8 @@ baseline.output: "Be brief and polite. Summary: My invoice is wrong"
 candidate.output: "Be warm and specific. Summary: My invoice is wrong"
 first_divergence: {"agent": "reply", "call": "draft", "index": 1, "visit": 1}
 ```
+
+![Terminal showing this command and its output](screenshots/term-3895bb472b51.png)
 
 What this shows:
 
@@ -599,6 +631,8 @@ contextplay platform diff helpdesk "$RUN" "$PAIR" --runs > run-diff.json
 /output | Be brief and polite. Summary: My invoice is wrong -> Be warm and specific. Summary: My invoice is wrong
 ```
 
+![Terminal showing this command and its output](screenshots/term-2f78ed731465.png)
+
 What this shows:
 
 - `/calls/1/request/messages/0/content` is the system message of the second call. It changed from the old rule to the new one.
@@ -619,6 +653,8 @@ contextplay platform plan helpdesk "$WARM" --scope prompt --target reply --call 
 {"code":"BOUNDARY_REQUIRED","message":"verified prior outputs for this workflow and entry are required","trace_id":"<trace id>"}
 ```
 
+![Terminal showing this command and its output](screenshots/term-150eca509685.png)
+
 The plan is refused. The fix is `--boundary-run`: the ID of a completed workflow run with the same input. ContextPlay takes the saved `triage` output from that run and feeds it to the call.
 
 ```sh
@@ -636,6 +672,8 @@ actual_calls: 1
 candidate.steps: ["reply"]
 candidate.output: "Be warm and specific. Summary: My invoice is wrong"
 ```
+
+![Terminal showing this command and its output](screenshots/term-dfaf16462246.png)
 
 What this shows:
 
@@ -719,6 +757,8 @@ case_count: 1
 False
 ```
 
+![Terminal showing this command and its output](screenshots/term-36902cc39693.png)
+
 What this shows:
 
 - Each import returns a dataset `version` and a `case_count`.
@@ -774,6 +814,8 @@ release_decision: {"reasons": ["INDEPENDENT_HOLDOUT_REQUIRED"], "status": "revie
 evidence: null
 ```
 
+![Terminal showing this command and its output](screenshots/term-c89da5ea2e3a.png)
+
 What this shows:
 
 - `dimensions` in the file has one path with two values, so the matrix has two variants.
@@ -814,6 +856,8 @@ holdout.paired_quality.minimum_groups: 5
 holdout.paired_quality.unavailable_reason: "INSUFFICIENT_SOURCE_GROUPS"
 ```
 
+![Terminal showing this command and its output](screenshots/term-bf80ae96e4e2.png)
+
 What this shows:
 
 - `actual_calls: 12`: the 8 development calls, plus 4 for the winner and the baseline on the holdout case.
@@ -853,6 +897,8 @@ expected_generation: 0
 version: "fdd3b9e12d59602b7f7cd78a4468aa6677bb345f7c6e08eea3377aa6c4740178"
 ```
 
+![Terminal showing this command and its output](screenshots/term-d778304ddaab.png)
+
 What this shows:
 
 - The review file names the experiment, the environment and the decision.
@@ -876,6 +922,8 @@ previous: "bc3395a0c890b1bb37e97774db637d5eb4c2c4c2ecd54b279a97e7dd31caac4c"
 canary: null
 ```
 
+![Terminal showing this command and its output](screenshots/term-40fcd9a6868e.png)
+
 What this shows:
 
 - `staging` is now at `generation` 1 and holds the warm version.
@@ -897,6 +945,8 @@ canary: false
 context: {"reply": {"draft": {"system_prompt": "Be warm and specific."}}}
 version: "fdd3b9e12d59602b7f7cd78a4468aa6677bb345f7c6e08eea3377aa6c4740178"
 ```
+
+![Terminal showing this command and its output](screenshots/term-76a46c2278e8.png)
 
 `context` is the override map an application would apply: the new tone rule for `reply/draft`. This is the release: the context changed and the code did not.
 
@@ -946,6 +996,8 @@ contextplay platform component-impact house-tone
 }
 ```
 
+![Terminal showing this command and its output](screenshots/term-afbcdab6a08b.png)
+
 What this shows:
 
 - `items` has one workflow, `helpdesk`. A second workflow that maps a fragment to `house-tone` would appear here too.
@@ -970,6 +1022,8 @@ basis: "registration"
 source_json: "\"Be brief and polite.\""
 ```
 
+![Terminal showing this command and its output](screenshots/term-c2e137abfb19.png)
+
 `basis: "registration"` means this content came from the manifest. `source_json` is the content as JSON text.
 
 `component-revision` changes a component on one branch, in two steps. The first step is a preview. It needs a branch, the generation of that branch and the revision you are replacing. Use a new branch that has no overrides:
@@ -990,6 +1044,8 @@ bindings: {"reply/draft": ["system_prompt"]}
 changes: [{"after": "Be brief, polite and concrete.", "before": "Be brief and polite.", "op": "replace", "path": "/reply/draft/system_prompt"}]
 generation: 1
 ```
+
+![Terminal showing this command and its output](screenshots/term-2ac9c62dd5f9.png)
 
 What this shows:
 
@@ -1013,6 +1069,8 @@ version.parent_version: "bc3395a0c890b1bb37e97774db637d5eb4c2c4c2ecd54b279a97e7d
 basis: "component_revision"
 source_json: "\"Be brief, polite and concrete.\""
 ```
+
+![Terminal showing this command and its output](screenshots/term-af870b61ec41.png)
 
 What this shows:
 
@@ -1051,6 +1109,8 @@ The first is inside every run report. It is the ordered list of events of that r
 8 agent_end reply
 ```
 
+![Terminal showing this command and its output](screenshots/term-d809cf958533.png)
+
 Each line is one event: its sequence number, its kind, and the agent with the call when there is one. This is the fastest way to see what a platform run did, in order.
 
 The second is the `platform trace` command. It does not read platform runs. Ask it for the run from step 6:
@@ -1062,6 +1122,8 @@ contextplay platform trace helpdesk "$RUN"
 ```text
 {"code":"NOT_FOUND","message":"The requested platform resource does not exist","trace_id":"<trace id>"}
 ```
+
+![Terminal showing this command and its output](screenshots/term-05ab917d8238.png)
 
 `platform trace` reads observation metadata: small event records that an application sends while it runs. Each record says that something happened and in what order. It carries no prompt and no answer. Send two such records by hand. They arrive out of order, and the one in the middle is missing.
 
@@ -1116,6 +1178,8 @@ nodes.0.attempts.0.missing_ranges: [[2, 2]]
 replay_eligible: false
 ```
 
+![Terminal showing this command and its output](screenshots/term-1681142765f5.png)
+
 What this shows:
 
 - The batch was accepted: 2 events, 0 duplicates. The trace for `ticket/1` is at revision 1.
@@ -1156,6 +1220,8 @@ items.0.revision: 2
 items.0.event_count: 3
 ```
 
+![Terminal showing this command and its output](screenshots/term-b48b37894e42.png)
+
 What this shows:
 
 - The late event filled the gap. Revision 2 is `complete` with three events in order.
@@ -1177,6 +1243,8 @@ contextplay platform run helpdesk "$PLAN" --queue
 {"code":"NOT_FOUND","message":"The requested platform resource does not exist","trace_id":"<trace id>"}
 ```
 
+![Terminal showing this command and its output](screenshots/term-11ff968956db.png)
+
 There is no queue in a local workspace, so the route does not exist. `platform experiment --queue` gives the same answer. `--queue` cannot be combined with `--check`.
 
 Governed review resources need a governed team:
@@ -1189,6 +1257,8 @@ contextplay platform submit helpdesk signoffs empty.json
 ```text
 {"code":"POLICY_DENIED","message":"A governed team is required","trace_id":"<trace id>"}
 ```
+
+![Terminal showing this command and its output](screenshots/term-1a65e50ad853.png)
 
 `platform submit` accepts 17 resources. This is what each did in the local workspace:
 
@@ -1240,6 +1310,8 @@ changes: [{"after": "Summarize the ticket in five words.", "before": "Summarize 
 context: {"reply": {"draft": {"system_prompt": "Be warm and specific."}}, "triage": {"summarize": {"system_prompt": "Summarize the ticket in five words."}}}
 ```
 
+![Terminal showing this command and its output](screenshots/term-9c5607c891aa.png)
+
 The merged `context` holds both edits, and the branch is still at generation 2. Change `"preview":true` to `"preview":false` in `merge.json` and submit again to save the merge. Two edits to the same dimension do not merge: the answer is `CONFLICT` with the message `Both branches changed /reply/draft/system_prompt`.
 
 ### Run one call with a value you type
@@ -1257,6 +1329,8 @@ contextplay platform run helpdesk "$(.venv/bin/python pick.py --raw direct-plan.
 actual_calls: 1
 candidate.output: "Be warm and specific. Summary: the printer is on fire"
 ```
+
+![Terminal showing this command and its output](screenshots/term-57afd094cab3.png)
 
 ### Register from a Git commit
 
@@ -1276,6 +1350,8 @@ id: "helpdesk-git"
 origin.kind: "git"
 origin.path: "helpdesk-git.yaml"
 ```
+
+![Terminal showing this command and its output](screenshots/term-718d8f210e7c.png)
 
 `origin` now records the kind of source, the commit and the path. Edits to the working file that are not committed are ignored.
 

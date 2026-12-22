@@ -88,6 +88,8 @@ sdk 0.1.0
 planner ready
 ```
 
+![Terminal showing this command and its output](screenshots/term-d801b9b81077.png)
+
 The first line proves the SDK is installed in the environment. The second proves the planner file exists and can run.
 
 ## If something went wrong

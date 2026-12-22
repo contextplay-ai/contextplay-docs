@@ -50,6 +50,8 @@ uv pip install --python .venv-streaming/bin/python contextplay==0.1.0
 StreamObserver
 ```
 
+![Terminal showing this command and its output](screenshots/term-b166a3007d17.png)
+
 `uv` also prints the packages it installs. The last command is a **Check**: it prints the name of the class the example uses.
 
 Node.js is set up in step 5.
@@ -129,6 +131,8 @@ Run the example with the argument `complete`. The provider sends three chunks, m
   ]
 }
 ```
+
+![Terminal showing this command and its output](screenshots/term-e107ab5b26d6.png)
 
 Each `<event id>` is a random UUID that changes on every run. Everything else is the same each time.
 
@@ -315,6 +319,8 @@ statuses=complete chunks=3 closed=1 events=1.1:request 1.2:part 1.3:part 1.4:com
 statuses=incomplete chunks=3 closed=1 events=1.1:request 1.2:part 1.3:part
 ```
 
+![Terminal showing this command and its output](screenshots/term-c4cf3699b3c4.png)
+
 What this shows. The first line is step 1 again in the short form. The second line is the gap.
 
 - `chunks=3`: the app still received all three chunks. A gap in the sequence numbers does not stop delivery.
@@ -343,6 +349,8 @@ cancel   statuses=cancelled chunks=1 closed=1 events=1.1:request 1.2:part 1.3:ca
 failure  statuses=failed chunks=1 closed=1 events=1.1:request 1.2:part 1.3:failed
 retry    statuses=failed,complete chunks=4 closed=2 events=1.1:request 1.2:part 1.3:failed 2.1:request 2.2:part 2.3:part 2.4:complete
 ```
+
+![Terminal showing this command and its output](screenshots/term-5a441d0e2086.png)
 
 What this shows. Each line is one scenario.
 
@@ -379,6 +387,8 @@ node -p "require('./node_modules/contextplay/package.json').version"
 0.1.0
 ```
 
+![Terminal showing this command and its output](screenshots/term-ace36f8d320c.png)
+
 The checked-in `streaming/push.mjs` imports the SDK from a path that exists only inside a checkout of the core repository, `../../sdk/typescript/dist/index.js`. From a clone of the examples repository that import fails. Make a copy that imports the installed package instead. The copy stays in `streaming/` because the program reads `config.yaml` from its own directory.
 
 ```sh
@@ -389,6 +399,8 @@ grep -n '"contextplay"' streaming/push-npm.mjs
 ```text
 6:import {Delivery, StreamObserver} from "contextplay";
 ```
+
+![Terminal showing this command and its output](screenshots/term-f78c9d5f2270.png)
 
 `sed` replaced one import path and nothing else. Now run the eight scenarios. Node.js prints to standard output, so there is no `2>&1`.
 
@@ -409,6 +421,8 @@ cancel   statuses=cancelled chunks=1 closed=1 events=1.1:request 1.2:part 1.3:ca
 failure  statuses=failed chunks=1 closed=1 events=1.1:request 1.2:part 1.3:failed
 retry    statuses=failed,complete chunks=4 closed=2 events=1.1:request 1.2:part 1.3:failed 2.1:request 2.2:part 2.3:part 2.4:complete
 ```
+
+![Terminal showing this command and its output](screenshots/term-03aca9309a66.png)
 
 What this shows. The eight lines are identical to the Python lines in step 4. The two SDKs follow the same rules for the same stream.
 
@@ -468,6 +482,8 @@ cat streaming/config.yaml
 }
 ```
 
+![Terminal showing this command and its output](screenshots/term-f0d2bb161b52.png)
+
 | Setting | Meaning | Allowed values |
 | --- | --- | --- |
 | `chunks_per_part` | How many chunks one `part` event stands for | 1 to 4096 |
@@ -490,6 +506,8 @@ statuses=complete chunks=3 closed=1 events=1.1:request 1.2:part 1.3:part 1.4:par
       "policy": "77089362ebec6a75f7704989e46220e6651520b271670a48c0f66fdccfdc48e5",
 ```
 
+![Terminal showing this command and its output](screenshots/term-7aafdfb2eaee.png)
+
 What this shows. There are three `part` events now, and five events in all. The `policy` value is different from the one in step 1, because it is a fingerprint of the settings. Events captured under different settings can be told apart.
 
 Restore the checked-in file before you continue.
@@ -506,6 +524,8 @@ Updated 1 path from the index
   "chunks_per_part": 2
 }
 ```
+
+![Terminal showing this command and its output](screenshots/term-f9fee645c2a5.png)
 
 The first line is `git` confirming that it restored the file.
 
@@ -526,6 +546,8 @@ statuses=complete chunks=3 closed=1 events=1.1:request 1.2:part 1.3:complete
 statuses=complete chunks=3 closed=1 events=1.1:request 1.2:part 1.3:complete
 ```
 
+![Terminal showing this command and its output](screenshots/term-ffb0b5708afa.png)
+
 A larger group size means fewer events for long streams.
 
 ### Capture nothing
@@ -544,6 +566,8 @@ statuses=complete chunks=3 closed=1 events=none
 statuses=complete chunks=3 closed=1 events=none
 Updated 1 path from the index
 ```
+
+![Terminal showing this command and its output](screenshots/term-a0dc16450228.png)
 
 The three chunks still arrived, the status is still `complete` and cleanup still ran. Capture is separate from delivery: turning capture off changes what is recorded, not what your app receives. The last command restores the settings file.
 

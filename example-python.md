@@ -31,6 +31,8 @@ uv pip install --python .venv-python/bin/python -r python/standalone/requirement
 sdk 0.1.0
 ```
 
+![Terminal showing this command and its output](screenshots/term-c1ee39684beb.png)
+
 Make a folder for the files you write on this page. The examples repository stays as it is.
 
 ```sh
@@ -41,6 +43,8 @@ ls -d my-app
 ```text
 my-app
 ```
+
+![Terminal showing this command and its output](screenshots/term-cf87e15b49dc.png)
 
 Every part of this page prints two kinds of tables: observation events and comparison reports. Put the printing code in one helper so the examples stay short.
 
@@ -214,6 +218,8 @@ Visitor information: Orbit opens at 10:30 in Hall B.
 ContextPlay events: model
 ```
 
+![Terminal showing this command and its output](screenshots/term-ba4e8a3a1a02.png)
+
 The first line is the answer. The second line says one event was observed, of kind `model`. To see the whole event, drive the same `run` function from a file of your own.
 
 Save this as `my-app/try_prompt.py`.
@@ -310,6 +316,8 @@ Visitor information: Orbit opens at 10:30 in Hall B.
 }
 ```
 
+![Terminal showing this command and its output](screenshots/term-1f1fc09caa21.png)
+
 What this shows: one event, printed twice. The table is the short form. The JSON is the whole event. The three IDs change on every run.
 
 | Field | Value | Meaning |
@@ -342,6 +350,8 @@ prompt    baseline   answer            Visitor information: Orbit opens at 10:30
 prompt    candidate  answer            Today: Orbit opens at 10:30 in Hall B.
 observation events: 0
 ```
+
+![Terminal showing this command and its output](screenshots/term-4bf2474f6f3e.png)
 
 What this shows: each line is one arm, a complete run. The columns are the scope, the arm, the model calls the arm made and its result.
 
@@ -426,6 +436,8 @@ Run it.
 ```text
 Orbit opens at 10:30 in Hall B.
 ```
+
+![Terminal showing this command and its output](screenshots/term-2375ccd84e54.png)
 
 The retriever chose the first note, because it is the only one that contains the word `orbit`. The model returned its first sentence.
 
@@ -512,6 +524,8 @@ Orbit opens at 10:30 in Hall B.
 ContextPlay events: read, model
 ```
 
+![Terminal showing this command and its output](screenshots/term-33ba7a810281.png)
+
 The answer is the same as before. For the event details, save a driver file like the one in part 1.
 
 Save this as `my-app/try_rag.py`.
@@ -572,6 +586,8 @@ Orbit opens at 10:30 in Hall B.
 2  model  answer                  complete  -
 ```
 
+![Terminal showing this command and its output](screenshots/term-93337a950442.png)
+
 What this shows: two events, in the order the two blocks finished.
 
 | Event | Meaning |
@@ -602,6 +618,8 @@ observation events: 0
 }
 ```
 
+![Terminal showing this command and its output](screenshots/term-a3bef463e6bf.png)
+
 What this shows:
 
 - The baseline answer is the first sentence. The candidate answer is **Orbit opens at 10:30 in Hall B. Last entry to Orbit is at 16:00.**
@@ -619,6 +637,8 @@ workflow  baseline   answer            Orbit opens at 10:30 in Hall B.
 workflow  candidate  answer            Orbit opens at 10:30 in Hall B. Last entry to Orbit is at 16:00.
 observation events: 4
 ```
+
+![Terminal showing this command and its output](screenshots/term-a68c46ca5b1d.png)
 
 What this shows: the same two answers. This time each arm ran `rag.run`, so the retriever ran once in each arm. The four events are one `read` and one `model` for each of the two arms.
 
@@ -638,6 +658,8 @@ workflow  baseline   answer            Tickets cost 12 credits.
 workflow  candidate  answer            Tickets cost 12 credits. Members enter free.
 observation events: 4
 ```
+
+![Terminal showing this command and its output](screenshots/term-a52025522e77.png)
 
 ## 3. One agent with one tool
 
@@ -760,6 +782,8 @@ Visitor information: Orbit opens at 10:30 in Hall B.
 ContextPlay events: tool, agent
 ```
 
+![Terminal showing this command and its output](screenshots/term-63eea2655e2b.png)
+
 For the details and the comparison, save a driver file.
 
 Save this as `my-app/try_tools.py`.
@@ -840,6 +864,8 @@ Visitor information: Orbit opens at 10:30 in Hall B.
 observation events: 2 | lookup ran: 1
 ```
 
+![Terminal showing this command and its output](screenshots/term-a7b8eaaa269c.png)
+
 What this shows:
 
 | Event | Meaning |
@@ -865,6 +891,8 @@ prompt    candidate  answer            Today: Orbit opens at 10:30 in Hall B.
 observation events: 0 | lookup ran: 0
 ```
 
+![Terminal showing this command and its output](screenshots/term-92bf3707b536.png)
+
 What this shows: both arms ran the `answer` call alone. `lookup ran: 0` means the tool did not run. You supplied the tool result yourself as the input, in `snapshot=`.
 
 Now workflow scope.
@@ -878,6 +906,8 @@ workflow  baseline   answer            Visitor information: Orbit opens at 10:30
 workflow  candidate  answer            Today: Orbit opens at 10:30 in Hall B.
 observation events: 4 | lookup ran: 2
 ```
+
+![Terminal showing this command and its output](screenshots/term-806bc3c4aaf8.png)
 
 What this shows: the same two answers, and `lookup ran: 2`. In workflow scope the whole `run` function executes once in each arm, so the tool ran again in each arm: once for the baseline and once for the candidate. The four events are one `tool` and one `agent` for each arm.
 
@@ -962,6 +992,8 @@ Read it in this order.
 ```text
 Visitor information: Orbit opens at 10:30 in Hall B. Hall B is on Level 1, past the cafe.
 ```
+
+![Terminal showing this command and its output](screenshots/term-1fb662507f57.png)
 
 ### See the lines that observe the two-tool app
 
@@ -1059,6 +1091,8 @@ Visitor information: Orbit opens at 10:30 in Hall B. Hall B is on Level 1, past 
 ContextPlay events: model, tool, tool, model, agent
 ```
 
+![Terminal showing this command and its output](screenshots/term-d691bd63bc36.png)
+
 Save this as `my-app/try_multi_tools.py`.
 
 ```python
@@ -1114,6 +1148,8 @@ Visitor information: Orbit opens at 10:30 in Hall B. Hall B is on Level 1, past 
 observation events: 5 | tool runs: find_hours, find_route
 ```
 
+![Terminal showing this command and its output](screenshots/term-ae08a05688d7.png)
+
 What this shows:
 
 | Event | Meaning |
@@ -1142,6 +1178,8 @@ Visitor information: Orbit opens at 10:30 in Hall B.
 observation events: 4 | tool runs: find_hours
 ```
 
+![Terminal showing this command and its output](screenshots/term-03fee6f72c98.png)
+
 There is no `find_route` event. The plan was `hours`, so the agent skipped the second tool.
 
 ### Compare one edit on the two-tool app
@@ -1158,6 +1196,8 @@ prompt    candidate  answer            Today: Orbit opens at 10:30 in Hall B. Ha
 observation events: 0 | tool runs: none
 ```
 
+![Terminal showing this command and its output](screenshots/term-50fc0b6449c7.png)
+
 What this shows: only the `answer` call ran in each arm. No tool ran and no plan was made. The input was the joined tool results, which the driver supplies as `FACTS`.
 
 ```sh
@@ -1169,6 +1209,8 @@ workflow  baseline   plan, answer      Visitor information: Orbit opens at 10:30
 workflow  candidate  plan, answer      Today: Orbit opens at 10:30 in Hall B. Hall B is on Level 1, past the cafe.
 observation events: 10 | tool runs: find_hours, find_route, find_hours, find_route
 ```
+
+![Terminal showing this command and its output](screenshots/term-3d2f50e4cc85.png)
 
 What this shows:
 
@@ -1315,6 +1357,8 @@ Visitor information: Orbit opens at 10:30 in Hall B.
 ContextPlay events: tool, agent, agent
 ```
 
+![Terminal showing this command and its output](screenshots/term-249b991788d5.png)
+
 Save this as `my-app/try_team.py`.
 
 ```python
@@ -1403,6 +1447,8 @@ Visitor information: Orbit opens at 10:30 in Hall B.
 observation events: 3 | lookup ran: 1 | staged: 1
 ```
 
+![Terminal showing this command and its output](screenshots/term-b33b8167edbb.png)
+
 What this shows:
 
 | Event | Meaning |
@@ -1429,6 +1475,8 @@ prompt    candidate  answer            Today: Orbit opens at 10:30 in Hall B.
 observation events: 0 | lookup ran: 0 | staged: 0
 ```
 
+![Terminal showing this command and its output](screenshots/term-42785b033de0.png)
+
 What this shows: the writer's model call ran alone in each arm. The researcher did not run, the catalog was not read and nothing was staged. The input stands in for the handoff. You supplied the evidence the researcher would have passed on.
 
 ```sh
@@ -1440,6 +1488,8 @@ workflow  baseline   research, answer  Visitor information: Orbit opens at 10:30
 workflow  candidate  research, answer  Today: Orbit opens at 10:30 in Hall B.
 observation events: 6 | lookup ran: 2 | staged: 2
 ```
+
+![Terminal showing this command and its output](screenshots/term-6ba3e5f4aac0.png)
 
 What this shows:
 
@@ -1463,6 +1513,8 @@ test -x "$CONTEXTPLAY_PLANNER_EXECUTABLE" && echo "planner ready"
 ```text
 planner ready
 ```
+
+![Terminal showing this command and its output](screenshots/term-3cf55c279220.png)
 
 ### Read the chain app
 
@@ -1506,6 +1558,8 @@ if __name__ == "__main__":
 FRAGILE | Glass Laboratory Jars
 ```
 
+![Terminal showing this command and its output](screenshots/term-f51328868295.png)
+
 ### Observe the chain without editing it
 
 Parts 1 to 5 added `with` lines to the app. When you cannot or do not want to edit a file, the launcher `scripts/observe.py` observes it from outside. It runs the script once and reports an event each time a function you name is entered.
@@ -1520,6 +1574,8 @@ Run it first with its default settings.
 FRAGILE | Glass Laboratory Jars
 ContextPlay python · complete · task=1 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-9436b0f4cd4c.png)
 
 The second line is the summary. `task=1` means one event of kind `task`: the script itself started. Plain Python has no standard model function to watch, so by default the launcher knows nothing more.
 
@@ -1547,6 +1603,8 @@ FRAGILE | Glass Laboratory Jars
 ContextPlay python · complete · model=2 · dropped=0 · run <run id>
 ```
 
+![Terminal showing this command and its output](screenshots/term-a13e329f4c84.png)
+
 | Part of the summary | Meaning |
 | --- | --- |
 | `python` | The profile you chose on the command line |
@@ -1571,6 +1629,8 @@ ContextPlay python · complete · model=1, tool=1 · dropped=0 · run <run id>
 P-104 | DISPATCH TO Dock 7
 ContextPlay python · complete · agent=2, model=1, tool=1 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-1c0c83d29009.png)
 
 | Script | What it does | Events |
 | --- | --- | --- |
@@ -1641,6 +1701,8 @@ A file like this is a profile: the approved description of one app for replay.
       "target": "visited",
 ```
 
+![Terminal showing this command and its output](screenshots/term-258fb94f72fd.png)
+
 The command reads as: replay the `python` profile in `prompt` scope, and `--compare` adds the baseline arm. The `grep` keeps the lines that matter. Run the command without it to see the whole JSON report.
 
 | Line | Meaning |
@@ -1676,6 +1738,8 @@ The command reads as: replay the `python` profile in `prompt` scope, and `--comp
       "inferences": 2,
 ```
 
+![Terminal showing this command and its output](screenshots/term-10514327991c.png)
+
 What this shows: each arm started at `run`, which the trace calls `root`, then ran `extract`, then the writer. `root` is the chain function, not a model call, so each arm counts two inferences. Two arms of two calls use the whole budget of four.
 
 Each report also carries digests. A digest is a fingerprint of a value. Compare the writer's request across the two scopes.
@@ -1691,6 +1755,8 @@ Each report also carries digests. A digest is a fingerprint of a value. Compare 
       "writer_request_sha256": "e190e10eaf3293e7d5ad9b39ffe716fc289348e7c59e4c3102a0ed312701ba99",
       "writer_request_sha256": "3e1841c1f0b4832248100d57b44be9a32184c2e86e3d442360ff00c458c35092",
 ```
+
+![Terminal showing this command and its output](screenshots/term-d4271340b0fe.png)
 
 Lines 1 and 3 are the baseline arms. Lines 2 and 4 are the candidate arms. Each pair is equal, so the writer received the same request whether it ran alone or inside the chain.
 
@@ -1711,6 +1777,8 @@ grep -E '"(format|entry|text|instruction)"' handoff.json
     "instruction": "FRAGILE"
 ```
 
+![Terminal showing this command and its output](screenshots/term-d83f245e61dc.png)
+
 `handoff.json` is the saved input. It holds the entry of the chain and the request the writer would receive with the shipped instruction. The report in `run.json` holds a receipt: the digest of the saved file. Replay from the saved input by passing both.
 
 ```sh
@@ -1723,6 +1791,8 @@ receipt=$(.venv-python/bin/python -c 'import json; print(json.load(open("run.jso
       "result": "HANDLE GENTLY | Glass Laboratory Jars",
 ```
 
+![Terminal showing this command and its output](screenshots/term-d1843833e1fc.png)
+
 Now change the saved file and try again.
 
 ```sh
@@ -1734,6 +1804,8 @@ rm -f handoff.json run.json
 ```text
 Experiment refused. Check the pinned script, dependencies, planner, inputs and budget.
 ```
+
+![Terminal showing this command and its output](screenshots/term-14ba193f8a53.png)
 
 The file no longer matches its receipt, so the launcher refuses before any model call. The last line of the block deletes both files.
 
@@ -1749,6 +1821,8 @@ Try your own wording on the registered chain. `--edit` replaces the draft and `-
       "result": "KEEP UPRIGHT | Ceramic Cups",
 ```
 
+![Terminal showing this command and its output](screenshots/term-8b3c9be55bf4.png)
+
 There is one result because `--compare` was left off. The report has only the candidate arm.
 
 Run the repository's instrumented chain. `python/chain.py` is `python/prompt.py` with a second wrapped model call, `research`, in front of `answer`.
@@ -1762,6 +1836,8 @@ Visitor information: Orbit opens at 10:30 in Hall B.
 ContextPlay events: model, model
 ```
 
+![Terminal showing this command and its output](screenshots/term-38eefebcd40f.png)
+
 Two wrapped model calls report two `model` events.
 
 Give prompt scope an input that does not fit. The driver for part 2 always supplies the Orbit note in prompt scope, whatever the question is.
@@ -1774,6 +1850,8 @@ Give prompt scope an input that does not fit. The driver for part 2 always suppl
 prompt    baseline   answer            Orbit opens at 10:30 in Hall B.
 prompt    candidate  answer            Orbit opens at 10:30 in Hall B. Last entry to Orbit is at 16:00.
 ```
+
+![Terminal showing this command and its output](screenshots/term-0b6ab8f88952.png)
 
 The question is about tickets and the answer is about Orbit. Prompt scope does not check that your input is the one the app would have produced. It runs the call with what you supply. Workflow scope, as you saw in part 2, lets the retriever choose and answers about tickets.
 

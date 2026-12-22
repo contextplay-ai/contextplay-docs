@@ -31,6 +31,8 @@ uv pip install --python .venv-crewai/bin/python -r crewai/standalone/requirement
 1.15.52 0.1.0
 ```
 
+![Terminal showing this command and its output](screenshots/term-8d0ba3def400.png)
+
 The two `uv` commands print install progress above that line. The package metadata of `crewai` 1.15.52 declares Python `<3.14,>=3.10`, and `contextplay` 0.1.0 declares 3.11 or newer. The observation script in step 1.3 needs CPython 3.12 or newer. Use Python 3.13, which satisfies all three.
 
 Switch off CrewAI telemetry and tracing for this shell, point the shell at the planner, and make a folder for your own files. The planner is a small program that checks a replay against its budget before anything runs. A budget is the largest number of model calls a comparison may make. Only section 6 needs the planner, and you installed it in [Set up](setup.md).
@@ -47,6 +49,8 @@ ls -d my-app
 ```text
 my-app
 ```
+
+![Terminal showing this command and its output](screenshots/term-d549fd56327e.png)
 
 You save your own files in `my-app`. Keep them in that folder. The clone has its own folder named `crewai/`, and a script saved beside it would import that folder instead of the installed CrewAI package. For the same reason, the short `python -c` commands on this page use `-P`, which keeps the current directory off Python's import path.
 
@@ -143,6 +147,8 @@ Context is everything a model call receives: here the role texts and the task de
 Order note: Gasket kit GX-42 is needed Friday.
 ```
 
+![Terminal showing this command and its output](screenshots/term-7ea55046d3ce.png)
+
 What this shows. The crew ran one task with one model call. The stand-in put `Order note:` in front of the request text. Nothing left your machine.
 
 ### 1.3 Observe the app without editing it
@@ -157,6 +163,8 @@ Observation records metadata about calls: which calls ran and how often. It neve
 Order note: Gasket kit GX-42 is needed Friday.
 ContextPlay crewai · complete · agent=1, graph=1, model=1, task=1 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-df4f816c47ee.png)
 
 What this shows. The first line is the app's own answer, unchanged. The second line is the observation summary.
 
@@ -405,6 +413,8 @@ events in the workflow baseline arm:
   graph complete
 ```
 
+![Terminal showing this command and its output](screenshots/term-eb89348f6ec2.png)
+
 What this shows. Read the output in three parts.
 
 The first two lines count events. Prompt scope produced 0 events, because no crew started: the experiment called `render` and `infer` directly. Workflow scope produced 16 events: 8 for each arm.
@@ -470,6 +480,8 @@ print(json.dumps([event for event in app.EVENTS if event['kind'] == 'model'][0],
 }
 ```
 
+![Terminal showing this command and its output](screenshots/term-bc73f3649a5e.png)
+
 What this shows. The identifiers change on every run and are shown as `<run id>` and `<id>`. Two lines are left out because they vary: the event's own `id`, and `duration_ms`, the milliseconds between creating the observation and recording it.
 
 | Field | Meaning |
@@ -500,6 +512,8 @@ print(', '.join(event['kind'] for event in app.EVENTS))"
 ```text
 graph, task, agent, agent, task, graph
 ```
+
+![Terminal showing this command and its output](screenshots/term-9be8994c0051.png)
 
 What this shows. Six events and no `model` event. The model call still happened, and the script in step 1.3 still counts it, because the script watches a function inside CrewAI. The `Listener` depends on announcements. If your model events are missing, the model class is not announcing its calls.
 
@@ -556,6 +570,8 @@ print(json.dumps(arms, indent=2))"
   }
 }
 ```
+
+![Terminal showing this command and its output](screenshots/term-ff05707f1356.png)
 
 What this shows. The report has one entry per arm.
 
@@ -680,6 +696,8 @@ if __name__ == "__main__":
 Pump seals carry a 12 month warranty.
 ```
 
+![Terminal showing this command and its output](screenshots/term-a0d1d4d1d26d.png)
+
 What this shows. The first two lines are what the retriever found, best match first. The seals passage shares the words `warranty`, `pump` and `seals` with the question. The second passage shares only `the` and `on`, which shows how crude a keyword retriever is. The last line is the crew's answer, taken from the first passage. The retrieved text is context: the model received it inside the task and answered from it.
 
 ### 2.3 Observe the retrieval app
@@ -691,6 +709,8 @@ What this shows. The first two lines are what the retriever found, best match fi
 ```text
 ContextPlay crewai · complete · agent=1, graph=1, model=1, task=1 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-23498e188bb0.png)
 
 What this shows. One crew, one task, one agent and one model call, the same as example 1. The retriever is a plain Python function, and the `crewai` profile watches only functions inside CrewAI. The script cannot see the lookup. The hook in the next step can.
 
@@ -878,6 +898,8 @@ events in the workflow baseline arm:
   graph complete
 ```
 
+![Terminal showing this command and its output](screenshots/term-b213bc3eb0a2.png)
+
 What this shows.
 
 - In prompt scope, the saved input holds one passage. The retriever did not run and no crew started, so there are 0 events. The candidate adds `Source: warranty-seals.`
@@ -984,6 +1006,8 @@ So one task leads to two model calls with one tool run between them.
 Stock note: Cedar Parts has 7 GX-42 kits and ships Thursday.
 ```
 
+![Terminal showing this command and its output](screenshots/term-189e0cd2bf9f.png)
+
 What this shows. The sentence after `Stock note:` is the tool's result. The model never knew it. CrewAI ran the lookup and gave the result back to the model as context for the second call.
 
 ### 3.3 Observe the tool app
@@ -995,6 +1019,8 @@ What this shows. The sentence after `Stock note:` is the tool's result. The mode
 ```text
 ContextPlay crewai · complete · agent=1, graph=1, model=2, task=1, tool=1 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-f5e2c6e7d2a7.png)
 
 What this shows. `model=2` is the two model turns: one to ask for the tool, one to answer. `tool=1` is the single run of `lookup_supplier`. The script counted the tool run without recording the part number or the stock sentence.
 
@@ -1164,6 +1190,8 @@ events in the workflow baseline arm:
   graph complete
 ```
 
+![Terminal showing this command and its output](screenshots/term-fd9188811223.png)
+
 What this shows.
 
 - After prompt scope there are 0 events and 0 tool runs. Prompt scope ran the `write` step alone from the saved input, `Cedar Parts has 7 GX-42 kits and ships Thursday.` The saved input is the tool result, so the tool was not needed.
@@ -1291,6 +1319,8 @@ if __name__ == "__main__":
 Quote: Shelf count: 7 GX-42 kits. Unit price: 18.50 per GX-42 kit.
 ```
 
+![Terminal showing this command and its output](screenshots/term-bff979598303.png)
+
 What this shows. The quote joins the two tool results in the order the agent requested them.
 
 ### 4.3 Observe the two-tool app
@@ -1302,6 +1332,8 @@ What this shows. The quote joins the two tool results in the order the agent req
 ```text
 ContextPlay crewai · complete · agent=1, graph=1, model=3, task=1, tool=2 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-473a493f5572.png)
 
 What this shows. Three model turns and two tool runs, from one agent on one task. The script works on your own file as well as on the repository's files, because it watches CrewAI and not your code.
 
@@ -1489,6 +1521,8 @@ events in the workflow baseline arm:
   graph complete
 ```
 
+![Terminal showing this command and its output](screenshots/term-8bfc54b90383.png)
+
 What this shows.
 
 - Prompt scope: 0 events and 0 tool runs. The saved input already holds both observations.
@@ -1631,6 +1665,8 @@ if __name__ == "__main__":
 Buyer brief: Shelf count: 7 GX-42 kits. Unit price: 18.50 per GX-42 kit. Budget left: 400.00 this month.
 ```
 
+![Terminal showing this command and its output](screenshots/term-9cbaee4b2a4f.png)
+
 What this shows. The brief contains three facts from three tools. The first two crossed from the researcher to the writer through task context.
 
 ### 5.3 Observe the team app
@@ -1642,6 +1678,8 @@ What this shows. The brief contains three facts from three tools. The first two 
 ```text
 ContextPlay crewai · complete · agent=2, graph=1, model=5, task=2, tool=3 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-30110f588b3f.png)
 
 What this shows. `graph=1` is the crew. `task=2` and `agent=2` are the two tasks and the agent that worked on each. `model=5` is three researcher turns and two writer turns. `tool=3` is one run of each tool.
 
@@ -1877,6 +1915,8 @@ events in the workflow baseline arm:
   graph complete
 ```
 
+![Terminal showing this command and its output](screenshots/term-6a7850185d6b.png)
+
 What this shows.
 
 - Prompt scope ran `['write']` alone. Its saved input is the text the writer's answering turn received: the findings plus the budget sentence. No crew started, no tool ran and no event was recorded.
@@ -2003,6 +2043,8 @@ Dispatch note: Reserve two Gasket kit GX-42 units.
 ContextPlay crewai · complete · agent=2, graph=1, model=2, task=2 · dropped=0 · run <run id>
 ```
 
+![Terminal showing this command and its output](screenshots/term-4e252aa90c3d.png)
+
 What this shows. The answer appears twice, once per command. The summary counts one crew, two tasks, two agents and two model calls.
 
 The file beside it, `crewai/standalone/replay.yaml`, registers the chain for replay:
@@ -2037,6 +2079,8 @@ ttl_seconds: 3600
 timeout_seconds: 45
 max_inferences: 4
 ```
+
+![Terminal showing this command and its output](screenshots/term-60ed1a36a445.png)
 
 | Field | Meaning |
 | --- | --- |
@@ -2074,6 +2118,8 @@ The launcher edits the `instruction` argument of `write`. That is why `chain.py`
       "writer_request_sha256": "7b906aa7690e77c57d573c2076aaadd680783d0ea69a41123055d4db7ca96f7d",
 ```
 
+![Terminal showing this command and its output](screenshots/term-fc3dd1d5c043.png)
+
 What this shows. These are selected lines of a longer JSON report. `budget` is 2: one model call per arm. Each arm's trace holds one step, `writer`. The baseline starts with `Dispatch note` and the candidate with `Priority dispatch`. `writer_request_sha256` is a digest of the request the writer received.
 
 ### 6.3 Compare in workflow scope
@@ -2098,6 +2144,8 @@ What this shows. These are selected lines of a longer JSON report. `budget` is 2
       "inferences": 2,
       "writer_request_sha256": "7b906aa7690e77c57d573c2076aaadd680783d0ea69a41123055d4db7ca96f7d",
 ```
+
+![Terminal showing this command and its output](screenshots/term-09e0e342b701.png)
 
 What this shows. Each arm now ran `root`, `extract` and `writer`. `root` is the script's entry function and is not a model call, so each arm made 2 inferences and the budget is 4.
 
@@ -2126,6 +2174,8 @@ ContextPlay events: graph, task, agent, model, model, tool, tool, model, model, 
 Visitor information: Orbit opens at 10:30 in Hall B.
 ContextPlay events: graph, task, agent, model, model, tool, tool, model, model, agent, task, task, agent, model, model, agent, task, graph
 ```
+
+![Terminal showing this command and its output](screenshots/term-47cd4e1124aa.png)
 
 What this shows. Each file prints the same answer and a different event list.
 
@@ -2156,6 +2206,8 @@ baseline -> Buyer brief: Shelf count: 7 GX-42 kits. Unit price: 18.50 per GX-42 
 candidate -> Hold for review: Shelf count: 7 GX-42 kits. Unit price: 18.50 per GX-42 kit. Budget left: 400.00 this month.
 ```
 
+![Terminal showing this command and its output](screenshots/term-7b1b583fa01c.png)
+
 Only the candidate changes. `RELEASE` in the file still says `Buyer brief`.
 
 Give the launcher your own wording and your own entry. `--edit` replaces the draft for this run, and in workflow scope `--input` replaces the entry.
@@ -2168,6 +2220,8 @@ Give the launcher your own wording and your own entry. `--edit` replaces the dra
       "result": "Dispatch note: Reserve two Filter kit AB-17 units.",
       "result": "Rush order: Reserve two Filter kit AB-17 units.",
 ```
+
+![Terminal showing this command and its output](screenshots/term-5bda54ab4086.png)
 
 ## If something went wrong
 

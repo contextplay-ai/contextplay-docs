@@ -46,6 +46,8 @@ Start with the app alone, so you know what its normal output looks like.
 Check the tide board before opening North Pier.
 ```
 
+![Terminal showing this command and its output](screenshots/term-d4a9b8c94976.png)
+
 What this shows: `langgraph/standalone/prompt.py` is an ordinary LangGraph app. It builds a graph with one node, and that node makes one model call. The model is an offline stand-in that always returns the same sentence, so nothing leaves your machine. The file does not import ContextPlay.
 
 ## 2. Observe the same run
@@ -60,6 +62,8 @@ Now put the observation launcher in front of the same file. The launcher is `scr
 Check the tide board before opening North Pier.
 ContextPlay langgraph · complete · graph=1, model=1 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-0dd68b852a6f.png)
 
 What this shows: the first line is the app's own output, unchanged. The launcher ran your script once, in the same process, and added one summary line at the end. Read the summary from left to right:
 
@@ -95,6 +99,8 @@ langgraph:
         BaseChatModel.agenerate: model
       langchain_core/tools/base.py: {BaseTool.run: tool, BaseTool.arun: tool}
 ```
+
+![Terminal showing this command and its output](screenshots/term-f7ae59167bbb.png)
 
 What this shows, line by line:
 
@@ -132,6 +138,8 @@ Open the survey gate at 06:40.
 ContextPlay langgraph · complete · graph=1, model=2 · dropped=0 · run <run id>
 ```
 
+![Terminal showing this command and its output](screenshots/term-2b847afa3b68.png)
+
 What this shows: still one graph, and now `model=2`. The count went up because `BaseChatModel.generate` was entered twice, once in each node of the graph.
 
 ## 5. Observe a tool call
@@ -147,6 +155,8 @@ North Pier: low tide at 06:40.
 ContextPlay langgraph · complete · graph=1, model=2, tool=1 · dropped=0 · run <run id>
 ```
 
+![Terminal showing this command and its output](screenshots/term-c7195166f086.png)
+
 What this shows: a new kind, `tool=1`. It comes from the rule `BaseTool.run: tool`. There are two model calls because the model is called once to request the tool and once more to phrase the reading.
 
 ## 6. Observe a team of two agents
@@ -161,6 +171,8 @@ The fourth app has two agents. A survey agent calls the tool. A dispatch agent r
 Field dispatch for North Pier: low tide at 06:40.
 ContextPlay langgraph · complete · graph=1, model=3, tool=1 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-9ffbf2b8939d.png)
 
 What this shows: `model=3`. Two calls belong to the survey agent and one to the dispatch agent. The summary does not say which call belongs to which agent, because the rules count framework functions, not your node names.
 
@@ -213,6 +225,8 @@ ContextPlay langgraph · complete · graph=1, model=3, tool=1 · dropped=0 · ru
     },
 ```
 
+![Terminal showing this command and its output](screenshots/term-0b29bbd995bc.png)
+
 The three identifiers are random values that look like the run id. They are shown as placeholders because yours will differ.
 
 What this shows: the file is a report with two parts. The top part repeats the summary line as data:
@@ -238,6 +252,8 @@ Now list the kind and status of every event in the file:
 [('graph', 'attempted'), ('model', 'attempted'), ('tool', 'attempted'), ('model', 'attempted'), ('model', 'attempted')]
 ```
 
+![Terminal showing this command and its output](screenshots/term-152659558640.png)
+
 What this shows: five events, in order. The graph starts, the survey agent calls the model, the tool runs, the survey agent calls the model again, and the dispatch agent calls the model. The order tells you more than the counts did.
 
 ## 8. Read one event field by field
@@ -251,6 +267,8 @@ Every event from the launcher has the same eleven fields. Print the field names 
 ```text
 ['attempt', 'boundary', 'fidelity', 'format', 'framework', 'id', 'invocation_id', 'kind', 'path', 'run_id', 'status']
 ```
+
+![Terminal showing this command and its output](screenshots/term-27747d6aa0ee.png)
 
 | Field | Value in the report | Meaning |
 | --- | --- | --- |
@@ -284,6 +302,8 @@ grep -c -i -E 'tide|06:40|North Pier|dispatch' team-report.json
 0
 ```
 
+![Terminal showing this command and its output](screenshots/term-7bcfb082a033.png)
+
 What this shows: `grep -c` counts matching lines, and the count is **0**. The app's final message was `Field dispatch for North Pier: low tide at 06:40.` None of those words reached the file.
 
 **Limit.** This search proves the absence of these four patterns in this file. The stronger reason is in step 3: the launcher never receives arguments or results, so it has nothing to write.
@@ -297,6 +317,8 @@ The report is also private to your user account. Check its permissions:
 ```text
 0o600
 ```
+
+![Terminal showing this command and its output](screenshots/term-0f3d3bfc6982.png)
 
 What this shows: `0o600` means the owner can read and write the file and nobody else can open it.
 
@@ -314,6 +336,8 @@ usage: observe.py [-h] [--config CONFIG] [--out OUT] [--collector COLLECTOR]
                   ...
 observe.py: error: Observation setup failed before execution: [Errno 17] File exists: 'team-report.json'
 ```
+
+![Terminal showing this command and its output](screenshots/term-7cbf7224b97e.png)
 
 What this shows: the launcher refuses to replace an existing report. The words `before execution` are exact: your script did not run, which is why its output line is missing. The launcher checks everything it can before it starts your app.
 
@@ -372,6 +396,8 @@ The library is open 09:00 to 17:00.
 ContextPlay python · complete · task=1 · dropped=0 · run <run id>
 ```
 
+![Terminal showing this command and its output](screenshots/term-97c1f8fcc55d.png)
+
 What this shows: the first line is the plain run. The next two lines are the observed run. The summary says `task=1` and nothing more. The `python` section of `scripts/observe.yaml` has a single rule, `script: {'<module>': task}`, which counts the script starting. Plain Python has no standard model interface, so the launcher cannot know that `Desk.answer` plays the role of a model call. You tell it in the next step.
 
 The `python` track pins no packages, which is why it runs in the LangGraph environment.
@@ -399,6 +425,8 @@ The library is open 09:00 to 17:00.
 ContextPlay python · complete · model=1, task=1, tool=1 · dropped=0 · run <run id>
 ```
 
+![Terminal showing this command and its output](screenshots/term-41a61ab37c7a.png)
+
 What this shows: three events, one for each function you labelled. You did not edit `desk.py`.
 
 The name on the left of each rule is the function's qualified name, which is the name Python gives a function including what it is defined inside:
@@ -425,6 +453,8 @@ The archive is open 10:00 to 14:00.
 ContextPlay python · complete · model=2, task=1, tool=2 · dropped=0 · run <run id>
 ```
 
+![Terminal showing this command and its output](screenshots/term-bd5fcc362d87.png)
+
 What this shows: `Desk.answer` and `lookup` each ran twice, so `model=2` and `tool=2`. The script still started once, so `task=1`.
 
 Now ask about a room that is not in the table. The script fails with a `KeyError`. The command keeps only the two lines that matter from the error output.
@@ -437,6 +467,8 @@ Now ask about a room that is not in the table. The script fails with a `KeyError
 ContextPlay python · error · model=1, task=1, tool=1 · dropped=0 · run <run id>
 KeyError: 'cellar'
 ```
+
+![Terminal showing this command and its output](screenshots/term-e14632831bb9.png)
 
 What this shows: the status is now `error`. The three events are still there, because each function was entered before `lookup` failed. This is what `attempted` means in practice: the call started, and the event does not say how it ended. The launcher does not hide the failure. Your script's error and its exit code pass through unchanged, and the launcher does not run the script a second time.
 
@@ -453,6 +485,8 @@ Check the tide board before opening North Pier.
 ContextPlay collector unavailable. No workflow retry was attempted.
 ContextPlay langgraph · complete · graph=1, model=1 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-d1d6afd84798.png)
 
 What this shows: the app's answer is unchanged and the status is still `complete`. The launcher tried to send the events after the script finished, failed, said so and did nothing else. An observation failure never changes the result of your app, and the launcher never reruns your app to try again.
 
@@ -489,6 +523,8 @@ entry: 'North Pier low tide: 06:40.'
 text: 06:40
 ```
 
+![Terminal showing this command and its output](screenshots/term-bba166f9a330.png)
+
 What this shows: the instruction and both inputs are written down here, on purpose, by someone who decided this synthetic text may be used again. That file is called a profile, and [Write a replay profile](profiles.md) explains every line of it.
 
 This is a rule you can rely on. Observation never enables replay by itself. Replay needs approved inputs. Turning observation on, in any app, does not create a store of prompts that someone could later run again.
@@ -515,6 +551,8 @@ Ask the help desk about 70 rooms. Each room makes two events, and the script sta
 ContextPlay python · complete · model=64, task=1, tool=63 · dropped=13 · run <run id>
 ```
 
+![Terminal showing this command and its output](screenshots/term-9bf2a6f315bd.png)
+
 The launcher kept the first 128 events and counted the other 13 in `dropped`. Your script still ran all 70 answers. A full buffer loses observations, never work.
 
 ### Observe the same chain in another track
@@ -536,6 +574,8 @@ Then observe the chain:
 Open the survey gate at 06:40.
 ContextPlay langchain · complete · model=2 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-58d9c572784d.png)
 
 There is no `graph` count because the `langchain` rules list no graph function.
 
