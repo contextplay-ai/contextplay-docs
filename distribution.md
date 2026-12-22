@@ -1,5 +1,7 @@
 # Measure registered release distribution
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Enable team objectives to measure acknowledgements for ordinary registered
 releases. Give each runtime process its own authorized `runtime` member.
 Several processes sharing a credential count as one process. Use the operator

@@ -1,5 +1,7 @@
 # Worker autoscaling integration checks
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Build the workspace and run the autoscaling suite with PostgreSQL tools on PATH.
 
 ```sh

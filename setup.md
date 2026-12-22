@@ -1,6 +1,8 @@
 # Set up once
 
-**Beginner** · 10 minutes · Git, uv, Rust · installs use the network once
+**Do** · Beginner · 10 minutes · Git, uv, Rust · installs use the network once
+
+This is the one-time setup the [Do](do.md) pages share. New to ContextPlay? You do not need it yet: [Learn](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/README.md) starts with nothing installed, and its first replay needs only Git and Python.
 
 You are about to run small AI apps on your own machine and change what their model calls receive. This page installs the pieces every other page uses. What do you need, and how do you know it worked?
 
@@ -107,5 +109,5 @@ The first line proves the SDK is installed in the environment. The second proves
 
 ## Next
 
-- [Your first replay](first-replay.md)
+- [Do](do.md)
 - [All pages](README.md)

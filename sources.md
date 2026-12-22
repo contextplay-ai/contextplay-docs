@@ -1,5 +1,7 @@
 # Design provenance
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 ContextPlay uses revision 1.0 of the engineering handoff, chapters 03–48. The [platform design](platform-architecture.md), [acceptance review](acceptance-review.md) and [public contracts](kit-public.md) describe the implementation. The slide example predates the general workbench and remains a regression case.
 
 ## What the experiments must prove

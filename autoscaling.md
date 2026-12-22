@@ -1,5 +1,7 @@
 # Scaling team workers
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Use this option when independent tenants have ready jobs and a single worker process spends time waiting for one of them. The pool changes how many jobs a local process can admit concurrently. It does not provision machines, change placement or relax a tenant's allowance.
 
 ## Start a pool

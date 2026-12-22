@@ -1,5 +1,7 @@
 # Service objectives in Operations
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Enable `objectives.enabled` in the team configuration, connect with an operator credential, and open **Operations**. **Refresh metrics** reloads the tenant's operational aggregates under the existing connection.
 
 - Registry and preview show eligible requests, success, latency summaries and the two registry error-budget burn windows. A threshold warning distinguishes elevated burn from sparse or incomplete observations.

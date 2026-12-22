@@ -1,5 +1,7 @@
 # Encrypted workflow read projections
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 When collector admission is enabled, a team deployment can retain a derived
 copy of an immutable registered workflow response in PostgreSQL. The cache
 can serve the authenticated read without hydrating the project's encrypted

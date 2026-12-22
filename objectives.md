@@ -1,5 +1,7 @@
 # Measure team service objectives
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Chapter 42 proposes starting targets for benchmarking. Use the team pilot with synthetic traffic to evaluate them. The local Slides project continues to run offline. Collection is off by default. Turning it on adds server observations, optional proof delivery and an [Operations panel](objectives-ui.md). It does not authorize deployments, affect promotion thresholds or send alerts externally.
 
 ## Configure and inspect

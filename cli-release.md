@@ -1,6 +1,6 @@
 # Release and roll back from the command line
 
-**Intermediate** · 35 minutes · the workspace from the previous two pages · offline
+**Do** · Intermediate · 35 minutes · the workspace from the previous two pages · offline
 
 You have a locked version of the title instruction and evidence that it passes three holdout cases. The slide deck app still writes **A practical introduction to keyboard shortcuts for beginners**, because production still points at the old instruction. How do you move production to the new version, make sure nobody overwrites a release they have not seen, and get back if the release turns out wrong?
 

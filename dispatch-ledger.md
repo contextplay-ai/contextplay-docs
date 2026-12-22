@@ -1,5 +1,7 @@
 # Durable model dispatch ledger
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The opt-in dispatch ledger shares a campaign's call, token, and charge budgets across ContextPlay processes on one Unix host. It records one intent in SQLite before an instrumented adapter receives permission to call its configured provider. The default offline workflows run independently of this ledger.
 
 For accounting independent of restored application files, see the [PostgreSQL authority](dispatch-postgres.md). Its optional external checkpoint can detect a stale database restore. Select one backend per campaign. The following setup uses SQLite.

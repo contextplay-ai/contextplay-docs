@@ -1,5 +1,7 @@
 # Sidecar fault checks
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Run the sidecar integration suite on Linux or macOS with Python 3.11 or newer.
 
 ```sh

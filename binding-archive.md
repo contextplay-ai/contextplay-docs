@@ -1,5 +1,7 @@
 # Archive a prompt binding
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Archiving permanently closes a canonical agent and call to new adoption in one registered workflow. Use it to retire a prompt while continuing to serve stable versions. When the goal is to stop serving an unsafe release, use [emergency revocation](governance.md) instead. Archiving preserves stored content, including history and private proposal reasons. Use the separate erasure procedure for sensitive data.
 
 ## Enable the capability

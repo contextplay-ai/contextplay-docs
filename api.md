@@ -1,5 +1,7 @@
 # CLI and HTTP guide
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 For general workflows use the [platform HTTP reference](platform-api.md) and [CLI walkthrough](platform-cli.md). The routes below describe the original Slides Studio application. They coexist in the same project under separate resource paths.
 
 The CLI calls the same Rust router as the workbench. With no remote URL it opens the SQLite file specified in the YAML settings. Set `CONTEXTPLAY_CONFIG` or pass `--config FILE` to change the settings path. Pass `--remote URL` or set `CONTEXTPLAY_URL` to call an existing server. The CLI accepts HTTPS and local loopback HTTP. A team connection reads `CONTEXTPLAY_TOKEN` from the environment.
@@ -97,7 +99,7 @@ Use `/v1/projects/studio` as the base path with the default project. Send JSON b
 | POST `cases` | Append `invocation_id` and optional `label` to a development `dataset_id` |
 | GET `datasets/{id}` | Retrieve a dataset. Append `@1` to select version 1 |
 | POST `search` | Run the four configured development variants. A winner is a proposal |
-| POST `evaluations` | Score `revision`, `draft_id` or inline edit against `dataset_id`. Defaults to holdout. Set `compare` for paired scores |
+| POST `evaluations` | Score `revision`, `draft_id` or inline edit against `dataset_id`. Defaults to holdout. Set `compare` for paired scores. An unknown field, such as `dataset`, returns `INVALID_INPUT` naming the field |
 | GET `channels/production/manifest` | Read the current generation and bundle. Team mode returns signed claims |
 | POST `channels/production/transitions` | Submit `action`, `expected_generation` and, for promotion, `revision` and `evidence_id` |
 | GET `audit` | Read the channel history |

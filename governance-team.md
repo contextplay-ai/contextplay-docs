@@ -1,5 +1,7 @@
 # Team release authorities
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Enable registered release governance in the trusted team settings and enable
 `platform.rollout.enabled` in the project configuration. The Slides Studio
 release API keeps its existing approval contract.

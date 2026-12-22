@@ -1,5 +1,7 @@
 # Apply a draft to a single visit
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The registered workflow playground and Slides Studio can both apply a draft on one visit of a repeated call. A **visit** identifies an occurrence of a binding. An **attempt** identifies a try within that occurrence. A retry keeps the visit number. The selected visit never changes which steps the workflow executes.
 
 ## Registered workflows

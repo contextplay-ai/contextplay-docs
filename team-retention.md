@@ -1,5 +1,7 @@
 # Team revision retention
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 A governed team can configure revision retention for specific registered
 workflows. An eraser with payload access and a current source grant can POST
 to the workflow's `revision-scan` and `revision-collect` endpoints. The team

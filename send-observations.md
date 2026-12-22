@@ -1,6 +1,6 @@
 # Send observations to a service
 
-**Intermediate** · 30 minutes · Python 3, the team service from the previous page · offline
+**Do** · Intermediate · 30 minutes · Python 3, the team service from the previous page · offline
 
 A museum runs a small guide app. A visitor names a room and the app's model answers with a one-line welcome. So far the app could only print what it observed to its own terminal. The museum's team wants those observations in the shared service, where a colleague can see them. How does the app send them, what exactly arrives, and what happens to the visitor when the service is down?
 

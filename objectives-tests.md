@@ -1,5 +1,7 @@
 # Verify team service objectives
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Run the suite from the repository root after installing the locked Python
 dependencies and building the Rust service. PostgreSQL utilities must be on
 `PATH`.

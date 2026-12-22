@@ -1,5 +1,7 @@
 # Disposable pilot application checks
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The [Compose recovery drill](deployment.md#recovery-drill) uses `deploy/drill_api.py` to check a generated offline pilot before backup and after restore. It uses the gateway on numeric IPv4 loopback and reads the author, reviewer and publisher tokens created in the private pilot state directory. It derives the release verification key from the separately provisioned Ed25519 seed in that directory. It makes direct HTTP requests with bounded JSON responses and per-request timeouts. It rejects redirects and has no proxy or environment credential lookup.
 
 The drill submits two [kit-v1](kit-api.md) experiments with the same short-title edit and the current release and slot digests. Each preview uses inert effects. The prompt job must complete only the title call. The workflow job must complete outline and title and produce the layout. Both jobs must report zero tool calls, fixture reads and writes, use the same edited revision and title request digest, and return the same title. The drill validates completed calls from the full job report and confirms that these experiments leave the production generation and manifest unchanged.

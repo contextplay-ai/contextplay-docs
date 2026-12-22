@@ -1,5 +1,7 @@
 # Governed team restore continuity
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Keep the latest authenticated recovery checkpoint and its trusted digest
 independent of the protected database and its backups. Use that checkpoint
 when reconciling a restore. Apply the usual deletion checkpoint and envelope

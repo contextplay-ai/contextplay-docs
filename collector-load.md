@@ -1,5 +1,7 @@
 # Synthetic split collector load measurement
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Build the debug service and run the open-loop driver from the repository root.
 The driver starts a disposable PostgreSQL cluster on a private Unix socket,
 one API process, and one split collector process on loopback. It uses only

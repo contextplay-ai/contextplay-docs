@@ -1,5 +1,7 @@
 # Rust replay decisions
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The [pure planner](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/crates/contextplay-plan/src/lib.rs) admits the Slides Studio primary actions before execution. The caller verifies its snapshot, typed input, release and environment capabilities. The planner validates the binding, slot, expected original value, provider policy and inference budget. It emits exactly one inference or one root entry per arm. Compare emits the baseline first, followed by the candidate, and applies the budget to both arms. Plan preview performs validation and rendering without inference.
 
 The isolated path and the full-workflow path accept the same title change independently. In the Slides sample, isolated replay runs the title call with a saved request or explicit topic and audience. Workflow replay starts with the brief, runs outline and title through the registered worker, then evaluates layout. A missing target is visible when the workflow route skips the title. Run receipts and release transitions still use the existing [Slides HTTP contract](api.md).

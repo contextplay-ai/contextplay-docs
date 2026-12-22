@@ -1,6 +1,6 @@
-# Advanced reference
+# Internals
 
-**Advanced** · reference · for maintainers and operators
+**Internals** · index · for maintainers and operators
 
 These pages were written for people who build and operate ContextPlay itself. They describe internals, contracts, test suites and measured runs. They are not part of the learning path, and many need a checkout of the core repository or a running team service.
 

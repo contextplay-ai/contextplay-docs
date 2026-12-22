@@ -1,5 +1,7 @@
 # Independent platform implementation review
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 **Decision.** The local workbench supports repeatable experiments on registered synthetic workflows. The release tests establish how ContextPlay handles those workflows. They cannot establish production model quality, actual cost savings or readiness to process private application traffic.
 
 This review applies to the general platform and complements the [slide review](review.md). The [requirements matrix](requirements.md) describes the pre-platform baseline and acceptance targets. The checks here used a disposable SQLite database, the built Rust CLI, the project Python environment and synthetic inputs. No external model, production credential or live tool was used.

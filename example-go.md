@@ -1,6 +1,6 @@
 # Go: observe a museum help desk
 
-**Beginner** · 30 minutes · Go 1.22 or later, or Docker; Git; uv · offline
+**Do** · Beginner · 30 minutes · Go 1.22 or later, or Docker; Git; uv · offline
 
 A visitor asks when the Orbit exhibit opens. A researcher reads the museum catalog, and a guide answers **Today: Orbit opens at 10:30 in Hall B.** The program is ordinary Go. Which of its functions ran, in what order, and what did ContextPlay record about each one?
 

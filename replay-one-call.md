@@ -1,6 +1,6 @@
 # Replay one call with an edit
 
-**Beginner** · 25 minutes · Python 3.13, uv, the planner · offline
+**Do** · Beginner · 25 minutes · Python 3.13, uv, the planner · offline
 
 A tide board says `North Pier low tide: 06:40.` A small LangGraph app reads the time and writes `Open the survey gate at 06:40.` The survey team now wants to close the gate at low tide. What would the writer say with the new wording, if you change nothing in the app?
 

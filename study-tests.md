@@ -1,5 +1,7 @@
 # Reproduce queued study recovery
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 From the repository root, install the locked Python environment, build the Rust
 workspace, and put the PostgreSQL utilities `initdb`, `pg_ctl` and `psql`
 on your path. The test starts PostgreSQL on a private Unix socket and removes

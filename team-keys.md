@@ -1,5 +1,7 @@
 # Team data keys
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Each team tenant uses a 256-bit AES data encryption key (DEK) to encrypt its snapshots, job bodies and responses. Team deployments can wrap each tenant and project's DEK with a separate 256-bit key encryption key (KEK). The envelope authenticates the tenant, project, region, key ID and epoch. The team configuration pins the exact file bytes by SHA-256 and names the environment variable supplying the KEK.
 
 Legacy `key_env` remains supported. Each tenant chooses one key source. Configure a nonempty team `region` for envelopes. Keep the envelope and team YAML under operator control and inject each KEK as canonical, padded standard Base64. Provision a distinct KEK for every tenant and project. Use separate keys for encryption, signing, backup authentication and deletion checkpoints.

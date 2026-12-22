@@ -1,5 +1,7 @@
 # Team encryption key envelopes
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Team operators can keep a tenant data encryption key (DEK) wrapped under a separate regional key encryption key (KEK). The service unwraps the DEK at startup and continues to use it with the existing authenticated encryption for objects and job data. A rewrap leaves existing ciphertext and its authenticated metadata intact.
 
 Set a nonempty operator `region` in the team YAML. Under the tenant, supply an `envelope` block in place of the legacy `key_env`.

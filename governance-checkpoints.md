@@ -1,5 +1,7 @@
 # Verify governance decision checkpoints offline
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 An operator can verify a complete registered workflow decision history against
 an independently provisioned Ed25519 public key. The verifier checks the
 response scope, checkpoint signature, decision count and ordered digest

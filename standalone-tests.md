@@ -1,5 +1,7 @@
 # Standalone example parity
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The parity suite runs all 24 Python scripts, including the standard-library examples and the LangChain, LangGraph, Deep Agents, Google ADK and CrewAI tracks. Each script is tested once directly and once through the external observer. Each execution starts from a separate fresh copy in a new directory under Python isolated mode. The suite checks that the copies have the same bytes before and after execution.
 
 Install the versions listed in the track guides and install the ContextPlay Python package into the observer environments. Use the separate CrewAI environment when its dependencies require it.

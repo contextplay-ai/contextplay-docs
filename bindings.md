@@ -1,5 +1,7 @@
 # Governed public binding names
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Each registered agent and call initially has its canonical `agent/call` as
 a public name. A governed team can rename that public name without changing
 either canonical identifier. New names are single identifiers scoped to one
@@ -89,3 +91,8 @@ when retransmitting the same request. Approved schedules retain both decision
 IDs and the original proposal digest. Directory names are scoped to the
 workflow's own storage and grant checks. The directory confers no source or
 execution permission on its own.
+
+A rename or archive proposal record is immutable. It keeps `status: pending`
+after the decision, because its `proposal_digest` covers that field. Read the
+outcome from `binding-decisions`, where the closing decision has the status
+`approved` or `rejected`.

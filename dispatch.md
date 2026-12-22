@@ -1,5 +1,7 @@
 # Meter local experiments
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Use one [dispatch ledger](dispatch-ledger.md) to limit model attempts, tokens and integer charges across cooperating local workers. The default project stays offline. The tests below use private, disposable files and synthetic loopback responses. This feature does not enable remote providers, team inference or a production billing account.
 
 ## Choose a host

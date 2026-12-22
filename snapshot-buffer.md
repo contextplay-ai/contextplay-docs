@@ -1,5 +1,7 @@
 # Encrypted snapshot buffers
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Team snapshot materialization authenticates the existing encrypted blob in its
 owned buffer. The plaintext is moved to the front of the same allocation and
 passed to the scratch writer only after authentication succeeds.

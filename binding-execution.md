@@ -1,5 +1,7 @@
 # Execute a prompt by public binding name
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Supply `binding` on a prompt plan or on a prompt experiment or optimization study. Use the name from the workflow's binding directory. Each registration begins with a canonical name such as `writer/title`. An approved rename adds a new public name for that same underlying call. The name is scoped to the authenticated tenant, project, and workflow.
 
 Omit `target` and `call` when supplying `binding`. Explicit canonical selectors remain available. A public name selects one call and can be combined with `visit` to select one occurrence. For example, a plan with `{"scope":"prompt","binding":"article-title","visit":2}` and the usual candidate and input fields targets the second visit of the bound call.

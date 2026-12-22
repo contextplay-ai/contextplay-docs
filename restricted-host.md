@@ -1,5 +1,7 @@
 # Verify a restricted-host distribution
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Use the [Rust sidecar](sidecar-server.md) for applications that can connect to a local Unix socket but cannot load a native extension. The owner starts the host once. The [async SDK clients](sidecar-sdk.md) open a new connection for each decision or render. The service does no model work. It does not retrieve missing context, check source authorization or run a workflow. The application must authorize and resolve inputs before sending them.
 
 [![An independent verifier stages the signed sidecar before clients connect](diagrams/restricted-host.svg)](diagrams/restricted-host.svg)

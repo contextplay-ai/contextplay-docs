@@ -1,5 +1,7 @@
 # Respond to a ContextPlay incident
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Use this guide during a synthetic rehearsal before accepting traffic. The deployment owner records the on-call lead, backup responder, security contact, data owner and incident channel outside the service. Test that a page reaches a human who can stop admissions. An unstaffed escalation path blocks launch.
 
 ## First response

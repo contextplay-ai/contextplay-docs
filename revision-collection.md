@@ -1,5 +1,7 @@
 # Detached revision collection
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Collection is off by default. The operator enables it only for explicitly named workflows through `platform.revision_retention`. The operator sets a minimum age, a second-observation grace period, a byte limit, and any held version IDs. Set the grace period at least as long as the operational receipt retention window.
 
 A revision can become eligible when it was created by an unbranched version request while collection was enabled and it still has its complete set of matching creation receipts. The registered default, held revisions, and revisions referenced anywhere in the workflow's durable history are retained. This includes branches, descendants, merges, component state, studies, plans, pins, and old release states that could be used for rollback. The scan checks version IDs against their content and parent IDs, validates recorded merge edges and branch heads, and rejects cyclic or disconnected version history. Missing provenance, malformed or unknown records, and non-retired unscoped receipts prevent collection.

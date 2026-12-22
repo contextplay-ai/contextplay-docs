@@ -1,5 +1,7 @@
 # PostgreSQL dispatch verification
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 After the repository's [locked installs](verification.md#reproduce-the-checks), run the suite from the repository root with `initdb`, `pg_ctl`, `psql` and `pg_dump` available on PATH. Run as an unprivileged OS user so PostgreSQL can initialize its cluster.
 
 ```sh

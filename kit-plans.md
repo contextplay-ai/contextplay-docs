@@ -1,5 +1,7 @@
 # Kit v1 Slides plans
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Kit v1 has two preview forms for the built-in `slides/title` binding. Both
 replace only the `instruction` slot with an instruction from the host's
 approved prompt list. The request supplies the current production revision as

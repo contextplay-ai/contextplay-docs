@@ -1,5 +1,7 @@
 # Recover a paused native graph on one host
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 A reviewer can close a process at a human interrupt and continue in another process. The worker saves encrypted state only when explicitly asked to suspend. The default [native registration](native-forks.md) stays in memory. Use synthetic data unless the data owner has authorized storage of the entire selected state, including earlier answers, prompts, fixtures and tool arguments.
 
 [![Recovery from an encrypted native task ticket](diagrams/native-recovery.svg)](diagrams/native-recovery.svg)

@@ -1,5 +1,7 @@
 # Render a pinned workflow with the SDKs
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The Python and TypeScript SDKs can verify and locally render an immutable version from the ContextPlay team registry. The application keeps its own provider client and workflow orchestration. A run resolves one registry lease, then reuses the exact signed context through nested agents and retries.
 
 The generic SDK uses the manifest from `GET /v1/projects/{project}/platform/workflows/{workflow}` and the signed response from `POST /v1/projects/{project}/platform/workflows/{workflow}/resolve`. Use the team environment's trusted Ed25519 public key from approved configuration. The expected manifest digest comes from the registered release or a locally pinned authority configuration. The local unauthenticated API provides the same resource shapes without attestations.

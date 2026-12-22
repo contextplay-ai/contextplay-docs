@@ -1,5 +1,7 @@
 # Rotate release signing keys
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The team registry can issue named Ed25519 signatures for Slides Studio manifests, registered workflow leases, review and evaluation receipts and revocations. This is an opt-in protocol for the private pilot. Configure a key identifier and epoch together in the operator-owned [team settings](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/team.example.yaml).
 
 ```yaml

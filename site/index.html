@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Edit prompts and instructions, compare replay outputs, and release approved context without changing application code.">
+  <meta name="description" content="Lesson 1: edit one instruction in a small help desk app and read the original answer beside the new one. Runs in your browser with nothing to install.">
   <meta name="theme-color" content="#faf9f6">
-  <title>ContextPlay Docs</title>
+  <title>Lesson 1: change one instruction · ContextPlay Docs</title>
   <link rel="icon" type="image/svg+xml" href="./mark.svg">
   <link rel="stylesheet" href="./styles.css">
   <script defer src="./docs.js"></script>
@@ -16,194 +16,105 @@
     <div class="header-inner">
       <a href="#overview" class="brand"><img class="brand-symbol" src="./mark.svg" width="26" height="26" alt="">ContextPlay<span class="brand-divider"></span><small>Docs</small></a>
       <div class="header-actions">
-        <button type="button" id="open-search" class="search-button" aria-label="Search docs"><span class="magnifier" aria-hidden="true"></span><span>Search docs</span><kbd>⌘ K</kbd></button>
         <button type="button" id="toggle-nav" class="menu-button" aria-expanded="false" aria-controls="docs-nav">Menu</button>
       </div>
     </div>
   </header>
   <div class="layout">
     <nav class="sidebar" id="docs-nav" aria-label="Documentation">
-      <div class="nav-group"><p>Start here</p>
-        <a href="#overview">Overview</a>
-        <a href="#install">Install</a>
-        <a href="#quickstart">Quickstart</a>
-        <a href="#walkthrough">Scope walkthrough</a>
+      <div class="nav-group"><p>Lesson 1</p>
+        <a href="#overview">The app</a>
+        <a href="#walkthrough">Make one edit</a>
+        <a href="#scopes">Try the other scope</a>
+        <a href="#next">Next step</a>
       </div>
-      <div class="nav-group"><p>Build</p>
-        <a href="#frameworks">Framework examples</a>
-        <a href="#your-workflow">Your own workflow</a>
-        <a href="#replay">Run a replay</a>
-        <a href="#release">Review and release</a>
-      </div>
-      <div class="nav-group"><p>Resources</p>
-        <a href="#reference">Command reference</a>
-        <a href="#operations">Operations</a>
+      <div class="nav-group"><p>Moved to the handbook</p>
+        <a href="https://contextplay-ai.github.io/contextplay/docs/handbook/install.html">Install</a>
+        <a href="https://contextplay-ai.github.io/contextplay/docs/handbook/examples-index.html">Framework examples</a>
+        <a href="https://contextplay-ai.github.io/contextplay/docs/handbook/observe.html">Your own workflow</a>
+        <a href="https://contextplay-ai.github.io/contextplay/docs/handbook/replay-one-call.html">Run a replay</a>
+        <a href="https://contextplay-ai.github.io/contextplay/docs/handbook/platform-workbench.html#review-and-release">Review and release</a>
+        <a href="https://contextplay-ai.github.io/contextplay/docs/handbook/commands.html">Command reference</a>
+        <a href="https://contextplay-ai.github.io/contextplay/docs/handbook/commands.html#operations">Operations</a>
+        <a href="https://contextplay-ai.github.io/contextplay/docs/handbook/">Full handbook ↗</a>
       </div>
     </nav>
     <main id="main" class="main">
-      <section class="hero" id="overview" data-search="Overview|Edit context at one or more nodes. Compare replay outputs and release approved context.">
+      <section class="hero" id="overview">
         <div class="hero-copy">
-          <div class="eyebrow"><span></span>Developer documentation</div>
+          <div class="eyebrow"><span></span>Learn · Lesson 1 · 5 minutes</div>
           <h1>Change the context. <em>Keep the code.</em></h1>
-          <p>Test changes to prompts and instructions at one node or across a workflow. Compare outputs with a baseline, refine the context and release the version you approve without editing application code.</p>
+          <p>A museum help desk app answers a visitor: <strong>Visitor information: Orbit opens at 10:30 in Hall B.</strong> The desk wants the answer to start with “Today: ”. Can you try that wording without touching the app?</p>
+          <p class="reassure" id="install">Nothing to install. Synthetic data. Runs in your browser. No account, no model key.</p>
           <div class="hero-actions">
-            <a class="button primary" href="#install">Install ContextPlay <span aria-hidden="true">↗</span></a>
-            <a class="button secondary" href="#walkthrough">Try the walkthrough <span aria-hidden="true">↓</span></a>
+            <a class="button primary" href="#walkthrough">Make one edit <span aria-hidden="true">↓</span></a>
           </div>
         </div>
         <div class="hero-visual">
           <div class="terminal">
-            <div class="terminal-bar"><span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>langgraph / chain.py</span></div>
+            <div class="terminal-bar"><span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>museum help desk</span></div>
             <div class="terminal-body">
-              <div class="terminal-line"><span>$</span> python scripts/observe.py langgraph …</div>
+              <div class="terminal-line">The app runs two steps, in this order.</div>
               <div class="trace">
-                <div class="trace-node"><span class="trace-icon" aria-hidden="true">1</span><div><strong>Read the tide board</strong><small>North Pier low tide: 06:40.</small></div></div>
-                <div class="trace-node target"><span class="trace-icon" aria-hidden="true">2</span><div><strong>Write the instruction</strong><small>Open the survey gate at 06:40.</small></div></div>
+                <div class="trace-node"><span class="trace-icon" aria-hidden="true">1</span><div><strong>research</strong><small>Orbit opens at 10:30 in Hall B.</small></div></div>
+                <div class="trace-node target"><span class="trace-icon" aria-hidden="true">2</span><div><strong>answer</strong><small>Visitor information: Orbit opens at 10:30 in Hall B.</small></div></div>
               </div>
-              <div class="terminal-footer"><span></span> 2 model entries</div>
+              <div class="terminal-footer"><span></span> 2 steps · fixed answers</div>
             </div>
           </div>
         </div>
       </section>
-      <div class="jump-grid" aria-label="Common tasks">
-        <a class="jump" href="#quickstart"><span class="jump-icon" aria-hidden="true">›_</span><span><strong>Run your first example</strong><small>Same script, two commands</small></span><i aria-hidden="true">↗</i></a>
-        <a class="jump" href="#frameworks"><span class="jump-icon" aria-hidden="true">{ }</span><span><strong>Pick your framework</strong><small>Six standalone Python chains</small></span><i aria-hidden="true">↗</i></a>
-        <a class="jump" href="#replay"><span class="jump-icon" aria-hidden="true">↺</span><span><strong>Replay an edit</strong><small>Isolated prompt or full workflow</small></span><i aria-hidden="true">↗</i></a>
-      </div>
 
-      <section class="doc-section" id="install" data-search="Install|Install the Rust CLI and Studio with Cargo, the Python SDK from PyPI, or the Node.js SDK from npm.">
-        <div class="section-title"><h2>Install ContextPlay</h2><p>Choose the CLI for the local Studio or install the SDK for your application. Both SDKs can compare local functions without a server or model key.</p></div>
-        <div class="install-grid">
-          <div><h3>Rust CLI and Studio</h3><div class="code"><button type="button" class="copy" aria-label="Copy Cargo command">Copy</button><pre><code>cargo install --locked contextplay --version 0.1.0</code></pre></div></div>
-          <div><h3>Python SDK</h3><div class="code"><button type="button" class="copy" aria-label="Copy Python command">Copy</button><pre><code>python -m pip install contextplay==0.1.0</code></pre></div></div>
-          <div><h3>Node.js SDK</h3><div class="code"><button type="button" class="copy" aria-label="Copy npm command">Copy</button><pre><code>npm install contextplay@0.1.0</code></pre></div></div>
-        </div>
-        <p>For an embedded Rust planner, run <code>cargo add contextplay-plan@=0.1.0</code> in your application crate.</p>
-        <p><a href="https://contextplay-ai.github.io/contextplay/docs/handbook/install.html#start-the-installed-studio">Start the installed Studio</a> · <a href="https://contextplay-ai.github.io/contextplay/docs/handbook/install.html#check-your-installation">Check your installation</a></p>
-      </section>
-
-      <section class="doc-section" id="quickstart" data-search="Quickstart|Install ContextPlay with uv and run the LangGraph chain.">
-        <div class="section-title"><h2>Quickstart</h2><p>Run the LangGraph chain, then add observation by changing the command. For an existing app, <a href="https://contextplay-ai.github.io/contextplay/docs/handbook/install.html">install from PyPI, npm or crates.io</a>.</p></div>
-        <ol class="steps">
-          <li><h3>Set up a local environment</h3><p>Clone <a href="https://github.com/contextplay-ai/contextplay">ContextPlay</a> with <code>git clone --recurse-submodules https://github.com/contextplay-ai/contextplay.git</code> and run these commands from the <code>contextplay</code> directory with CPython 3.13 and uv. The first install may download packages. The example runs offline.</p>
-            <div class="code"><button type="button" class="copy">Copy</button><pre><code>uv venv --python 3.13 .venv-demo
-uv pip install --python .venv-demo/bin/python . langgraph==1.3.3 langchain-core==1.9.5</code></pre></div>
-          </li>
-          <li><h3>Run the original script</h3>
-            <div class="code"><button type="button" class="copy">Copy</button><pre><code>.venv-demo/bin/python examples/langgraph/standalone/chain.py</code></pre></div>
-            <p>The chain returns <code>Open the survey gate at 06:40.</code></p>
-          </li>
-          <li><h3>Observe the same script</h3>
-            <div class="code"><button type="button" class="copy">Copy</button><pre><code>.venv-demo/bin/python scripts/observe.py --out chain.json langgraph examples/langgraph/standalone/chain.py</code></pre></div>
-            <p>The answer stays the same. The observer adds one graph entry and two model entries. Choose a fresh report filename on each run.</p>
-          </li>
-        </ol>
-      </section>
-
-      <section class="doc-section" id="walkthrough" data-search="Scope walkthrough|Try an isolated prompt or full workflow. Compare target output and inputs.">
-        <div class="section-title"><h2>Try the two scopes</h2><p>See how the same edit follows the writer through each scope. This walkthrough uses a fixed example in your browser.</p></div>
+      <section class="doc-section" id="walkthrough">
+        <div class="section-title"><h2>Make one edit</h2><p>The <code>research</code> step finds the fact. The <code>answer</code> step receives an instruction, <code>Visitor information: </code>, and writes the sentence. A stand-in model puts the instruction in front of the fact, so you can see what your wording does. It is not a real model.</p></div>
+        <p>An <a href="https://contextplay-ai.github.io/contextplay/docs/handbook/glossary.html#core-ideas">edit</a> is one change to the instruction of one step. Type a new instruction for the <code>answer</code> step, or keep <code>Today: </code>, and run it. Keep the space at the end.</p>
         <div class="playground">
-          <div class="play-toolbar">
-            <fieldset class="scope-control"><legend>Replay scope</legend>
-              <label><input type="radio" name="scope" value="prompt" checked><span>Isolated prompt</span></label>
-              <label><input type="radio" name="scope" value="workflow"><span>Full workflow</span></label>
+          <form class="play-toolbar" id="edit-form">
+            <label class="edit-field" for="instruction">Instruction for the answer step
+              <input id="instruction" type="text" value="Today: " maxlength="60" autocomplete="off" spellcheck="false">
+            </label>
+            <button type="submit" class="button primary">Run</button>
+            <fieldset class="scope-control"><legend>Scope</legend>
+              <label><input type="radio" name="scope" value="prompt" checked><span>Prompt scope</span></label>
+              <label><input type="radio" name="scope" value="workflow"><span>Workflow scope</span></label>
             </fieldset>
-            <label class="edit-toggle"><input id="use-edit" type="checkbox" checked>Use “Close the survey gate”</label>
-          </div>
+          </form>
           <div class="play-body">
-            <div class="play-path" aria-label="Workflow stages">
-              <div class="play-node" id="source-node"><strong>Read the tide board</strong><small id="source-status">Skipped</small></div>
-              <div class="play-node active-node"><strong>Write the instruction</strong><small>Selected model call</small></div>
+            <div class="play-path" role="group" aria-label="Steps of the app">
+              <div class="play-node" id="source-node"><strong>research</strong><small id="source-status">Did not run. Its output was supplied.</small></div>
+              <div class="play-node active-node"><strong>answer</strong><small>Ran with each instruction</small></div>
             </div>
-            <div class="play-result" role="status" aria-live="polite">
-              <span class="mini-label">Target input</span><strong id="demo-input">06:40</strong>
-              <span class="mini-label">Result</span><strong id="demo-result">Close the survey gate at 06:40.</strong>
-              <p id="demo-summary">1 model call · uses the supplied tide time</p>
-            </div>
+            <div class="play-result" role="status"><span class="mini-label">Baseline answer · instruction <code>Visitor information: </code></span><strong id="baseline-result">Visitor information: Orbit opens at 10:30 in Hall B.</strong></div>
+            <div class="play-result" role="status"><span class="mini-label">Candidate answer · instruction <code id="candidate-instruction">Today: </code></span><strong id="demo-result">Today: Orbit opens at 10:30 in Hall B.</strong></div>
+            <p id="demo-summary" role="status">Prompt scope · ran answer · research did not run</p>
           </div>
-          <div class="code demo-code"><button type="button" class="copy">Copy</button><pre><code id="demo-command">.venv/bin/python scripts/replay.py langgraph prompt --edit 'Close the survey gate'</code></pre></div>
         </div>
+        <p>You are reading two runs. The <a href="https://contextplay-ai.github.io/contextplay/docs/handbook/glossary.html#core-ideas">baseline</a> is the run with the instruction the app has today, and the candidate is the run with your edit. Both runs received the same fact. The only difference between them is your edit, so the difference between the two answers is the effect of your edit.</p>
+        <p>The app did not change. The edit lives in this page, and the baseline answer is still what the app returns.</p>
       </section>
 
-      <section class="doc-section" id="frameworks" data-search="Framework examples|Python, LangGraph, LangChain, Deep Agents, Google ADK and CrewAI.">
-        <div class="section-title"><h2>Framework examples</h2><p>Each chain is one independent file. Pick a framework to see its dependencies, commands and expected entries.</p></div>
-        <div class="framework-selector" aria-label="Framework">
-          <button type="button" data-track="langgraph" aria-pressed="true">LangGraph</button>
-          <button type="button" data-track="python" aria-pressed="false">Python</button>
-          <button type="button" data-track="langchain" aria-pressed="false">LangChain</button>
-          <button type="button" data-track="deepagents" aria-pressed="false">Deep Agents</button>
-          <button type="button" data-track="adk" aria-pressed="false">Google ADK</button>
-          <button type="button" data-track="crewai" aria-pressed="false">CrewAI</button>
-        </div>
-        <div class="framework-guide" id="framework-guide" aria-live="polite">
-          <h3 id="framework-title">LangGraph</h3>
-          <p id="framework-detail">A StateGraph passes the tide time to the writer node through graph state.</p>
-          <div class="code"><button type="button" class="copy">Copy</button><pre><code id="framework-command">uv pip install --python .venv-demo/bin/python . langgraph==1.3.3 langchain-core==1.9.5
-.venv-demo/bin/python examples/langgraph/standalone/chain.py
-.venv-demo/bin/python scripts/observe.py langgraph examples/langgraph/standalone/chain.py</code></pre></div>
-          <p id="framework-output">Open the survey gate at 06:40.</p>
-          <p id="framework-counts" class="muted">1 graph entry · 2 model entries · no tool calls.</p>
-        </div>
-      </section>
-
-      <section class="doc-section" id="your-workflow" data-search="Your own workflow|Add observe.py to your existing command. Use --config for trusted local profiles.">
-        <div class="section-title"><h2>Observe your own workflow</h2><p>Keep your interpreter, working directory, file and arguments. Add the observer, its profile and a fresh report path.</p></div>
-        <div class="code"><button type="button" class="copy">Copy</button><pre><code># Your original command
-python app.py --region west
-
-# Your next run with observation enabled
-python /path/to/contextplay/scripts/observe.py --out run.json langchain app.py --region west</code></pre></div>
-        <p>The launcher executes trusted code once with its normal permissions and effects. Use your application's test mode for paid calls or side effects. A profile maps selected Python function entries, and an installed version mismatch stops the script before execution.</p>
-        <p>For a plain Python app, use <code>--config</code> with your own profile to map functions. The standalone chain uses <code>examples/python/standalone/observe.yaml</code>.</p>
-      </section>
-
-      <section class="doc-section" id="replay" data-search="Run a replay|Build the Rust planner. Use prompt, workflow, --edit and --compare.">
-        <div class="section-title"><h2>Run a replay locally</h2><p>The optional replay command uses a registered standalone chain and a deterministic local model.</p></div>
-        <div class="code"><button type="button" class="copy">Copy</button><pre><code>uv sync --locked
-uv pip install --python .venv/bin/python langgraph==1.3.3 langchain-core==1.9.5
-cargo build --locked -p contextplay-plan
-
-.venv/bin/python scripts/replay.py langgraph prompt
-.venv/bin/python scripts/replay.py langgraph workflow
-.venv/bin/python scripts/replay.py langgraph workflow --edit 'Close the survey gate' --compare</code></pre></div>
+      <section class="doc-section" id="scopes">
+        <div class="section-title"><h2>Try the other scope</h2><p>A <a href="https://contextplay-ai.github.io/contextplay/docs/handbook/glossary.html#core-ideas">scope</a> is how much of the app runs when you try an edit. Choose <strong>Workflow scope</strong> in the box above and read which steps ran.</p></div>
         <dl class="definitions">
-          <div><dt>Prompt scope</dt><dd>Calls only the selected writer with a supplied target input. A tide reading is already available to the writer.</dd></div>
-          <div><dt>Workflow scope</dt><dd>Runs from the tide board entry, then passes the derived time to the writer. The edit follows the selected writer call.</dd></div>
+          <div><dt>Prompt scope</dt><dd>Runs only the <code>answer</code> step. <code>research</code> does not run, so the fact is supplied to <code>answer</code> directly.</dd></div>
+          <div><dt>Workflow scope</dt><dd>Runs <code>research</code>, then <code>answer</code>. The edited step gets the fact from the step before it.</dd></div>
         </dl>
-        <p><code>--edit</code> sets the writer's instruction. Without it, the chain uses its configured draft. <code>--compare</code> asks for both the original and edited arms. Observation reports do not supply replayable prompts or inputs.</p>
+        <p>The two answers are the same in both scopes here, because <code>research</code> finds the same fact each time. Prompt scope shows that the edit changes this one step the way you want. Workflow scope shows that the edit still works when the step runs inside the app. Neither shows how a real model would answer.</p>
+        <noscript><p>This lesson needs JavaScript to run your own edit. The box above shows the result for the instruction <code>Today: </code> in prompt scope. In workflow scope the two answers are the same and both steps run.</p></noscript>
       </section>
 
-      <section class="doc-section" id="release" data-search="Review and release|Save a context version, compare it with a baseline and approve an eligible candidate for release.">
-        <div class="section-title"><h2>Review and release</h2><p>The walkthrough above tests a single writer instruction. In the registered Workflow Workbench, edit a selected call or test changes across multiple context paths. Compare the candidate with the baseline in the scope you need.</p></div>
-        <p>Save the context version you want to keep, gather evaluation evidence and review the candidate under your release policy. When an eligible version is approved, move it to the release channel your application resolves.</p>
-        <p><a href="https://contextplay-ai.github.io/contextplay/docs/handbook/platform-workbench.html#review-and-release">Review a candidate in the workbench</a> · <a href="https://contextplay-ai.github.io/contextplay/docs/handbook/governance.html">Team release governance</a></p>
-      </section>
-
-      <section class="doc-section" id="reference" data-search="Command reference|Observer profiles, report format, event fidelity, replay flags and attempted counts.">
-        <div class="section-title"><h2>Command reference</h2><p>Use the observer to count configured entries and the replay command to test a registered edit.</p></div>
-        <div class="reference-list">
-          <div><h3><code>observe.py --out FILE PROFILE SCRIPT</code></h3><p>Observe one foreground execution. The optional JSON report records a run ID, script status, entry counts and a bounded metadata batch. Method entries have status <code>attempted</code>. They do not prove completion, cost or tool success.</p></div>
-          <div><h3><code>observe.py --config FILE …</code></h3><p>Use a local profile mapping installed Python method names to observation kinds. The observer does not inspect function arguments, model responses or child processes.</p></div>
-          <div><h3><code>replay.py TRACK prompt|workflow</code></h3><p>Select one of the six standalone chains and the execution scope. Use <code>--edit</code> to change the writer instruction and <code>--compare</code> to include the baseline.</p></div>
+      <section class="doc-section" id="next">
+        <div class="section-title"><h2>Next</h2><p>You made one edit, read the baseline beside the candidate, and ran both scopes. Next, do the same on your own machine with the real commands.</p></div>
+        <p><a class="button primary" href="https://contextplay-ai.github.io/contextplay/learn/">Continue: install and run your first replay <span aria-hidden="true">↗</span></a></p>
+        <div class="jump-grid shelves" role="group" aria-label="The four shelves">
+          <a class="jump" href="https://contextplay-ai.github.io/contextplay/learn/"><span><strong>Learn</strong><small>Lessons in order</small></span></a>
+          <a class="jump" href="https://contextplay-ai.github.io/contextplay/docs/handbook/do.html"><span><strong>Do</strong><small>One task per page</small></span></a>
+          <a class="jump" href="https://contextplay-ai.github.io/contextplay/docs/handbook/look-up.html"><span><strong>Look up</strong><small>Commands and terms</small></span></a>
+          <a class="jump" href="https://contextplay-ai.github.io/contextplay/docs/handbook/advanced-reference.html"><span><strong>Internals</strong><small>How it is built</small></span></a>
         </div>
-      </section>
-
-      <section class="doc-section" id="operations" data-search="Operations|Local reports, privacy, package mismatches, team pilots, recovery and deployment.">
-        <div class="section-title"><h2>Operations</h2><p>Keep local examples, live application effects and team recovery as separate operational paths.</p></div>
-        <details><summary>Local reports and privacy</summary><p>No collector is contacted by default. The observer report contains metadata and the application's own logs remain separate. Keep a report only where your project permits it.</p></details>
-        <details><summary>Troubleshoot a missing observer entry</summary><p>Check your CPython version, package pins and function mappings. A native extension, child process or different call path can fall outside the selected profile. Check the report's dropped count before comparing entries.</p></details>
-        <details><summary>Team pilot and recovery</summary><p>Use <a href="https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/docs/deployment.md"><code>docs/deployment.md</code></a> and <a href="https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/docs/operations.md"><code>docs/operations.md</code></a> for the authenticated offline pilot. Team deployment and recovery are independent of the example launcher. Restore into a fresh environment, and verify against the independently retained deletion checkpoint before resuming access.</p></details>
       </section>
       <footer class="footer"><strong>ContextPlay</strong><a href="https://contextplay-ai.github.io/contextplay/docs/handbook/">Handbook</a><a href="https://github.com/contextplay-ai/contextplay-examples">Examples</a><a href="#overview">Back to top ↑</a></footer>
     </main>
   </div>
-  <dialog id="search-dialog" aria-labelledby="search-title">
-    <div class="dialog-header"><h2 id="search-title">Search docs</h2><button id="close-search" type="button" aria-label="Close search">×</button></div>
-    <label class="sr-only" for="search-query">Search documentation</label>
-    <input id="search-query" type="search" placeholder="Search commands, scopes, and frameworks…" autocomplete="off">
-    <ul id="search-results" aria-label="Search results"></ul>
-    <p id="search-status" role="status"></p>
-  </dialog>
-  <div id="copy-status" class="sr-only" role="status"></div>
 </body>
 </html>

@@ -1,5 +1,7 @@
 # Public kit contract
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 A source checkout contains the inputs needed to generate and package the Go and
 JVM transports and test the live `kit-v1` team API. Start with the
 [repository prerequisites](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/README.md#verify).

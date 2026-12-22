@@ -1,6 +1,6 @@
 # Evaluate an edit from the command line
 
-**Intermediate** · 40 minutes · the workspace from the previous page · offline
+**Do** · Intermediate · 40 minutes · the workspace from the previous page · offline
 
 In [Create a workspace and replay](cli-workspace.md) the instruction `Write a short title.` turned a wrapping slide title into **Keyboard shortcuts for beginners**. That was one input. A deck app writes titles for every topic its users bring. Does the edit hold on other inputs, and how do you turn "it looked fine once" into a result that a script can check?
 

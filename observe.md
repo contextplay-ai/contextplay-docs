@@ -1,6 +1,6 @@
 # Observe an app without recording its text
 
-**Beginner** · 30 minutes · Python 3.13 · offline
+**Do** · Beginner · 30 minutes · Python 3.13 · offline
 
 A survey team at North Pier runs a small LangGraph app. It drafts a reminder: `Check the tide board before opening North Pier.` Before anyone changes the app, the team wants to know which calls it makes. Can you find that out without editing the app and without copying any of its text?
 

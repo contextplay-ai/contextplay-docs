@@ -1,5 +1,7 @@
 # Local SDK experiment isolation
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Python and TypeScript `Experiment.run` execute a candidate and, with `compare: true`, execute a separate baseline first. Python uses `compare=True`. The comparison flag requires a boolean.
 
 The SDK pins the edit, the selected prompt snapshot or workflow entry, and the callbacks used by the selected scope. Each arm gets its own copy of the workflow entry. An invocation captures its inputs before rendering and passes separate copies to the renderer and provider. Evidence and the final result are detached from callback-owned values. A saved prompt with a request and release digest must reconstruct exactly against the original release before any inference. Every arm with that unchanged release dispatches the verified request directly. An edited arm renders the pinned inputs with its own recipe.

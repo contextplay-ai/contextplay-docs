@@ -1,5 +1,7 @@
 # Slides Studio workbench
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Start the [current workbench from source](install.md#run-the-current-workbench-from-source) and open [Slides Studio](http://127.0.0.1:8417/slides.html). The default capture shows a synthetic slide titled `A practical introduction to keyboard shortcuts for beginners`. The edit targets the **Title** binding. A full workflow measures the layout against the configured character budget.
 
 ## Compare your first titles

@@ -1,5 +1,7 @@
 # Stream metadata and trace revisions
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Use this collector to answer three questions. Which invocation ran first? Which attempt failed? Did a fragment go missing? The [original framework observations](integrations.md) and the Slides capture route remain independent. A trace never supplies inputs or permissions for replay.
 
 [![Metadata becomes a causal trace and an arrival-ordered fragment history](diagrams/trace-collection.svg)](diagrams/trace-collection.svg)
@@ -87,7 +89,7 @@ for await (const chunk of observer.stream({run:"demo", invocation:"title", paren
 await queue.close();
 ```
 
-Choose a fresh run ID for each trial. The wrappers forward native values without buffering bodies. They emit opaque markers, preserve provider exceptions and close iterators on premature exit. Python also supports `astream`. Inspect `delivery.metrics()` or `queue.metrics()` for dropped events and export failures. A dropped terminal can leave a run incomplete. An entirely lost stream is visible only in local loss metrics.
+Choose a fresh run ID for each trial. The wrappers forward native values without buffering bodies. They emit opaque markers, preserve provider exceptions and close iterators on premature exit. Python also supports `astream`. Inspect `delivery.metrics()` or `queue.metrics()` for dropped events and export failures. `queue.metrics().rejected_unsafe_or_oversize` counts events dropped as unsafe or too large, and appears once it is above zero. A dropped terminal can leave a run incomplete. An entirely lost stream is visible only in local loss metrics.
 
 ## Callback providers
 

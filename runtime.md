@@ -1,5 +1,7 @@
 # Registered workflow runtime
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The Python worker builds and executes versioned workflows from manifests. The Rust service owns registration, authentication, version and boundary lookup, experiment scheduling, and persistence. Each worker job receives the registered manifest as JSON. The worker evaluates a single arm in fresh state and returns a report for the service. The slide runner remains a separate registered integration.
 
 ## Try the synthetic research workflow

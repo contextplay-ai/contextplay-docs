@@ -1,5 +1,7 @@
 # Independent implementation review
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 **Decision: use the local studio for synthetic slide experiments.** The reviewed CLI reproduced the companion’s results. Keep the team pilot restricted to synthetic projects. The scripted success rate cannot establish whether a model will preserve intent or a slide will fit in a real presentation.
 
 ## Checks run independently

@@ -1,5 +1,7 @@
 # Async SDK sidecar clients
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Use the sidecar clients when a trusted local process hosts bounded replay planning
 or registered rendering. The existing in-process and subprocess APIs remain
 available. A sidecar call uses one connection to an operator-configured Unix socket.

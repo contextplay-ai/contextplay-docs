@@ -1,5 +1,7 @@
 # Review a shared prompt change
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Two workflows can use the same style rule under different local names. Use a stable project ID to find the consumers, then review a separate draft for each workflow you intend to change. Each workflow keeps its own release and approved revision. The workbench, CLI and HTTP API use the same saved versions.
 
 ## Edit in the workbench

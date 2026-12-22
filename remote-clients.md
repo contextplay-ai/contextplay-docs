@@ -1,5 +1,7 @@
 # Go and JVM project clients
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Use these clients to invoke ContextPlay from an existing application. The server still owns planning, validation, model access, jobs and releases. A request scope carries a project and a bearer for one client instance. A draft is explicit in the request. Neither client inspects framework state, captures prompts automatically, runs a local planner or installs a release. Both expose explicit verification for the signed kit channel index.
 
 * [Go module](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/sdk/go-client/README.md) uses the caller's context and returns a response alongside an HTTP error for rejected requests.

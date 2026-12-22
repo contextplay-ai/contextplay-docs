@@ -1,5 +1,7 @@
 # Rust dependency boundaries
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The service and its helper binaries depend on `contextplay-plan`. The planner is a pure Rust crate with no local crate dependencies. Its approved dependency closure supplies serialization, encoding, hashing and supporting compiler macros and target helpers. The separate Node and Python extension workspaces depend on the planner and their own native ABI libraries. Neither binding is a dependency of the service, the planner or the other binding.
 
 [![Rust planner and language binding dependencies](diagrams/rust-graph.svg)](diagrams/rust-graph.svg)

@@ -1,5 +1,7 @@
 # Preview and queue an experiment
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The authenticated team API supports five reference operations for the offline Slides title binding and production channel. It also provides input discovery, experiment events and cancellation. The same service retains the original [Slides](api.md) and [registered workflow](platform-api.md) contracts. Local SQLite mode has no shared queue and rejects explicit team profiles. [Public kit contract](kit-public.md)
 
 ## Select the wire contract

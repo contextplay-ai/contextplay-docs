@@ -1,5 +1,7 @@
 # Store paused native executions across restarts
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 The optional Python fork store keeps paused native executions encrypted on one host. The default SDK stays in memory. Enable storage only when the data owner approves retaining the run's selected checkpoint state, any embedded fixture data, prompts and staged effects. Start with synthetic workflows.
 
 ## Operator setup

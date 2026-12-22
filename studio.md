@@ -1,6 +1,6 @@
 # Tour the Studio click by click
 
-**Beginner** · 60 minutes · Rust with Cargo, Python 3.11 or newer, a browser · offline
+**Do** · Beginner · 60 minutes · Rust with Cargo, Python 3.11 or newer, a browser · offline
 
 A slide is titled **A practical introduction to keyboard shortcuts for beginners**. The title is 60 characters long and the slide fits 36 on a line, so it wraps. The Studio is the browser view of a ContextPlay workspace. Can you find a shorter title instruction, test it and ship it without leaving the browser?
 

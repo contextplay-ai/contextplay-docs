@@ -1,5 +1,7 @@
 # Offline worker supply admission
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 A host can require a signed installed build, an independent scan review, and a current operator revocation list for the local Python worker. This opt-in profile authorizes the isolated Slides Studio and registered runtime worker entry points for offline execution. Set up a separate copy of the worker installation for approval. Give runtime processes read-only access to the interpreter, worker source, dependencies and operator documents.
 
 ## Operator configuration

@@ -1,5 +1,7 @@
 # SDKs and runtime adapters
 
+**Internals** · for maintainers and operators · [All shelves](README.md)
+
 Use Python or TypeScript to wrap an existing provider. The SDK forwards native request, response, error and stream objects. It uses a bounded background queue for capture. Production inference uses local run state and the application's provider. The registry and replay worker are outside that path.
 
 ## Experiments
