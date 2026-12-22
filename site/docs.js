@@ -49,6 +49,11 @@ function setMenu(open) {
 }
 navButton.addEventListener("click", () => setMenu(!nav.classList.contains("open")));
 for (const link of navLinks) link.addEventListener("click", () => setMenu(false));
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !nav.classList.contains("open")) return;
+  setMenu(false);
+  navButton.focus();
+});
 function markLocation() {
   const locationHash = window.location.hash || "#overview";
   for (const link of navLinks) {

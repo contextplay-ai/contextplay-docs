@@ -71,7 +71,7 @@ Every model on these pages is an offline stand-in. It follows a fixed rule, so e
 
 ### The ContextPlay words these pages use
 
-You met these words in [Your first replay](first-replay.md). They are collected in the [glossary](glossary.md#core-ideas).
+You met these words in [Zero to first replay](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/first-replay.md). They are collected in the [glossary](glossary.md#core-ideas).
 
 | Term | Meaning |
 | --- | --- |
@@ -279,7 +279,7 @@ More help is in [troubleshooting](troubleshooting.md).
 
 **Limit.** Every model here is an offline stand-in, and each `infer` understands only the instructions written into it. Nothing on these pages says anything about real model quality. Observation never enables replay by itself: each comparison needed the saved input or the entry you passed to `Experiment`. Calls that choose a tool follow a fixed rule and do not go through `invoke`, so they cannot be edited here. The seam forwards the last message or the tool results, not the agent's system prompt, history or tool list. A model call that does not go through `invoke` is invisible to `Experiment`. The launcher counts one graph for an agent with subagents.
 
-The terms on these pages are collected in the [glossary](glossary.md). More walkthroughs are in the [examples index](examples-index.md). New to ContextPlay? Start with the [introduction](intro.md).
+The terms on these pages are collected in the [glossary](glossary.md). More walkthroughs are in the [examples index](examples-index.md). New to ContextPlay? Open [Start here](start-here.md).
 
 ## Next
 

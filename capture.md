@@ -24,6 +24,16 @@ client = InstrumentedClient(observer, existing_client, provider="local")
 
 The HTTP sink uses HTTPS or a loopback HTTP endpoint, ignores proxy environment variables, rejects redirects, and applies a network timeout. Request and response content, credential fields, and reasoning fragments are excluded from metadata. The SDK suppresses fingerprinting when it detects private keys, known credential patterns, or unsupported values.
 
+In Node.js, `new Delivery(sink, capacity, batch, policy)` applies the same event rules. The optional fourth argument sets byte limits, with the same defaults as Python.
+
+| Field | Default in bytes |
+| --- | ---: |
+| `max_event_bytes` | 65536 |
+| `max_queue_bytes` | 1048576 |
+| `max_batch_bytes` | 524288 |
+
+`offer` queues a detached copy, so a later change to your object does not reach the sink. It rejects credential text, reasoning content, values that are not JSON and oversized events. An exact event that breaks a rule falls back to its metadata when that metadata is safe. `queue.metrics()` counts fallbacks as `payload_shed` and rejected events as `rejected_unsafe_or_oversize`. Each counter appears once it is above zero. Mandatory acknowledgement and late-error retention are available only in Python.
+
 The pending queue is limited by event count and encoded bytes. Primary events and metadata fallbacks both count toward the byte limit. The exporter also bounds an in-flight batch. Exported objects are detached from producer memory. An optional recoverable event is downgraded to metadata before byte pressure discards metadata. A full event-count queue drops additional events. Optional inference proceeds even when the exporter fails or is blocked. There are no automatic export retries in the SDK.
 
 Read `delivery.metrics()` for admission, payload shedding, rejected or oversized events, queue depth and age, encoded bytes, high-water marks, acknowledgement timeouts and delivery failures. These counters are process-local. Export them or report them at application shutdown if required. `delivery.close(timeout=...)` ends new admissions and returns whether the worker finished flushing before the timeout. A blocked exporter can outlive that deadline.

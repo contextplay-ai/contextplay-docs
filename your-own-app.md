@@ -18,7 +18,7 @@ Everything runs on your machine with synthetic data. No account, no server, no m
 
 ## Before you begin
 
-You have read [Your first replay](first-replay.md), so edit, baseline, candidate and scope are familiar. You need `uv`. [Set up once](setup.md) shows how to check it. You do not need the examples repository.
+You have read [Zero to first replay](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/first-replay.md), so edit, baseline, candidate and scope are familiar. You need `uv`. [Set up once](setup.md) shows how to check it. You do not need the examples repository.
 
 Work in an empty folder of your own. Create an environment that holds the ContextPlay SDK.
 

@@ -8,28 +8,28 @@ Every page uses these words in the same way. Each entry says what the word means
 
 | Word | Meaning | See it in |
 | --- | --- | --- |
-| Context | Everything a model call receives: an instruction, a system prompt, retrieved text, a tool result | [What ContextPlay is](intro.md) |
-| Model call | One request to a model. Also called an inference | [Your first replay](first-replay.md) |
-| Step | One named model call in an app | [Your first replay](first-replay.md) |
+| Context | Everything a model call receives: an instruction, a system prompt, retrieved text, a tool result | [Replay one call with an edit](replay-one-call.md#1-read-the-app) |
+| Model call | One request to a model. Also called an inference | [Plain Python: a simple prompt](example-python-simple-prompt.md#step-by-step) |
+| Step | One named model call in an app | [Plain Python: a simple prompt](example-python-simple-prompt.md#step-by-step) |
 | Request | The exact object one model call receives | [Replay one call with an edit](replay-one-call.md) |
 | Observation | A record of which calls ran. It holds metadata, never prompt text, tool results or answers. It does not make a call replayable by itself | [Observe an app](observe.md) |
 | Edit | One change to one field of one step | [Replay one call with an edit](replay-one-call.md) |
 | Replay | Run a call, or the whole app, again with an edit applied | [Replay one call with an edit](replay-one-call.md) |
-| Arm | One run inside a comparison | [Your first replay](first-replay.md) |
-| Baseline | The arm that uses the approved context as it is | [Your first replay](first-replay.md) |
-| Candidate | The arm that uses your edit | [Your first replay](first-replay.md) |
+| Arm | One run inside a comparison | [Replay one call with an edit](replay-one-call.md#what-this-shows-field-by-field) |
+| Baseline | The arm that uses the approved context as it is | [Zero to first replay](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/first-replay.md#2-what-ran) |
+| Candidate | The arm that uses your edit | [Zero to first replay](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/first-replay.md#2-what-ran) |
 | Scope | How much of the app a replay runs | [Replay a whole workflow](replay-workflow.md) |
 | Prompt scope | Run one model call alone, from an input you supply. No other step, retriever or tool runs | [Replay one call with an edit](replay-one-call.md) |
 | Workflow scope | Run the whole app from its entry, once per arm. Retrievers and tools run again in every arm | [Replay a whole workflow](replay-workflow.md) |
 | Digest | A SHA-256 fingerprint of some content. Equal digests mean equal content | [Replay a whole workflow](replay-workflow.md) |
-| Release | The approved context, one entry per step. An edit never changes it | [Your first replay](first-replay.md) |
+| Release | The approved context, one entry per step. An edit never changes it | [Zero to first replay](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/first-replay.md#2-what-ran) |
 | Draft | A change you are trying that is not approved yet | [Evaluate an edit](cli-evaluate.md) |
 | Handoff | The value one step or agent passes to the next | [Save a handoff](saved-inputs.md) |
 | Saved input | A handoff captured from a workflow run, so a later prompt-scope replay can start from it | [Save a handoff](saved-inputs.md) |
 | Receipt | The digest of a saved input file. Keep it apart from the file | [Save a handoff](saved-inputs.md) |
 | First divergence | The first step, in order, where the baseline and the candidate differ | [Replay a whole workflow](replay-workflow.md) |
 | Side effect | Anything a workflow does besides returning an answer, such as sending or writing | [Replay a whole workflow](replay-workflow.md) |
-| Stand-in model | A plain function that returns the same text for the same request. The examples use one so nothing needs a model key | [Your first replay](first-replay.md) |
+| Stand-in model | A plain function that returns the same text for the same request. The examples use one so nothing needs a model key | [Zero to first replay](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/first-replay.md#2-what-ran) |
 
 ## Observation and the example runner
 

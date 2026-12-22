@@ -19,9 +19,9 @@ Each page adds [observation](glossary.md#core-ideas) to one app. Observation is 
 
 ## Before you begin
 
-You need the tools, the examples and the planner from [Set up once](setup.md). Work in the `contextplay-examples` directory. If you are new to the words baseline, candidate, arm and scope, read [Your first replay](first-replay.md) first.
+You need the tools, the examples and the planner from [Set up once](setup.md). Work in the `contextplay-examples` directory. If you are new to the words baseline, candidate, arm and scope, read [Zero to first replay](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/first-replay.md) first.
 
-Create the environment for the plain Python examples. If you made `.venv-python` on the first replay page, skip the first two lines.
+Create the environment for the plain Python examples. If `.venv-python` already exists, skip the first two lines.
 
 ```sh
 uv venv --python 3.13 .venv-python

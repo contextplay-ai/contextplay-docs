@@ -139,7 +139,7 @@ p code, h3 code, .definitions code, .mini-label code { color: #4a337f; backgroun
 .definitions dt { font-weight: 700; font-size: 14px; }
 .definitions dd { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 .reference-list { display: grid; gap: 8px; }
-.footer { display: flex; justify-content: space-between; gap: 14px; max-width: 840px; padding: 19px 0 29px; color: var(--muted); font-size: 13px; }
+.footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; max-width: 840px; padding: 19px 0 29px; color: var(--muted); font-size: 13px; }
 @media (max-width: 1100px) {
   .layout { grid-template-columns: 166px minmax(0, 1fr); padding-inline: 23px; }
   .header-inner { padding-inline: 23px; }

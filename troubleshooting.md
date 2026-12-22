@@ -81,13 +81,16 @@ The launcher prints one message for every refusal: `Experiment refused. Check th
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | `Run contextplay init in an empty directory` | The directory has files, for example `.venv` | Make a new directory and run `init` first |
-| `Create .venv and install contextplay[worker]==0.1.0 in it` | The worker is not installed | Run the environment lines on the page inside the workspace |
+| `Create .venv and install contextplay[worker]==0.1.0 in it before running this workspace` | The worker is not installed, and the command can start it: `replay` in `workflow`, `node` or `branch` mode (with `--dry-run` too), `search`, `evaluate`, `promote`, `rollback`, `platform`, `serve`, `worker`, or `api` with a file or a `platform/` endpoint | Run the environment lines on the page inside the workspace. `workspace`, `calls`, `draft`, `version`, `case`, other `api` reads and prompt-scope `replay` work without the worker |
 | `CONFIG_ERROR: No such file or directory` | You are not in the workspace directory | Change into it |
+| ``CONFIG_ERROR: unknown field `layout_limits`, expected one of ...`` | `config.yaml` has a top-level key that ContextPlay does not know. The message names it and its line | Correct the spelling or remove the key |
 | `error sending request for url` | `CONTEXTPLAY_URL` is set, so the CLI calls a server | Unset it |
+| `{"code":"CLI_ERROR","message":"Set the remote URL to an origin without a path, query or fragment"}` | `--remote` or `CONTEXTPLAY_URL` holds more than an origin, such as `http://127.0.0.1:8417/v1` | Keep the scheme, host and port only: `http://127.0.0.1:8417` |
+| `{"code":"HTTP_ERROR","message":"Failed to buffer the request body: length limit exceeded","status":413}` | The request body is over the size limit, 1 MiB in a local workspace | Send a smaller entry or file |
+| `HOST_DENIED` "Open the local server as localhost or its loopback address" | The browser or client reached the local server under another host name | Open it as `localhost` or `127.0.0.1`, with the port that `serve` printed |
 | `Address already in use` from `contextplay serve` | Another program uses the port | Stop it, or pass `--listen 127.0.0.1:<port>` |
 | `UNSUPPORTED_PROMPT`, or the Studio alert "Select an approved local instruction" | The instruction is not one of the three the starter allows | Use one exactly as listed, with its final full stop |
 | `STALE_PLAN` | The options differ from the dry run that gave the digest | Dry-run again with the same options |
-| `calls --run` prints `[]` for a run that exists | The command searches only the 50 newest calls | Read the run through `contextplay api` as [Create a workspace](cli-workspace.md) shows |
 | `NOT_FOUND` after a step that used a shell variable | The variable is empty in a new terminal | Read the id back from the saved JSON file |
 | `POLICY_DENIED` from `case` or `search` | The dataset is the holdout | Use the development dataset |
 | `STALE_GENERATION` | The channel has moved since you read it | Read the channel again and pass its current generation |

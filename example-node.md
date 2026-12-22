@@ -57,7 +57,7 @@ The package exports more than these two classes, for example `ProviderReplayVaul
 
 ### Four words every app uses
 
-These words are taught in [Your first replay](first-replay.md), [Replay one call with an edit](replay-one-call.md) and [Replay a whole workflow](replay-workflow.md). Here is what each means in this series. The [glossary](glossary.md#core-ideas) has them all.
+These words are taught in [Zero to first replay](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/first-replay.md), [Replay one call with an edit](replay-one-call.md) and [Replay a whole workflow](replay-workflow.md). Here is what each means in this series. The [glossary](glossary.md#core-ideas) has them all.
 
 - Context is what a model call is told: here, an instruction.
 - An edit is one change to the context: one field of one step gets a new value.

@@ -63,6 +63,7 @@ A transformed plan carries an ordered list of substitutions and a digest of the 
 | Record | Allowed behavior |
 | --- | --- |
 | Complete input at client boundary | Inspect metadata and replay with a matching grant and the installed provider port |
+| Stream that finished cleanly without a chunk | Treat as complete input: inspect metadata and replay with a matching grant and the installed provider port |
 | Transformed plan from complete input | Preview the explicit edits and run only with a separately signed matching approval |
 | Incomplete input or opaque values | Inspect metadata and blockers |
 | Interrupted output after a native chunk | Inspect the interrupted outcome; exact input can still be replayed if available and authorized |

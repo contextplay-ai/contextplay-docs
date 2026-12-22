@@ -45,7 +45,7 @@ After the pages, [Find the same hooks in the lesson files](#find-the-same-hooks-
 
 ## Before you begin
 
-Finish [Set up once](setup.md) and [Your first replay](first-replay.md) first. The second page teaches the words these pages build on: release, step, edit, arm and scope. You need `git` and `uv`. The [launcher page](example-langgraph-launcher.md) also needs the planner, a small program that approves each launcher replay and sets its [budget](glossary.md#observation-and-the-example-runner), the number of model calls it may make. Unfamiliar words are collected in [glossary.md](glossary.md).
+Finish [Set up once](setup.md) and [Zero to first replay](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/first-replay.md) first. The second page teaches the words these pages build on: release, step, edit, arm and scope. You need `git` and `uv`. The [launcher page](example-langgraph-launcher.md) also needs the planner, a small program that approves each launcher replay and sets its [budget](glossary.md#observation-and-the-example-runner), the number of model calls it may make. Unfamiliar words are collected in [glossary.md](glossary.md).
 
 Open a terminal in the root of your `contextplay-examples` clone. Create the LangGraph environment if you have not done so yet.
 

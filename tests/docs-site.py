@@ -21,6 +21,16 @@ HANDBOOK = "https://contextplay-ai.github.io/contextplay/docs/handbook/"
 LEARN = "https://contextplay-ai.github.io/contextplay/learn/"
 FACT = "Orbit opens at 10:30 in Hall B."
 BASELINE = "Visitor information: " + FACT
+MOVED = (
+    ("Install", "install.html"),
+    ("Framework examples", "examples-index.html"),
+    ("Your own workflow", "observe.html"),
+    ("Run a replay", "replay-one-call.html"),
+    ("Review and release", "platform-workbench.html#review-and-release"),
+    ("Command reference", "commands.html"),
+    ("Operations", "commands.html#operations"),
+    ("Full handbook ↗", ""),
+)
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -28,6 +38,13 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
     def log_message(self, format: str, *args: object) -> None:
         """Suppress routine HTTP logs."""
+
+    def handle(self) -> None:
+        """Ignore connections that a closing browser resets."""
+        try:
+            super().handle()
+        except ConnectionError:
+            self.close_connection = True
 
 
 @contextmanager
@@ -55,7 +72,19 @@ def verify_document(page: Page, mobile: bool) -> None:
     nav = page.get_by_role("navigation", name="Documentation")
     if mobile:
         expect(nav).to_be_hidden()
-        page.get_by_role("button", name="Menu", exact=True).click()
+        menu = page.get_by_role("button", name="Menu", exact=True)
+        menu.click()
+        # Escape closes the menu from inside it and hands focus back to its button.
+        nav.get_by_role("link", name="Make one edit").focus()
+        page.keyboard.press("Escape")
+        expect(nav).to_be_hidden()
+        expect(menu).to_have_attribute("aria-expanded", "false")
+        expect(menu).to_be_focused()
+        menu.click()
+    moved = nav.locator(".nav-group", has_text="Moved to the handbook").get_by_role("link")
+    expect(moved).to_have_text([name for name, _ in MOVED])
+    for index, (_, path) in enumerate(MOVED):
+        expect(moved.nth(index)).to_have_attribute("href", HANDBOOK + path)
     nav.get_by_role("link", name="Make one edit").click()
     assert urlsplit(page.url).fragment == "walkthrough"
     if mobile:
@@ -103,7 +132,8 @@ def verify_document(page: Page, mobile: bool) -> None:
 
     # Links are checked by address only. Following one would leave the local mount.
     expect(page.get_by_role("link", name="Continue: install and run your first replay")).to_have_attribute("href", LEARN)
-    shelves = page.get_by_label("The four shelves").get_by_role("link")
+    expect(page.get_by_role("group", name="Steps of the app")).to_be_visible()
+    shelves = page.get_by_role("group", name="The four shelves").get_by_role("link")
     expect(shelves).to_have_count(4)
     for index, (name, href) in enumerate((("Learn", LEARN), ("Do", HANDBOOK + "do.html"),
                                           ("Look up", HANDBOOK + "look-up.html"),
@@ -128,6 +158,27 @@ def verify_without_script(browser: Browser, url: str) -> None:
         expect(page.get_by_role("link", name="Continue: install and run your first replay")).to_be_visible()
     finally:
         context.close()
+
+
+def verify_motion(browser: Browser, url: str) -> None:
+    """The steps that ran are animated, unless the reader asks for reduced motion."""
+    for preference, animated in (("no-preference", 2), ("reduce", 0)):
+        context = browser.new_context(reduced_motion=preference)
+        try:
+            page = context.new_page()
+            page.goto(url)
+            # Count in the same task as the click: a finished animation is no longer listed.
+            count = page.evaluate("""() => {
+              document.querySelector('input[name="scope"][value="workflow"]').click();
+              return [...document.querySelectorAll(".play-node")].flatMap((node) => node.getAnimations())
+                .filter((animation) => !(animation instanceof CSSTransition)).length;
+            }""")
+            assert count == animated, (preference, count)
+            expect(page.locator("#demo-summary")).to_have_text("Workflow scope · ran research, then answer")
+            assert page.locator(".button.primary").first.evaluate(
+                "(node) => parseFloat(getComputedStyle(node).transitionDuration) > 0") == bool(animated)
+        finally:
+            context.close()
 
 
 def exercise(browser: Browser, url: str, viewport: tuple[int, int], screenshots: Path | None) -> None:
@@ -180,6 +231,8 @@ def main() -> None:
                     print(f"{engine.name} {viewport[0]}×{viewport[1]}: passed")
                 verify_without_script(browser, url)
                 print(f"{engine.name} without JavaScript: passed")
+                verify_motion(browser, url)
+                print(f"{engine.name} reduced motion: passed")
 
 
 if __name__ == "__main__":

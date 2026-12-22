@@ -144,6 +144,14 @@ pilot_compose -p contextplay-recovery \
   --team /run/contextplay/team.yaml
 ```
 
+Restore stages the registry archive and its expanded SQL in the backup service's `/tmp`. That is a 192 MB tmpfs. If it is too small, restore stops with this message.
+
+```text
+Recovery refused: Not enough temporary space in /tmp to stage the registry archive and its SQL. Set TMPDIR to a larger private directory. In the Compose pilot, raise the size of the backup service's /tmp tmpfs in deploy/compose.yaml, and its mem_limit if needed
+```
+
+For a larger registry, raise `size=192m` on the `backup` service in `deploy/compose.yaml`. Raise its `mem_limit` with it, because tmpfs pages count toward the container's memory.
+
 The maintenance utility authenticates the deletion checkpoint and archive, requires an empty database and a new objects directory, and checks restored pointers after applying current tombstones. Follow the [recovery drill](operations.md#backup-and-recovery-drill) before making the restored instance reachable. Keep the old writers fenced.
 
 ## Deployment evidence

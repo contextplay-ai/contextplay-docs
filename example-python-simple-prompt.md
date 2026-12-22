@@ -127,7 +127,7 @@ from contextplay.integrations import Observer                       # 1
 
 The `with` block on line 2 is the [hook](glossary.md#observation-and-the-example-runner) for plain Python. A hook is a small call in your own code that reports events with names you choose. It does not change what the wrapped code returns. If the wrapped code raises an error, the event is still reported, with the status `error`.
 
-The driver file you save in [Run it](#run-it) adds two more names from the SDK. `Experiment` runs a comparison and `Edit` describes one change. You met both on [Your first replay](first-replay.md).
+The driver file you save in [Run it](#run-it) adds two more names from the SDK. `Experiment` runs a comparison and `Edit` describes one change. [Add ContextPlay to the app you already have](your-own-app.md#5-create-the-experiment-and-try-one-edit) explains both.
 
 ## Run it
 
