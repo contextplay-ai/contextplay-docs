@@ -78,6 +78,7 @@ The [examples index](examples-index.md) links every example on every page. Four 
 
 - [Glossary](glossary.md): every term on one page
 - [Troubleshooting](troubleshooting.md): each error message, its cause and the fix
+- [Start here](start-here.md): a one-page route, with links to the beginner program in the tutorials repository
 
 ## Advanced reference
 
