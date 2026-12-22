@@ -96,4 +96,4 @@ after building the service with `cargo build --locked`.
 
 ## Clock and cleanup
 
-The service uses the transactional outbox insert time just before final release authorization. A slow authorization consumes part of the observed budget. Reports omit future observations and future outbox records following a clock correction. The [retention sweep](objectives.md) remains active when new measurements are disabled. Workflow retirement and deletion replay clear its process signals.
+The service uses the transactional outbox insert time immediately before final release authorization. A slow authorization consumes part of the observed budget. Reports omit future observations and future outbox records following a clock correction. The [retention sweep](objectives.md) remains active when new measurements are disabled. Workflow retirement and deletion replay clear its process signals.

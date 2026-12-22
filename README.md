@@ -6,84 +6,79 @@
 
 [Interactive walkthrough](https://contextplay-ai.github.io/contextplay/docs/) · [Local preview and contributions](CONTRIBUTING.md) · [Start the studio](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/README.md#run-locally) · [Example library](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/standalone.md) · [Operations](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/ops/RUNBOOK.md)
 
-New to ContextPlay? [Start here](start-here.md) for a first replay in about 10 minutes and a route through the beginner program in the tutorials repository.
+## Start here
 
-## Learn by doing
+New to ContextPlay? Read the pages in order, top to bottom. Every page gives you a command to run and the output to expect. Steps 1 to 8 run on your machine with synthetic data: no account, no server and no model key. Three later pages need more, and each says so at the top: the Go and Java pages need Go or Java, or Docker, the team service uses PostgreSQL, and the real model page uses your own OpenAI or Claude key.
 
-| Chapter | What you will do | How to check your work |
-| --- | --- | --- |
-| 1. [Watch a workflow](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/standalone.md) | Add an external observer to one unchanged Python file | Match the answer and count model and tool entries |
-| 2. [Edit the writer](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/replay.md) | Try the same change from two starting points | Compare the writer request hashes and the executed steps |
-| 3. [Compare a prompt edit](platform-workbench.md) | Compare the Research assistant’s original and edited Analysis prompts | Inspect the output and check which calls ran |
-| 4. [Compare candidates](campaign.md) | Search development cases and evaluate a frozen winner | Inspect failures and the held-out results |
-| 5. [Review a change](governance.md) | Trace an approval through a release | Verify scope, generation and rollback history |
-| 6. [Operate a pilot](deployment.md) | Exercise the team service with disposable state | Rehearse restore before handling sensitive data |
+| Step | Page | You finish with |
+| ---: | --- | --- |
+| 1 | [What ContextPlay is](intro.md) | The idea in plain words and the words every page uses |
+| 2 | [Set up once](setup.md) | The examples, the Python SDK and the planner installed and checked |
+| 3 | [Your first replay](first-replay.md) | One edit tried on one call, with the two answers side by side |
 
-## Understand the system
+## Learn the core skills
 
-A request contains the context for one call. A workflow decides which calls run and how outputs connect them. [Rendering](render-core.md) prepares a request, [planning](planner.md) chooses the allowed operation and [tracing](traces.md) records what happened. A trace can be useful even when its contents are insufficient for replay.
+Five skills, each on its own page. Take them in order the first time.
 
-[![From one draft through prompt or workflow scope to a comparison](diagrams/readme.svg)](diagrams/readme.svg)
+| Step | Page | You learn to |
+| ---: | --- | --- |
+| 4 | [Observe an app without recording its text](observe.md) | Count the model and tool calls an app makes |
+| 5 | [Replay one call with an edit](replay-one-call.md) | Change the wording of one call and compare the answers |
+| 6 | [Replay a whole workflow with an edit](replay-workflow.md) | Run the same edit through the whole app |
+| 7 | [Save a handoff and replay from it](saved-inputs.md) | Capture what one step passed to the next and replay from that point |
+| 8 | [Write a replay profile](profiles.md) | Describe your app in `replay.yaml` so the tools can replay it |
 
-Read the [platform architecture](platform-architecture.md) for the design, the [acceptance review](acceptance-review.md) for open limits and the [test guide](verification.md) for reproduction steps.
+## Follow your framework
 
-## Install and upgrade
+Pick the page for the framework you use. Each one builds the same five apps from the simplest to the most involved, shows the full source, explains it step by step and marks the lines that ContextPlay adds.
 
-[Install ContextPlay from the package registries](install.md) to use the Python or Node.js SDK, embed the Rust planner or launch a local studio without a repository checkout.
-
-Start with [Python extras](python-install.md) or the [native packages](native-packages.md). Check the [SDK callback contract](experiment-isolation.md) before connecting your workflow. Read the [changelog](changelog.md) for worker migration and previously issued plan previews.
-
-## Maintain the project
-
-Use [repository operations](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/ops/RUNBOOK.md) for branch policy and release checks, [CI](ci.md) for the individual test suites, [public contracts](kit-public.md) for the clients and [source provenance](sources.md) for historical material.
-
-## Guides
-
-| Guide | Contents |
+| The five apps | What it is |
 | --- | --- |
-| [Worker autoscaling](autoscaling.md) | Run bounded local pools, inspect scoped leases and drain safely before changing project limits. |
-| [Team service objectives](objectives.md) | Inspect registry latency and error budgets, capture intake, queue delays and signed release acknowledgements in Operations. |
-| [Team capture limits](collector.md) | Split the collector from the API, enforce shared quotas, inspect storage and rehearse recovery. |
-| [Release governance](governance.md) | Assign review duties, approve bounded edits, monitor promotion, handle incidents and verify signed checkpoints |
-| [Organization sign-in](federation.md) | Configure an optional team issuer, provision people and workloads, rotate trust and require fresh authentication |
-| [Registered request rendering](render-core.md) | Render approved inputs, verify tool turns and inspect retained and dropped content |
-| [Restricted hosts](restricted-host.md) | Verify signed packages and serve pure planning and rendering over a private Unix socket. |
-| [Rust planning and bindings](planner.md) | Scope, expected slot hashes, rejection codes and host conformance |
-| [Platform API](platform-api.md) and [CLI](platform-cli.md) | Registration, immutable versions, Git import, comparisons, optimization and releases |
-| [General playground](platform-workbench.md) | Edit a call, inspect assembly, branch, evaluate and release from the browser |
-| [Framework integrations](integrations.md) | Native observation hooks, discovery, correlation and compatibility |
-| [Review a shared prompt](components.md) | Use Versions → Shared components to inspect consumers, review the diff and save one branch. An offline example is available. |
-| [Run a customer worker](customer.md) | Signed outbound jobs, private inputs and three-profile offline verification |
-| [Queue a reviewed preview](kit-api.md) | Same-edit prompt and workflow jobs, resumable status, signed index and conditional transitions |
-| [Go and JVM clients](remote-clients.md) | Local observation, packaged SDKs, scoped credentials, job cancellation and shared conformance checks |
-| [Python and TypeScript delivery](platform-sdk.md) | Signature verification, local rendering, cohort scope and revocable run leases |
-| [Stream traces](traces.md) | Collect metadata, find missing fragments and inspect earlier revisions across Python and Node |
-| [Capture pipeline](capture.md) | Metadata policy, overload behavior, mandatory delivery and reproducible SDK benchmarks |
-| [Slides design](architecture.md) and [independent slides review](review.md) | Scope, trade-offs, verification and open limits of the original example |
-| [Slides workbench](workbench.md) | Inputs, source links, previews, results and release controls |
-| [Slides execution](engine.md) | Local engine, workflow boundaries and release gate |
-| [CLI and API](api.md) | Reproducible experiments, cases and version operations |
-| [Runtime adapters](adapters.md) | SDKs, signed run pins, capture policy and local inference |
-| [PostgreSQL accounting](dispatch-postgres.md) | Independent campaign storage, policy pins and recovery after a stale restore |
-| [Shared dispatch quotas](dispatch-quotas.md) | Scope limits for requests, tokens, bytes and unresolved provider calls across campaigns |
-| [Metered local experiments](dispatch.md) | Per-call limits, stable retries, uncertain outcomes and signed reconciliation |
-| [Offline worker admission](worker-supply.md) | Sign and review a staged Python installation, bind queued work and revoke a build |
-| [Operations](operations.md) | Retention, backup and recovery checks |
-| [Incident response](incident-response.md) | Contain a failed rollout, provider interruption, access incident or service outage and verify recovery |
-| [Native forks](native-forks.md) and [replay capture](replay-capture.md) | Trusted application runs and recoverable inputs |
-| [Campaigns](campaign.md) | Evaluation and optimization evidence |
-| [Queued study recovery](study-storage.md) | Encrypted evaluation pages, progress counters, crash recovery and cancellation |
-| [Private installation](deployment.md) | Compose profile, build verification and operating limits |
-| [Team data keys](team-keys.md) | Provision a scoped envelope, rotate wrapping keys and recover encrypted state |
-| [Signing keys](signing.md) | Named signers, trust changes and emergency retirement |
-| [Team pilot](team.md) | PostgreSQL, encrypted snapshots, approvals, jobs and rollback |
+| Simple prompt | One model call |
+| RAG | Retrieve documents, then answer from them |
+| One agent, one tool | An agent that calls a single tool |
+| One agent, multiple tools | An agent that chooses between tools |
+| Multiple agents, multiple tools | A team of agents, each with its own tools |
 
-Use synthetic data during development. The default setup runs locally with deterministic fixtures. The authenticated team service is a small-project pilot. Its operational limits are documented in the team guide. A passing fixture test cannot establish production model quality or production capacity.
+| Framework | Page |
+| --- | --- |
+| Plain Python | [Plain Python, end to end](example-python.md) |
+| LangGraph | [LangGraph in five examples](example-langgraph.md) |
+| LangChain | [Walk through LangChain end to end](example-langchain.md) |
+| Deep Agents | [Deep Agents in five examples](example-deepagents.md) |
+| Google ADK | [Google ADK: five examples](example-adk.md) |
+| CrewAI | [CrewAI: five examples](example-crewai.md) |
+| Node.js | [Node.js: five apps](example-node.md) |
 
-### Team registry reads under capture load
+The [examples index](examples-index.md) links every example on every page. Four more pages cover other cases:
 
-The [storage guide](registry-storage.md) describes the encrypted workflow copies, their independent budget and the limits of a successful read during an outage. Reproduce the [two-replica checks](registry-tests.md) and [single-host load measurements](collector-load.md) with disposable data.
+- [Go: observe a museum help desk](example-go.md)
+- [Java: observe a museum help desk](example-java.md)
+- [Streaming capture: follow a model stream chunk by chunk](example-streaming.md)
+- [Use a real model with OpenAI or Claude](example-real-models.md), with your own key
 
-### Regional placement pilot
+## Use the command line and the Studio
 
-Use the [operator guide](placement.md) for signed workspace routes, the CLI and single-writer transfer within one region. The [test guide](placement-tests.md) covers lease expiry, frozen recovery and cross-tenant checks. Keep the [cell loss drill](placement-load.md) separate from the main suite.
+| Page | You finish with |
+| --- | --- |
+| [Create a workspace and replay from the command line](cli-workspace.md) | A workspace, a planned replay and its result |
+| [Evaluate an edit from the command line](cli-evaluate.md) | An edit scored over a set of cases |
+| [Release and roll back from the command line](cli-release.md) | An approved edit released, then rolled back |
+| [Tour the Studio click by click](studio.md) | The same work done in the browser, with a screenshot for each click |
+| [Register, test and release your own workflow](platform-workflows.md) | Your own workflow registered, tested and released |
+
+## Work as a team
+
+| Page | You finish with |
+| --- | --- |
+| [Run a shared team service on one machine](team-service.md) | A service that several people can use |
+| [Send observations to a service](send-observations.md) | Your app reporting its calls to that service |
+
+## Get help
+
+- [Glossary](glossary.md): every term on one page
+- [Troubleshooting](troubleshooting.md): each error message, its cause and the fix
+
+## Advanced reference
+
+The pages above cover the whole path. The [advanced reference](advanced-reference.md) lists every other handbook page: architecture, deployment, operations, API contracts and measurements. You do not need it to finish the path.

@@ -93,7 +93,7 @@ async with candidate as run:
         result = await run.resume(answers, approval=approval)
 ```
 
-A dynamic interrupt yields the native prompt map and, with an approval policy, an expiring challenge containing the isolated checkpoint reference and a `human_interrupt` reason. An approval covers the exact challenge and canonical answer map for that run, scope and arm. The host policy runs when issuing the approval and again just before resumption. The SDK checks that the checkpoint and pending interrupts still match and consumes the approval before dispatch. One of two concurrent submissions can advance the graph. Each new pause needs a fresh challenge and explicit answers.
+A dynamic interrupt yields the native prompt map and, with an approval policy, an expiring challenge containing the isolated checkpoint reference and a `human_interrupt` reason. An approval covers the exact challenge and canonical answer map for that run, scope and arm. The host policy runs when issuing the approval and again immediately before resumption. The SDK checks that the checkpoint and pending interrupts still match and consumes the approval before dispatch. One of two concurrent submissions can advance the graph. Each new pause needs a fresh challenge and explicit answers.
 
 Use `await run.renew_pause(pause, actor=actor)` to reauthorize the currently paused checkpoint and obtain a new challenge after expiry. It invalidates any old token. Show the challenge and prompts again and collect approval for the new challenge. A retired or expired release pin cannot be refreshed to another release within the same native run. For earlier offline registrations without an authority or approval policy, `resume(answers)` continues to accept the exact current native interrupt IDs.
 

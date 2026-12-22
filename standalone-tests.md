@@ -10,7 +10,7 @@ python3 tests/standalone.py \
   --crew-python /path/to/crewai/bin/python > standalone-evidence.json
 ```
 
-With no interpreter flags, the suite uses the interpreter running the test. With just `--python`, both tracks use that interpreter. The direct script needs only its track dependency. The observer also needs ContextPlay and Python 3.12 or newer.
+With no interpreter flags, the suite uses the interpreter running the test. With only `--python`, both tracks use that interpreter. The direct script needs only its track dependency. The observer also needs ContextPlay and Python 3.12 or newer.
 
 The direct and observed runs must each produce the exact expected result line once. Framework diagnostics may differ. Both processes start without ambient credentials and with native telemetry disabled. The observer runs locally without a collector. The suite checks each report's framework, attempted entry counts, event identity and metadata fields. It rejects unexpected fields and unrestricted values that could contain prompts, tool data or results. Observed entries establish which boundaries were entered. They do not establish provider completion.
 

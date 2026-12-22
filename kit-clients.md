@@ -1,6 +1,6 @@
 # Kit profile checks for Go and Java
 
-Run `scripts/test-remote.sh` from the repository root with the locked Python environment, Go, JDK 25 or newer, PostgreSQL tools, and a current Rust build. The script compiles both generated clients and their test drivers. Run just the service check with `node tests/kit-clients.mjs /path/to/compiled/drivers` when the directory already contains `go` and `Driver.class`.
+Run `scripts/test-remote.sh` from the repository root with the locked Python environment, Go, JDK 25 or newer, PostgreSQL tools, and a current Rust build. The script compiles both generated clients and their test drivers. Run only the service check with `node tests/kit-clients.mjs /path/to/compiled/drivers` when the directory already contains `go` and `Driver.class`.
 
 The fixture exercises all five reference operations, plus `ReferenceInputs` or `referenceInputs`. It checks the explicit `X-ContextPlay-Contract: kit-v1` request header and rejects successful responses with a missing, wrong, repeated, or comma-joined profile header. An ordinary experiment read at the same URL uses the default service profile.
 

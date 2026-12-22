@@ -4,7 +4,7 @@ Two workflows can use the same style rule under different local names. Use a sta
 
 ## Edit in the workbench
 
-1. Open **Versions** and find **Shared components**. With an unmapped workflow, choose **Import example**. Inspect the offline headline manifest and choose **Register workflow**. This creates a separate workflow. Nothing is registered just by opening the dialog. Return to **Versions**. Register a second copy to see two consumers of the same style.
+1. Open **Versions** and find **Shared components**. With an unmapped workflow, choose **Import example**. Inspect the offline headline manifest and choose **Register workflow**. This creates a separate workflow. Nothing is registered by opening the dialog. Return to **Versions**. Register a second copy to see two consumers of the same style.
 2. To work on a separate branch, choose **Create branch** and use **Switch** on its row. Return to **Versions** and confirm the branch name and generation. Opening a version directly gives you a detached view. A detached view or an unsaved Playground edit allows inspection only.
 3. Choose **Inspect** beside `headline-style`. The editor loads the current fragment and shows the selected version's revision. **Visible registrations** shows the original workflow pins, affected calls, included fragments and downstream agents that your permissions allow you to see.
 4. Change **Component text** to “One idea per line.” For a structured fragment edit the JSON and retain the include structure. Choose **Preview changes**. Review the effective fields, complete JSON diff and proposed source. **Edit again** returns to the text. Any further save requires another preview.
