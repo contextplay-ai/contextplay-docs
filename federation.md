@@ -45,7 +45,7 @@ Each populated tenant uses one distinct organization. Subjects and client IDs ar
 
 Configure the authorization server to use the audience above as the resource identifier and issue the project's exact name from `config.yaml`. Issuer and browser URLs require HTTPS, with literal `http://127.0.0.1:<port>` allowed for disposable loopback tests. They carry no query, fragment, or embedded credentials. The browser redirect must use the workbench origin and the exact `/auth/callback` path. Register that redirect with the provider and enable cross-origin access to its token endpoint for this workbench origin.
 
-The workbench lets its pages connect only to their own origin and to the origin of the token endpoint. A browser policy cannot name an IPv6 address. If the token endpoint is at an IPv6 address, the policy allows every HTTPS host instead. Use a host name to keep the policy exact.
+The workbench lets its pages connect only to their own origin and to the origin of the token endpoint. A browser policy cannot name an IPv6 address, and browsers do not all accept a host name with an underscore, a trailing dot or another character outside letters, digits, hyphens and dots. For such a token endpoint the policy allows every HTTPS host instead. Use a plain host name to keep the policy exact.
 
 Put `identity.yaml` in the operator directory. Replace the sample value with the provider's standard padded Base64 encoding of its raw 32-byte Ed25519 public key. The JWT `kid` has to match the corresponding pinned entry.
 
