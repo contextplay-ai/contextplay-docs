@@ -194,6 +194,8 @@ if __name__ == "__main__":
 Check the tide board before opening North Pier.
 ```
 
+![Terminal showing this command and its output](screenshots/term-325f2eed8dfc.png)
+
 The line is the stand-in's fixed answer. The file does not import ContextPlay.
 
 The repository also has a lesson file, `langchain/prompt.py`, that makes one model call with the ContextPlay hook in place. It tells a second story, a museum guide. This is its `run` function.
@@ -216,6 +218,8 @@ The model call sits inside `create_agent`, and the hook is the `middleware=[Capt
 Visitor information: Orbit opens at 10:30 in Hall B.
 ContextPlay events: model
 ```
+
+![Terminal showing this command and its output](screenshots/term-d91ca930d901.png)
 
 The second line lists the kind of each event the hook recorded: one model call.
 
@@ -270,6 +274,8 @@ if __name__ == "__main__":
 ```text
 Reminder: check the tide board before opening North Pier.
 ```
+
+![Terminal showing this command and its output](screenshots/term-92668118f6b3.png)
 
 The answer opens with **Reminder**, taken from the instruction, and names the station from the user message. The file does not import ContextPlay.
 
@@ -334,6 +340,8 @@ if __name__ == "__main__":
 Reminder: check the tide board before opening North Pier.
 event 1: model path=['reminder'] status=complete parent=none messages_digest=yes
 ```
+
+![Terminal showing this command and its output](screenshots/term-c08850f579af.png)
 
 The first line is the app's answer, unchanged. The second line is the one event the hook recorded.
 
@@ -440,6 +448,8 @@ workflow candidate calls=['reminder'] visited=True -> Safety notice: check the t
 events after workflow scope: 2
 ```
 
+![Terminal showing this command and its output](screenshots/term-3f06bae7365b.png)
+
 | Line | Meaning |
 | --- | --- |
 | `prompt baseline` | One call to the `reminder` step with the release. The answer opens with **Reminder**. |
@@ -538,6 +548,8 @@ retrieved: ['The North Pier survey gate opens 20 minutes after low tide.', 'Nort
 From the notes: The North Pier survey gate opens 20 minutes after low tide.
 ```
 
+![Terminal showing this command and its output](screenshots/term-af7d3161ede9.png)
+
 The first line shows what the retriever returned for the question `When does the North Pier gate open?`. The gate note shares four words with the question and the tide note shares two, so they rank first and second. The second line is the answer: the opening words, then the first note only.
 
 ### 2.3 Add observation to the RAG app
@@ -593,6 +605,8 @@ From the notes: The North Pier survey gate opens 20 minutes after low tide.
 event 1: read  path=['notes'] status=complete parent=none messages_digest=no
 event 2: model path=['answer'] status=complete parent=none messages_digest=yes
 ```
+
+![Terminal showing this command and its output](screenshots/term-b019ee4dfd32.png)
 
 | Event | Meaning |
 | --- | --- |
@@ -682,6 +696,8 @@ events after prompt scope: 4
 candidate request, system: 'Answer the question from the notes. Notes to quote: all. Start every answer with: From the notes'
 candidate request, user: 'Notes:\n- The North Pier survey gate opens 20 minutes after low tide.\n- North Pier low tide is at 06:40.\nQuestion: When does the North Pier gate open?'
 ```
+
+![Terminal showing this command and its output](screenshots/term-d03de99418cf.png)
 
 | Line | Meaning |
 | --- | --- |
@@ -775,6 +791,8 @@ if __name__ == "__main__":
 North Pier: low tide at 06:40.
 ```
 
+![Terminal showing this command and its output](screenshots/term-af1678c2c492.png)
+
 The model ran twice. On the first turn it asked for the tool. LangChain ran `read_tide_board("North Pier")` and added `low tide at 06:40` to the conversation. On the second turn the model put `North Pier:` in front of that result.
 
 The lesson file `langchain/tools.py` is the same kind of agent with the hook in place. This is its `run` function.
@@ -801,6 +819,8 @@ def run(lesson: Inputs) -> str:
 Visitor information: Orbit opens at 10:30 in Hall B.
 ContextPlay events: model, tool, model
 ```
+
+![Terminal showing this command and its output](screenshots/term-3221f6a933dd.png)
 
 Three events in the order the calls ended: the model turn that asked for `lookup`, the tool, and the model turn that wrote the answer.
 
@@ -868,6 +888,8 @@ if __name__ == "__main__":
 Tide report: North Pier low tide at 06:40.
 ```
 
+![Terminal showing this command and its output](screenshots/term-b705b4df3f31.png)
+
 The opening words come from the system prompt and the time comes from the tool. Both are context for the second model call.
 
 ### 3.4 Add observation to the tide agent
@@ -922,6 +944,8 @@ event 1: model path=['tide-assistant'] status=complete parent=none messages_dige
 event 2: tool  path=['read_tide_board'] status=complete parent=1 messages_digest=no
 event 3: model path=['tide-assistant'] status=complete parent=none messages_digest=yes
 ```
+
+![Terminal showing this command and its output](screenshots/term-f74767ede95d.png)
 
 | Event | Meaning |
 | --- | --- |
@@ -1015,6 +1039,8 @@ events after prompt scope: 6
 saved input roles: ['user', 'assistant', 'tool']
 same request in both scopes: True
 ```
+
+![Terminal showing this command and its output](screenshots/term-613b533ad4b6.png)
 
 | Line | Meaning |
 | --- | --- |
@@ -1110,6 +1136,8 @@ if __name__ == "__main__":
 Gate plan: low tide 06:40, gate opens 07:00.
 ```
 
+![Terminal showing this command and its output](screenshots/term-fcd21c6b7942.png)
+
 Three model turns and two tool calls. The output of the first tool, `06:40`, became an argument of the second, and `06:40` plus 20 minutes is `07:00`.
 
 ### 4.3 Add observation to the gate agent
@@ -1158,6 +1186,8 @@ event 3: model path=['gate-planner'] status=complete parent=none messages_digest
 event 4: tool  path=['add_minutes'] status=complete parent=3 messages_digest=no
 event 5: model path=['gate-planner'] status=complete parent=none messages_digest=yes
 ```
+
+![Terminal showing this command and its output](screenshots/term-287b1de8a628.png)
 
 | Event | Meaning |
 | --- | --- |
@@ -1249,6 +1279,8 @@ prompt 3 candidate calls=['planner'] visited=True -> Gate plan: low tide 06:40, 
 events after prompt scope: 10
 ```
 
+![Terminal showing this command and its output](screenshots/term-410ec7e937bc.png)
+
 | Line | Meaning |
 | --- | --- |
 | `workflow baseline` | Three model calls. The gate opens at **07:00**. |
@@ -1331,6 +1363,8 @@ def run() -> str:
 Field dispatch for North Pier: low tide at 06:40.
 ```
 
+![Terminal showing this command and its output](screenshots/term-77a913534813.png)
+
 The survey agent made two model calls and one tool call. The dispatch agent made one model call. Only `low tide at 06:40` crossed from the first agent to the second.
 
 The lesson file `langchain/team.py` shows a second way to build a team, with hooks in place: one agent runs inside a tool of another. This is its `run` function.
@@ -1368,6 +1402,8 @@ The parent agent, named `writer`, has a `research` tool. Inside that tool a chil
 Visitor information: Orbit opens at 10:30 in Hall B.
 ContextPlay events: model, model, tool, model, tool, model
 ```
+
+![Terminal showing this command and its output](screenshots/term-d021ca7ac1b4.png)
 
 Six events. An event is recorded when its call ends, so a call that contains other calls appears after them. The lesson prints only the kinds. Printing the `path` field of the same six events gives this table.
 
@@ -1496,6 +1532,8 @@ if __name__ == "__main__":
 Dispatch: Crew B opens the North Pier gate at 07:00. Wind 12 knots.
 ```
 
+![Terminal showing this command and its output](screenshots/term-108db73145f0.png)
+
 Six model turns and four tool calls produced this line. `Crew B` came from the writer's tool. `07:00` came from the tide time in the handoff plus the writer's delay. `12 knots` came from the researcher's tool, through the handoff.
 
 ### 5.4 Add observation to the survey team
@@ -1564,6 +1602,8 @@ event 8: model path=['writer'] status=complete parent=none messages_digest=yes
 event 9: tool  path=['add_minutes'] status=complete parent=8 messages_digest=no
 event 10: model path=['writer'] status=complete parent=none messages_digest=yes
 ```
+
+![Terminal showing this command and its output](screenshots/term-6e25cf52bcf4.png)
 
 | Events | Meaning |
 | --- | --- |
@@ -1670,6 +1710,8 @@ handoff to the writer: Readings: North Pier low tide 06:40, wind 12 knots.
 same handoff in both arms: True
 ```
 
+![Terminal showing this command and its output](screenshots/term-a907d1c80521.png)
+
 | Line | Meaning |
 | --- | --- |
 | `workflow baseline` | Six model calls: three for the researcher, three for the writer. |
@@ -1697,6 +1739,8 @@ Dispatch: Crew B opens the North Pier gate at 07:00. Wind 12 knots.
 ContextPlay langchain · complete · model=6, tool=4 · dropped=0 · run <run id>
 ```
 
+![Terminal showing this command and its output](screenshots/term-31fe8b402161.png)
+
 The summary counts six model entries and four tool entries, the same calls the hooks recorded in step 5.4. This outside view needs no code change, and it gives counts only: no path, no parent and no end status.
 
 ### Replay the repository's chain under the planner
@@ -1722,6 +1766,8 @@ export CONTEXTPLAY_PLANNER_EXECUTABLE="$HOME/.contextplay-plan/bin/contextplay-p
       "inferences": 1,
 ```
 
+![Terminal showing this command and its output](screenshots/term-66e37162fc08.png)
+
 ```sh
 .venv-langchain/bin/python scripts/replay.py langchain workflow --compare | grep -E '"(scope|budget|result|inferences)"'
 ```
@@ -1734,6 +1780,8 @@ export CONTEXTPLAY_PLANNER_EXECUTABLE="$HOME/.contextplay-plan/bin/contextplay-p
       "result": "Close the survey gate at 06:40.",
       "inferences": 2,
 ```
+
+![Terminal showing this command and its output](screenshots/term-e75a0d40d481.png)
 
 In each report the first `result` is the baseline arm and the second is the candidate arm. Prompt scope ran one model call in each arm, so the planner's budget was 2. Workflow scope ran two in each arm, so the budget was 4.
 
@@ -1751,6 +1799,8 @@ Pass your own wording with `--edit`.
       "result": "Hold the survey gate at 06:40.",
       "inferences": 1,
 ```
+
+![Terminal showing this command and its output](screenshots/term-af851e19f040.png)
 
 ### Change an edit
 

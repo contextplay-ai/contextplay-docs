@@ -34,6 +34,8 @@ python3 -m venv .venv
 {"config":"config.yaml","status":"initialized","worker":"contextplay[worker]==0.1.0"}
 ```
 
+![Terminal showing this command and its output](screenshots/term-0499e5f6e71b.png)
+
 The first line clears settings that would point the command at a remote service. `contextplay init` writes the workspace and prints the one line above. The last two lines install the worker, the Python package that runs the sample workflow when you replay it. Run `init` before you create `.venv`, because `init` only writes into an empty directory.
 
 The sample workflow makes a slide in three steps. **Outline** is a model call that extracts a topic from a brief. **Title** is a model call that writes a title. **Layout** is a plain function that checks whether the title fits on one line.
@@ -49,6 +51,8 @@ contextplay serve
 ```text
 ContextPlay at http://127.0.0.1:8417
 ```
+
+![Terminal showing this command and its output](screenshots/term-58cd53d4c9a2.png)
 
 Open `http://127.0.0.1:8417/slides.html` in a browser. The address `127.0.0.1` means the server listens only on your own machine.
 

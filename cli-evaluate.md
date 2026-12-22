@@ -28,6 +28,8 @@ contextplay api channel > channel.json
 generation 1 | Write a descriptive title.
 ```
 
+![Terminal showing this command and its output](screenshots/term-ffd207c89ef7.png)
+
 **If it does not match** you are in another directory, or you have already released something. Start again with a new workspace.
 
 ## 1. Save the edit as a draft
@@ -45,6 +47,8 @@ instruction Write a short title. | include_audience True
 base_revision 93fda5c69e0d -> revision 15e40f5ae311
 replace /title/instruction: Write a descriptive title. -> Write a short title.
 ```
+
+![Terminal showing this command and its output](screenshots/term-594ca2a57006.png)
 
 What this shows:
 
@@ -86,6 +90,8 @@ replace /title/include_audience: True -> False
 replace /title/instruction: Write a descriptive title. -> Write a question.
 ```
 
+![Terminal showing this command and its output](screenshots/term-cae0c2b4ce15.png)
+
 Two settings changed, so the draft lists two changes and has another revision.
 
 Replay a saved draft with `--draft`. It replaces `--prompt`, `--file` and `--include-audience`, and you cannot combine it with them.
@@ -100,6 +106,8 @@ baseline | A practical introduction to keyboard shortcuts for beginners
 candidate | How do you use keyboard shortcuts?
 ```
 
+![Terminal showing this command and its output](screenshots/term-f14eebcbb3a6.png)
+
 The candidate is a question, and it no longer names the audience.
 
 List the drafts the workspace holds. The newest comes first.
@@ -113,6 +121,8 @@ contextplay api drafts > drafts.json
 0e38bd2a6d90 | Write a question. | include_audience False
 15e40f5ae311 | Write a short title. | include_audience True
 ```
+
+![Terminal showing this command and its output](screenshots/term-e41ad8eaec1e.png)
 
 `api` reads a part of the workspace by name. [Release and roll back](cli-release.md) covers it in full.
 
@@ -132,6 +142,8 @@ base_revision 93fda5c69e0d
 title {'include_audience': True, 'instruction': 'Write a short title.'}
 ```
 
+![Terminal showing this command and its output](screenshots/term-6ad09c58c2e7.png)
+
 What this shows: the `id` of a version is its revision. Because the revision is a digest of the content, two versions with the same content are the same version. Lock the draft again and nothing new appears.
 
 ```sh
@@ -144,6 +156,8 @@ contextplay api versions > versions.json
 15e40f5ae311 | Write a short title.
 93fda5c69e0d | Write a descriptive title.
 ```
+
+![Terminal showing this command and its output](screenshots/term-d8f8dfe85d45.png)
 
 There are two versions: yours, and the one the workspace started with.
 
@@ -160,6 +174,8 @@ contextplay api datasets > datasets.json
 titles-dev | development | version 1 | ['Keyboard shortcuts: Tips', 'Page layout: Tips', 'Color themes: Tips']
 titles-holdout | holdout | version 1 | ['Text styles: Tips', 'Chart labels: Tips', 'Font size: Tips']
 ```
+
+![Terminal showing this command and its output](screenshots/term-a592c9c958fe.png)
 
 The `split` says what a dataset is for.
 
@@ -187,6 +203,8 @@ contextplay search > search.json
 winner 15e40f5ae311 on titles-dev version 1
 ```
 
+![Terminal showing this command and its output](screenshots/term-b12dbb39585b.png)
+
 What this shows:
 
 - Each line is one trial: one candidate run on every case. For each case the whole workflow ran, in workflow scope.
@@ -204,6 +222,8 @@ d1 | Keyboard shortcuts | fits True | audience_kept False | passed False
 d2 | Page layout | fits True | audience_kept False | passed False
 d3 | Color themes | fits True | audience_kept False | passed False
 ```
+
+![Terminal showing this command and its output](screenshots/term-06ddd0dbb5f5.png)
 
 The titles fit, but they lost the audience, and the grader requires it. Step 10 lists everything the grader checks.
 
@@ -225,6 +245,8 @@ call=$(.venv/bin/python -c 'import json; print(json.load(open("layout-run.json")
 slides/title | {'audience': 'designers', 'brief': 'Page layout: Margins and grids.'} | Page layout for designers
 ```
 
+![Terminal showing this command and its output](screenshots/term-b9fe065cc49b.png)
+
 Now save it. `--dataset` names the dataset and is required. `--label` is optional. It records the exact title you expect for this case.
 
 ```sh
@@ -237,6 +259,8 @@ titles-dev version 2 | 4 cases
 {'audience': 'designers', 'brief': 'Page layout: Margins and grids.'} | label Page layout for designers
 ```
 
+![Terminal showing this command and its output](screenshots/term-f3001713812f.png)
+
 What this shows: `titles-dev` now has four cases and is at version 2. Every added case makes a new version of the dataset. The old version stays readable under the name `titles-dev@1`.
 
 The holdout dataset does not accept cases.
@@ -248,6 +272,8 @@ contextplay case "$call" --dataset titles-holdout
 ```text
 {"code":"POLICY_DENIED","message":"Saved cases may only be appended to a current development dataset","trace_id":"<id>"}
 ```
+
+![Terminal showing this command and its output](screenshots/term-55906b70b4c4.png)
 
 ## 7. Search again on the larger dataset
 
@@ -264,6 +290,8 @@ contextplay search > search.json
 winner 15e40f5ae311 on titles-dev version 2
 ```
 
+![Terminal showing this command and its output](screenshots/term-23d7316e6333.png)
+
 The same candidate wins, now on four cases, one of them with a label.
 
 `--dataset` chooses the dataset. Name an old version to repeat an earlier search exactly.
@@ -277,6 +305,8 @@ contextplay search --dataset titles-dev@1 > search-v1.json
 ['0 of 3', '0 of 3', '3 of 3', '0 of 3'] on titles-dev version 1
 ```
 
+![Terminal showing this command and its output](screenshots/term-277deee8d226.png)
+
 `search` refuses the holdout dataset. Choosing a candidate on holdout cases would spoil them.
 
 ```sh
@@ -286,6 +316,8 @@ contextplay search --dataset titles-holdout
 ```text
 {"code":"POLICY_DENIED","message":"Search may use development evidence only","trace_id":"<id>"}
 ```
+
+![Terminal showing this command and its output](screenshots/term-696be409931f.png)
 
 ## 8. Evaluate the version on the holdout dataset
 
@@ -305,6 +337,8 @@ h2 True | Chart labels for beginners
 h3 True | Font size for beginners
 ```
 
+![Terminal showing this command and its output](screenshots/term-ca7079a9b50e.png)
+
 All three holdout cases pass. Now read what makes this result evidence.
 
 ```sh
@@ -323,6 +357,8 @@ model: offline
 grader: title-rubric-v1
 policy: c4dedd053061
 ```
+
+![Terminal showing this command and its output](screenshots/term-d47cb8c56b2b.png)
 
 | Field | Meaning |
 | --- | --- |
@@ -353,6 +389,8 @@ Color themes | A practical introduction to color themes for beginners -> Color t
 Page layout | A practical introduction to page layout for designers -> Page layout for designers
 ```
 
+![Terminal showing this command and its output](screenshots/term-3269d6799ac0.png)
+
 `delta_passed` is the candidate's passes minus the baseline's. Each row starts with the topic of its case. The last row is the case you saved.
 
 ### Evaluate an edit you have not saved
@@ -371,6 +409,8 @@ h2 False | How do you use chart labels?
 h3 False | How do you use font size?
 ```
 
+![Terminal showing this command and its output](screenshots/term-583f4ee1c2e0.png)
+
 The revision is the one your second draft had. The question fails every case. With no option at all, `evaluate` scores `draft_prompt` from `config.yaml`.
 
 ## 9. Gate a script with `--check`
@@ -388,6 +428,8 @@ echo "exit code $?"
 exit code 0
 ```
 
+![Terminal showing this command and its output](screenshots/term-9a46ff74e77e.png)
+
 A failing evaluation exits with 1. The report is still written, so you can read why.
 
 ```sh
@@ -401,6 +443,8 @@ exit code 1
 0 of 3
 ```
 
+![Terminal showing this command and its output](screenshots/term-1716cccd717b.png)
+
 The same evaluation without `--check` exits with 0.
 
 ```sh
@@ -411,6 +455,8 @@ echo "exit code $?"
 ```text
 exit code 0
 ```
+
+![Terminal showing this command and its output](screenshots/term-a56bd180f804.png)
 
 An evaluation that cannot run also exits with 1. This time there is no report. The error goes to standard error as one JSON line.
 
@@ -423,6 +469,8 @@ echo "exit code $?"
 {"code":"NOT_FOUND","message":"The requested project object does not exist","trace_id":"<id>"}
 exit code 1
 ```
+
+![Terminal showing this command and its output](screenshots/term-f89de4b13201.png)
 
 A command line that breaks the option rules exits with 2 before anything runs.
 
@@ -439,6 +487,8 @@ Usage: contextplay evaluate --revision <REVISION>
 For more information, try '--help'.
 exit code 2
 ```
+
+![Terminal showing this command and its output](screenshots/term-cde173880bb0.png)
 
 | Exit code | Meaning | Where the detail is |
 | --- | --- | --- |
@@ -460,6 +510,8 @@ fi
 gate passed
 ```
 
+![Terminal showing this command and its output](screenshots/term-72b615e41b21.png)
+
 `evaluation.json` now holds the newest passing evidence for your revision. The release page reads it.
 
 ## 10. Know what the grader measures
@@ -479,6 +531,8 @@ A practical introduction to text styles for beginners
 How do you use text styles?
   fits True | audience_kept False | topic_kept True | label_match True | passed False
 ```
+
+![Terminal showing this command and its output](screenshots/term-948de633fcb5.png)
 
 The long title keeps the audience and the topic but does not fit. The question fits but drops the audience. A case passes only when every check holds.
 
@@ -512,6 +566,8 @@ exit code 0
 titles-dev version 1 | 3 of 3
 ```
 
+![Terminal showing this command and its output](screenshots/term-095dffa1176d.png)
+
 See a label fail. Save the same call again with a label the workflow does not produce. A case cannot be removed afterwards, so this changes `titles-dev` for good. The release page does not depend on it.
 
 ```sh
@@ -527,6 +583,8 @@ titles-dev version 3 | 4 of 5
 Page layout for designers | label Layout basics | label_match False
 ```
 
+![Terminal showing this command and its output](screenshots/term-378ae2a04450.png)
+
 The version before the bad label still passes. Pin it by name.
 
 ```sh
@@ -537,6 +595,8 @@ echo "exit code $?"
 ```text
 exit code 0
 ```
+
+![Terminal showing this command and its output](screenshots/term-596f2ef1fce8.png)
 
 ## If something went wrong
 

@@ -32,6 +32,8 @@ export CONTEXTPLAY_PLANNER_EXECUTABLE="$HOME/.contextplay-plan/bin/contextplay-p
 Open the survey gate at 06:40.
 ```
 
+![Terminal showing this command and its output](screenshots/term-8a3b1cceca6f.png)
+
 The `uv` lines print their own progress first. The last line is the app's answer.
 
 Here are the pieces this page uses.
@@ -69,6 +71,8 @@ grep -E '"(scope|result|saved_sha256)"' run.json
   "saved_sha256": "<receipt>"
 ```
 
+![Terminal showing this command and its output](screenshots/term-5ed6e1b9d1e4.png)
+
 What this shows:
 
 - The replay ran in workflow scope, so the whole app ran: the graph, `extract`, then the writer with the edit applied.
@@ -101,6 +105,8 @@ cat handoff.json
 }
 ```
 
+![Terminal showing this command and its output](screenshots/term-ecfb8838e3ad.png)
+
 What this shows:
 
 | Field | Meaning |
@@ -129,6 +135,8 @@ The file is readable by anyone who can open it. The launcher creates it so that 
 0o600
 ```
 
+![Terminal showing this command and its output](screenshots/term-79a0ace282db.png)
+
 `0o600` means read and write for the owner, and nothing for anyone else. That limits who can open the file on this machine. It does not hide the contents: the time and the board entry are in plain text.
 
 ## 3. Keep the receipt
@@ -145,6 +153,8 @@ test "$receipt" = "$(shasum -a 256 handoff.json | cut -d ' ' -f 1)" && echo "rec
 ```text
 receipt matches file
 ```
+
+![Terminal showing this command and its output](screenshots/term-d8ed0dda937b.png)
 
 What this shows:
 
@@ -173,6 +183,8 @@ Use the saved input in prompt scope. Prompt scope runs the edited call alone. Th
       "inferences": 1,
       "writer_request_sha256": "2c2a357fa4fcb702421dc9542ccf2448c5c54c82257fd000cc24218ec314f584",
 ```
+
+![Terminal showing this command and its output](screenshots/term-fe75beed77af.png)
 
 What this shows:
 
@@ -209,6 +221,8 @@ You can also use the saved input in workflow scope. The launcher starts the app 
       "writer_request_sha256": "2c2a357fa4fcb702421dc9542ccf2448c5c54c82257fd000cc24218ec314f584",
 ```
 
+![Terminal showing this command and its output](screenshots/term-2d44ce66a647.png)
+
 What this shows:
 
 - The whole app ran again: two model calls in the one arm.
@@ -229,6 +243,8 @@ A saved input is not tied to the edit that was running when you saved it. Pass `
       "result": "Open the survey gate at 06:40.",
       "result": "Inspect the gate at 06:40.",
 ```
+
+![Terminal showing this command and its output](screenshots/term-4df285479162.png)
 
 What this shows:
 
@@ -257,6 +273,8 @@ Experiment refused. Check the pinned script, dependencies, planner, inputs and b
 exit code: 2
 ```
 
+![Terminal showing this command and its output](screenshots/term-48f6fe79223c.png)
+
 What this shows:
 
 - The copy now says `07:40`.
@@ -279,6 +297,8 @@ Experiment refused. Check the pinned script, dependencies, planner, inputs and b
 Experiment refused. Check the pinned script, dependencies, planner, inputs and budget.
 ```
 
+![Terminal showing this command and its output](screenshots/term-36e1131e0af3.png)
+
 | Command | Why it is refused |
 | --- | --- |
 | First | The receipt is not the digest of the file. |
@@ -295,6 +315,8 @@ The original file with the right receipt still works. A refusal changes nothing.
       "result": "Close the survey gate at 06:40.",
 ```
 
+![Terminal showing this command and its output](screenshots/term-393d6917a0d9.png)
+
 ## 8. See what the receipt cannot protect
 
 The receipt detects a changed file. It cannot detect a changed file whose receipt was changed too. Anyone who controls both can replace both.
@@ -309,6 +331,8 @@ forged=$(shasum -a 256 tampered.json | cut -d ' ' -f 1)
 ```text
       "result": "Close the survey gate at 07:40.",
 ```
+
+![Terminal showing this command and its output](screenshots/term-e7a039c17275.png)
 
 What this shows:
 
@@ -325,6 +349,8 @@ echo "exit code: $?"
 Experiment refused. Check the pinned script, dependencies, planner, inputs and budget.
 exit code: 2
 ```
+
+![Terminal showing this command and its output](screenshots/term-a229e617764b.png)
 
 The file's `entry` still says `North Pier low tide: 06:40.` The app extracted `06:40` from it. The file claims the handoff was `07:40`. The two disagree, so the replay is refused.
 
@@ -359,6 +385,8 @@ ls handoff.json run.json tampered.json 2>/dev/null | wc -l | tr -d ' '
 0
 ```
 
+![Terminal showing this command and its output](screenshots/term-c562c839ffa0.png)
+
 ## Try it yourself
 
 Save the handoff for a different board entry, then replay the writer from it.
@@ -378,6 +406,8 @@ rm quay.json quay-run.json
       "result": "Close the survey gate at 17:25.",
 ```
 
+![Terminal showing this command and its output](screenshots/term-db92c90df7a1.png)
+
 Then watch a saved input expire. Copy the app and its profile, and shorten the lifetime in the copy from one hour to two seconds. `--profile` tells the launcher to use the copy. Save, replay at once, wait three seconds, and replay again.
 
 ```sh
@@ -396,6 +426,8 @@ rm -r my-app short.json short-run.json
       "result": "Close the survey gate at 06:40.",
 Experiment refused. Check the pinned script, dependencies, planner, inputs and budget.
 ```
+
+![Terminal showing this command and its output](screenshots/term-e252ef47e59b.png)
 
 The first replay ran inside the two seconds. The second came after the file expired, so it was refused. The file and the receipt were both untouched.
 

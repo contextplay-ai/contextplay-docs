@@ -125,6 +125,8 @@ Museum.class
 ai
 ```
 
+![Terminal showing this command and its output](screenshots/term-260d88c9f762.png)
+
 What this shows. `javac` printed nothing, which means the compile succeeded. `ls` shows the compiled example, `Museum.class`, and the `ai` directory that holds the compiled `ai.contextplay.ObservationRecorder`.
 
 | Flag | Meaning |
@@ -185,6 +187,8 @@ jdk java -cp tmp/museum Museum prompt | pyr -m json.tool
     ]
 }
 ```
+
+![Terminal showing this command and its output](screenshots/term-16401ac58d3d.png)
 
 `<recorder id>` and `<run id>` are random UUIDs. They change on every run. Each `<milliseconds>` is a small number that also varies. In these runs the provider attempt took 0 or 1 millisecond and the model call 1 or 2.
 
@@ -348,6 +352,8 @@ id call parent kind     attempt status     boundary       path
 14 1    -      graph    0       complete   framework_hook museum
 ```
 
+![Terminal showing this command and its output](screenshots/term-ef1a454bed7c.png)
+
 What this shows. The first four lines are the app's fields. The researcher looked up the catalog once, and the writer staged one message.
 
 The table has nine events. The script shows the counter at the end of each ID and hides the random part.
@@ -387,6 +393,8 @@ id call parent kind     attempt status     boundary       path
 8  1    -      graph    0       complete   framework_hook museum
 ```
 
+![Terminal showing this command and its output](screenshots/term-d7c323080316.png)
+
 ```sh
 jdk java -cp tmp/museum Museum tools | pyr tmp/events.py
 ```
@@ -402,6 +410,8 @@ id call parent kind     attempt status     boundary       path
 6  4    1      model    0       complete   framework_hook museum > answer
 7  1    -      graph    0       complete   framework_hook museum
 ```
+
+![Terminal showing this command and its output](screenshots/term-6bd41a79472b.png)
 
 What this shows. `chain` runs two model calls inside the graph. `tools` looks up the catalog once and then answers. All four lessons give the same answer.
 
@@ -472,6 +482,8 @@ id call parent kind     attempt status     boundary       path
 4  1    -      model    0       complete   framework_hook writer
 ```
 
+![Terminal showing this command and its output](screenshots/term-abb458459654.png)
+
 What this shows.
 
 - The model call `writer` has two provider rows. Attempt `1` ended with **error**, because the lambda threw. Attempt `2` ended with **complete**. The recorder numbers attempts in the order they start. Your code decides whether to retry.
@@ -520,6 +532,8 @@ id call parent kind     attempt status     boundary       path
 3  1    -      model    0       complete   framework_hook answer
 ```
 
+![Terminal showing this command and its output](screenshots/term-bbba513aca88.png)
+
 The provider event has an extra `stream` object: how many chunks arrived, whether their sequence numbers were contiguous, whether a final marker was seen, and whether the stream reached its end. With a gap, `sequence_ok` is `false` and the status is **incomplete**. No chunk content is recorded. [Streaming capture](example-streaming.md) covers the same idea in Python and Node.js.
 
 ### Ask for a lesson that does not exist
@@ -532,6 +546,8 @@ jdk java -cp tmp/museum Museum guide
 Exception in thread "main" java.lang.IllegalArgumentException: choose prompt, chain, tools, or team
 	at Museum.run(Museum.java:42)
 ```
+
+![Terminal showing this command and its output](screenshots/term-32aecac618a7.png)
 
 The program rejects the name with an exception. The lines after these two are the rest of the stack trace.
 

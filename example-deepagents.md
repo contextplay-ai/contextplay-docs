@@ -224,6 +224,8 @@ if __name__ == "__main__":
 Check the tide board before opening North Pier.
 ```
 
+![Terminal showing this command and its output](screenshots/term-d021e00f069e.png)
+
 One model call ran. No tool ran.
 
 ### 1.2 Observe it without changing the code
@@ -238,6 +240,8 @@ The launcher `scripts/observe.py` runs an unchanged script once and counts calls
 Check the tide board before opening North Pier.
 ContextPlay deepagents · complete · graph=1, model=1 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-ab5c92e9132d.png)
 
 | Part | Meaning |
 | --- | --- |
@@ -348,6 +352,8 @@ model complete reminder
 fields: attempt, boundary, duration_ms, fidelity, format, framework, id, invocation_id, kind, messages_digest, path, run_id, status
 ```
 
+![Terminal showing this command and its output](screenshots/term-6fba80b7098d.png)
+
 What this shows:
 
 - Line 1 is the answer, unchanged by the hook.
@@ -442,6 +448,8 @@ workflow candidate ['reminder'] visited=True -> Reminder: Check the tide board b
 model events after workflow scope: 2
 candidate request: {'system': 'Draft concise field reminders. Start with the word Reminder.', 'user': 'Draft a reminder for North Pier.'}
 ```
+
+![Terminal showing this command and its output](screenshots/term-0dcd1437a22e.png)
 
 What this shows:
 
@@ -554,6 +562,8 @@ if __name__ == "__main__":
 Low tide is at 06:40.
 ```
 
+![Terminal showing this command and its output](screenshots/term-21cb911f9460.png)
+
 The question shares six words with `tide-notes`, four with `wind-notes` and three with `gate-rules`. So the retriever returns `tide-notes`, and the answer comes from it.
 
 ### 2.2 Add observation to the RAG agent
@@ -637,6 +647,8 @@ read  complete search_notes > memory  source=tide-notes
 tool  complete search_notes
 model complete guide
 ```
+
+![Terminal showing this command and its output](screenshots/term-ecb28ba0a6e7.png)
 
 | Order | Event | Why it appears here |
 | ---: | --- | --- |
@@ -723,6 +735,8 @@ retrievals after workflow scope: 2
 candidate system: Quote the note and name its source.
 candidate user: Question: When is low tide at North Pier? | Notes: [tide-notes] North Pier low tide is at 06:40.
 ```
+
+![Terminal showing this command and its output](screenshots/term-54e23968cc17.png)
 
 What this shows:
 
@@ -814,6 +828,8 @@ North Pier: low tide at 06:40.
 North Pier: low tide at 06:40.
 ContextPlay deepagents · complete · graph=1, model=2, tool=1 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-0d968baa6b8b.png)
 
 The launcher counts two model calls and one tool call: ask, run, answer.
 
@@ -922,6 +938,8 @@ tool  complete read_tide_board
 model complete survey
 ```
 
+![Terminal showing this command and its output](screenshots/term-e2ae24553203.png)
+
 | Order | Event | Meaning |
 | ---: | --- | --- |
 | 1 | `model … survey` | The first model call finished. It asked for the tool. |
@@ -993,6 +1011,8 @@ workflow candidate ['report'] visited=True -> NORTH PIER: LOW TIDE AT 06:40.
 tool events after workflow scope: 2
 candidate request: {'system': 'Report the reading in capitals.', 'user': 'low tide at 06:40'}
 ```
+
+![Terminal showing this command and its output](screenshots/term-5ef09d25fc7a.png)
 
 What this shows:
 
@@ -1081,6 +1101,8 @@ if __name__ == "__main__":
 North Pier: low tide at 06:40, gate window 06:10 to 07:10.
 ```
 
+![Terminal showing this command and its output](screenshots/term-c3851f7992be.png)
+
 Three model calls ran: one to ask for each tool and one to answer. A real model chooses tools by reading their descriptions. This stand-in follows `decide`.
 
 ### 4.2 Add observation to the two-tool agent
@@ -1133,6 +1155,8 @@ model complete survey
 tool  complete gate_window
 model complete survey
 ```
+
+![Terminal showing this command and its output](screenshots/term-522c4a138aeb.png)
 
 | Order | Event | Meaning |
 | ---: | --- | --- |
@@ -1209,6 +1233,8 @@ workflow candidate ['report'] visited=True -> North Pier: gate window 06:10 to 0
 tool events after workflow scope: 4
 candidate request: {'system': 'Report only the gate window.', 'user': 'low tide at 06:40\ngate window 06:10 to 07:10'}
 ```
+
+![Terminal showing this command and its output](screenshots/term-9752c7f43d65.png)
 
 What this shows:
 
@@ -1344,6 +1370,8 @@ Open the survey gate at 06:40. Window: 06:10 to 07:10.
 ContextPlay deepagents · complete · graph=1, model=7, tool=4 · dropped=0 · run <run id>
 ```
 
+![Terminal showing this command and its output](screenshots/term-09bbb869730f.png)
+
 Follow one run. The dispatcher starts the surveyor, which reads the board and answers `06:40`. The dispatcher starts the gatekeeper with `06:40`, which answers `06:10 to 07:10`. The dispatcher writes the instruction.
 
 The launcher counts seven model calls and four tool calls. Two of the four are `task`. It reports `graph=1`, although three agents ran. Its profile counts a graph when Python enters the graph's `invoke` method. In this version of Deep Agents the `task` tool runs a compiled subagent through the graph's `stream` method, which the profile does not list. The launcher also cannot say which calls belong to which agent. Hooks can.
@@ -1448,6 +1476,8 @@ tool  complete task
 model complete dispatcher
 ```
 
+![Terminal showing this command and its output](screenshots/term-db8a26c859f8.png)
+
 | Order | Event | Meaning |
 | ---: | --- | --- |
 | 1 | `model … dispatcher` | The dispatcher asked for `task`, naming the surveyor. |
@@ -1543,6 +1573,8 @@ window request: {'system': 'Return the gate window.', 'user': '06:10 to 07:10'}
 dispatch request: {'system': 'Close the survey gate', 'user': '06:40\n06:10 to 07:10'}
 ```
 
+![Terminal showing this command and its output](screenshots/term-f66f0d33a9ac.png)
+
 What this shows:
 
 - Prompt scope ran one step, `dispatch`, from the saved handoffs. No agent was built: zero events.
@@ -1589,6 +1621,8 @@ The repository has one more standalone app, `deepagents/standalone/chain.py`. Tw
       "writer_request_sha256": "1acb4611048c22e12907be3620c16a2ec945c1e311dbdbc51e4f39c29f108560",
 ```
 
+![Terminal showing this command and its output](screenshots/term-d0f35fb57eb0.png)
+
 In each report the first result is the baseline and the second is the candidate. `inferences` counts model calls per arm: one in prompt scope, two in workflow scope. The `writer_request_sha256` digests match across the two scopes, so the second agent received the same request either way. `chain.py` was not edited. This launcher replays only apps with that two-call shape and a reviewed profile.
 
 ### Break the seam on purpose
@@ -1629,6 +1663,8 @@ workflow baseline  ['survey', 'window'] visited=False -> Open the survey gate at
 workflow candidate ['survey', 'window'] visited=False -> Open the survey gate at 06:40. Window: 06:10 to 07:10.
 ```
 
+![Terminal showing this command and its output](screenshots/term-d4f17db8006c.png)
+
 The dispatcher's model answered with the plain `dispatch` function. `Experiment` never saw that call. The candidate still says `Open`, the steps list has no `dispatch`, and no error is raised. `visited=False` is the only signal.
 
 The same thing happens if you pass a real chat model straight to `create_deep_agent`. The model calls its provider directly, `invoke` is never called, and the edit never applies. To compare edits with a real model, keep a seam model in the agent and put the provider call in `infer`.
@@ -1656,6 +1692,8 @@ ContextPlay events: model, read, tool, model
 Visitor information: Orbit opens at 10:30 in Hall B.
 ContextPlay events: model, model, tool, model, tool, model
 ```
+
+![Terminal showing this command and its output](screenshots/term-009374463801.png)
 
 | Lesson | Hook to find in the file | Same shape as |
 | --- | --- | --- |

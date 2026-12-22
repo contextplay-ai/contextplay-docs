@@ -30,6 +30,8 @@ uv pip install --python .venv-python/bin/python -r python/standalone/requirement
 sdk 0.1.0
 ```
 
+![Terminal showing this command and its output](screenshots/term-c1ee39684beb.png)
+
 The last line proves the SDK is installed in `.venv-python`. The two `uv` commands also print progress lines, which are left out here.
 
 ## 1. Run the quickstart
@@ -47,6 +49,8 @@ Full workflow      Today: Orbit opens at 10:30 in Hall B.
 Saved input        Today: Orbit opens at 10:30 in Hall B.
 Changed input      rejected before inference
 ```
+
+![Terminal showing this command and its output](screenshots/term-d05ee3f4f622.png)
 
 What this shows: Each line is one way of running the same app.
 
@@ -166,6 +170,8 @@ Before you change anything, see what the app does today.
 Visitor information: Orbit opens at 10:30 in Hall B.
 ```
 
+![Terminal showing this command and its output](screenshots/term-b953b8dca4ae.png)
+
 What this shows: Both steps ran with the wording in `RELEASE`. No edit was passed, so nothing was changed. This is the same answer as the `Released answer` line in step 1.
 
 ## 5. Try one edit on one call
@@ -216,6 +222,8 @@ Now run only the `answer` step, twice: once with today's wording and once with y
   }
 }
 ```
+
+![Terminal showing this command and its output](screenshots/term-c7ba6fcace91.png)
 
 What this shows: The report has two top-level blocks, `baseline` and `candidate`. Each block is an arm: one complete run.
 
@@ -305,6 +313,8 @@ Try other wording. The second word after the file name replaces `Today: `. Keep 
     "result": "Welcome: Orbit opens at 10:30 in Hall B.",
 ```
 
+![Terminal showing this command and its output](screenshots/term-53e6ae09a959.png)
+
 The baseline is the same as before. Only the candidate follows your wording.
 
 Then edit a field that does not exist. In `first_report.py`, change `Edit("answer", "prefix", wording)` to `Edit("answer", "tone", wording)` and run the file again.
@@ -316,6 +326,8 @@ Then edit a field that does not exist. In `first_report.py`, change `Edit("answe
 ```text
 ValueError: unknown step or field
 ```
+
+![Terminal showing this command and its output](screenshots/term-6ff7a07b950a.png)
 
 An edit can only change a field that the release already has. Change `"tone"` back to `"prefix"` before you go on.
 

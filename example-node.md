@@ -33,6 +33,8 @@ node -p "require('./node_modules/contextplay/package.json').version"
 0.1.0
 ```
 
+![Terminal showing this command and its output](screenshots/term-2306eb8f64d0.png)
+
 `npm install` also prints a line such as `added 1 package`. The package has no dependencies of its own. The last command is a **Check**: it prints the installed version.
 
 Run every command on this page from `museum-node`.
@@ -123,6 +125,8 @@ node my-app/1-prompt.mjs
 ```text
 Orbit opens at 10:30 in Hall B.
 ```
+
+![Terminal showing this command and its output](screenshots/term-db58e3105d51.png)
 
 What this shows. The app works with no ContextPlay code in it. The instruction did not ask for an opening, so the answer is the fact.
 
@@ -253,6 +257,8 @@ observed answer: Orbit opens at 10:30 in Hall B.
 ]
 same request as the baseline call: true
 ```
+
+![Terminal showing this command and its output](screenshots/term-f86012837185.png)
 
 The first JSON object is the replay report. It has two arms, `baseline` and `candidate`. Each arm has the same fields.
 
@@ -435,6 +441,8 @@ retrieved: [
 answer: Orbit opens at 10:30 in Hall B.
 ```
 
+![Terminal showing this command and its output](screenshots/term-6d6b764359ee.png)
+
 What this shows. The question words of four letters or more are `when`, `does`, `orbit` and `open`. The first document contains two of them, so it ranks first. The second document contains one. The model was told to use the first source only, so the answer is the opening time.
 
 ### 2.4 Add ContextPlay to the retrieval app
@@ -512,6 +520,8 @@ observation
   answer turn 1 complete metadata 939e166f3897
   events: 1 delivered: 1
 ```
+
+![Terminal showing this command and its output](screenshots/term-83197f40c575.png)
 
 What this shows.
 
@@ -610,6 +620,8 @@ answer: Orbit opens at 10:30 in Hall B.
 tool calls: [ 'lookupHours(Orbit)' ]
 ```
 
+![Terminal showing this command and its output](screenshots/term-16253abf1c20.png)
+
 What this shows. The model asked for `lookupHours` with `Orbit`, the app ran the tool once, and the model answered with the result.
 
 ### 3.3 Add ContextPlay to the single-tool agent
@@ -688,6 +700,8 @@ observation
   answer turn 1 complete metadata b8d8bb0b30df
   events: 2 delivered: 2
 ```
+
+![Terminal showing this command and its output](screenshots/term-a2206b40bb33.png)
 
 What this shows.
 
@@ -791,6 +805,8 @@ answer: Orbit opens at 10:30 in Hall B. A ticket for Orbit costs 12 credits.
 tool calls: [ 'lookupHours(Orbit)', 'lookupTicket(Orbit)' ]
 ```
 
+![Terminal showing this command and its output](screenshots/term-45df7d0e81f9.png)
+
 What this shows. The agent took three turns: hours, ticket, finish. Then `answer` joined the two notes.
 
 ### 4.3 Add ContextPlay to the two-tool agent
@@ -883,6 +899,8 @@ observation
   answer turn 1 complete metadata af3ba8444273
   events: 4 delivered: 4
 ```
+
+![Terminal showing this command and its output](screenshots/term-385fdc1dd9fe.png)
 
 What this shows.
 
@@ -1015,6 +1033,8 @@ tool calls: [
 ]
 ```
 
+![Terminal showing this command and its output](screenshots/term-1cd6a188ccfe.png)
+
 What this shows. The researcher called its two tools and finished. The writer called `greeting` and finished. The baseline writer instruction does not mention a sign-off, so `signOff` did not run.
 
 ### 5.3 Add ContextPlay to the team
@@ -1120,6 +1140,8 @@ observation
   events: 5 delivered: 5
 ```
 
+![Terminal showing this command and its output](screenshots/term-b4169b6c5ad5.png)
+
 What this shows.
 
 - Writer edit, prompt scope. One writer call ran in each arm. The baseline finishes with the reply. The candidate asks for the `signOff` tool instead. Prompt scope stops there: it does not run the tool or the writer's next turn. No tool ran.
@@ -1159,6 +1181,8 @@ Tides
   edited step ran: true
   tool calls: [ 'lookupHours(Tides)', 'lookupHours(Tides)' ]
 ```
+
+![Terminal showing this command and its output](screenshots/term-593fe7279292.png)
 
 The same edit, a different starting input. Workflow scope needs a new `entry` and nothing else, because the agent looks up the fact itself.
 
@@ -1207,6 +1231,8 @@ prompt scope without a saved input: prompt invocation inputs required
 workflow scope without an entry: workflow entry required
 an async model function: infer must be a synchronous callback
 ```
+
+![Terminal showing this command and its output](screenshots/term-ef4d149ed1b2.png)
 
 The last line is the limit that matters most. Most Node.js model clients are asynchronous, and `Experiment` does not accept an asynchronous model function. Inside a replay, use a deterministic or recorded stand-in, as every example on this page does.
 

@@ -30,6 +30,8 @@ evidence=$(.venv/bin/python -c 'import json; print(json.load(open("evaluation.js
 revision 15e40f5ae311 | holdout 3 of 3 | baseline_generation 1
 ```
 
+![Terminal showing this command and its output](screenshots/term-c763b63cdf57.png)
+
 **If it does not match** run step 9 of [Evaluate an edit](cli-evaluate.md) again. It writes `evaluation.json`.
 
 ## 1. Read the production channel
@@ -46,6 +48,8 @@ generation 1 | Write a descriptive title.
 revision 93fda5c69e0d
 ['bundle', 'generation', 'revision']
 ```
+
+![Terminal showing this command and its output](screenshots/term-d5730ce81d75.png)
 
 What this shows:
 
@@ -67,6 +71,8 @@ contextplay api audit > audit.json
 ```text
 1 initial 93fda5c69e0d | previous none | evidence no
 ```
+
+![Terminal showing this command and its output](screenshots/term-92ab241a8001.png)
 
 One entry: generation 1 was the `initial` state, with nothing before it.
 
@@ -95,6 +101,8 @@ echo "exit code $?"
 exit code 1
 ```
 
+![Terminal showing this command and its output](screenshots/term-3d2f4f8659b4.png)
+
 The message says what counts: passing evidence on every current holdout case. Development cases were used to choose the edit, so they cannot also clear it for release.
 
 There is also nothing to roll back to yet.
@@ -106,6 +114,8 @@ contextplay rollback --generation 1
 ```text
 {"code":"ROLLBACK_UNAVAILABLE","message":"No immediately previous revision is available","trace_id":"<id>"}
 ```
+
+![Terminal showing this command and its output](screenshots/term-3ac87269c119.png)
 
 Neither command changed the channel. Refusals print one JSON line and exit with code 1. The `trace_id` differs every time.
 
@@ -127,6 +137,8 @@ generation 2 | Write a short title.
 revision 15e40f5ae311
 ```
 
+![Terminal showing this command and its output](screenshots/term-9d3f65e75d89.png)
+
 What this shows: `promote` prints the new state of the channel. Production now points at your version, and the generation is 2.
 
 ## 5. See the release take effect
@@ -144,6 +156,8 @@ baseline | Keyboard shortcuts for beginners | single line
 candidate | Keyboard shortcuts for beginners | single line
 ```
 
+![Terminal showing this command and its output](screenshots/term-21e4a741f147.png)
+
 Both arms give the short title on a single line, and there is no divergence. The baseline arm runs the release, and the release is now the short instruction. The default candidate has nothing left to change.
 
 ## 6. Hit the stale-generation refusal
@@ -159,6 +173,8 @@ echo "exit code $?"
 {"code":"STALE_GENERATION","message":"The expected production pin is stale","trace_id":"<id>"}
 exit code 1
 ```
+
+![Terminal showing this command and its output](screenshots/term-ea2a717a96ac.png)
 
 `STALE_GENERATION` means: you said you were replacing generation 1, but the channel is no longer at generation 1. The command changed nothing.
 
@@ -189,6 +205,8 @@ generation 3 | Write a descriptive title.
 revision 93fda5c69e0d
 ```
 
+![Terminal showing this command and its output](screenshots/term-c9145833f0d0.png)
+
 What this shows: production is back on the original instruction. The generation did not go back to 1. It went forward to 3. A rollback is a new change that points at an old version. Nothing is erased.
 
 ## 8. Read the audit trail again
@@ -203,6 +221,8 @@ contextplay api audit > audit.json
 2 promote 15e40f5ae311 | previous 93fda5c69e0d | evidence yes
 3 rollback 93fda5c69e0d | previous 15e40f5ae311 | evidence no
 ```
+
+![Terminal showing this command and its output](screenshots/term-8e3be0483950.png)
 
 Each line is one generation: the action, the revision the channel moved to, the revision it moved from, and whether evidence was attached. The promotion carries evidence. The rollback does not.
 
@@ -219,6 +239,8 @@ contextplay api "evaluations/$used" > used.json
 titles-holdout | 3 of 3 | title-rubric-v1 | revision 15e40f5ae311
 ```
 
+![Terminal showing this command and its output](screenshots/term-9c417bba2179.png)
+
 ## 9. Promote again with fresh evidence
 
 You decide the release was right after all. The evidence from before is still stored. Use it with the current generation.
@@ -232,6 +254,8 @@ echo "exit code $?"
 {"code":"HOLDOUT_FAILED","message":"The pinned release requires passing evidence on every current holdout case","trace_id":"<id>"}
 exit code 1
 ```
+
+![Terminal showing this command and its output](screenshots/term-edcda2ba28e4.png)
 
 It is refused. The evidence did not get worse. It got old. An evaluation records the generation of production at the time it ran, and that evidence says `baseline_generation 1`. Production is at generation 3 now. Evidence is only accepted for the generation it was measured against.
 
@@ -248,6 +272,8 @@ contextplay promote "$revision" --evidence "$evidence" --generation 3 > after.js
 evidence baseline_generation 3
 generation 4 | Write a short title.
 ```
+
+![Terminal showing this command and its output](screenshots/term-b3b2fc60987a.png)
 
 In a script, this is the order to keep: read the generation, evaluate with `--check`, promote with that evidence and that generation. If anything moved in between, the promotion is refused and the script starts over.
 
@@ -278,6 +304,8 @@ datasets | list
 search | list
 evaluations | list
 ```
+
+![Terminal showing this command and its output](screenshots/term-92f22c69994c.png)
 
 | Endpoint | Returns |
 | --- | --- |
@@ -317,6 +345,8 @@ search | dict | 5 keys
 evaluations | dict | 17 keys
 ```
 
+![Terminal showing this command and its output](screenshots/term-f453e678a4aa.png)
+
 Each line shows the first part of the endpoint, the type of the answer, and its size. `runs/<run>/calls` is the one that returns a list: every call of one run. Unlike `contextplay calls`, it is not limited to the 50 newest calls.
 
 An endpoint is a path inside the project. A name the project does not have is refused, and so is a path that starts with `/` or contains `..`.
@@ -330,6 +360,8 @@ contextplay api /workspace
 {"code":"NOT_FOUND","message":"The requested project resource does not exist","trace_id":"<id>"}
 {"code":"CLI_ERROR","message":"Use a project-relative endpoint"}
 ```
+
+![Terminal showing this command and its output](screenshots/term-90a208e16491.png)
 
 ## 11. Change state through `api`
 
@@ -361,6 +393,8 @@ prompt 2 slides/title#title.instruction
 Write a descriptive title. -> Write a question.
 ```
 
+![Terminal showing this command and its output](screenshots/term-296aea8c96e3.png)
+
 The baseline in this plan is still the descriptive instruction. A replay of a recorded call starts from the bundle that call used, and `demo-title` was recorded before any release.
 
 Save a draft from YAML on standard input.
@@ -374,6 +408,8 @@ echo 'instruction: Write a question.' | contextplay api drafts - > api-draft.jso
 Write a question. | base_revision 15e40f5ae311
 ```
 
+![Terminal showing this command and its output](screenshots/term-71485e3549cd.png)
+
 The draft's base is the short-title version, because that is the release now.
 
 Fields are checked. A field the endpoint does not know is refused, and the message lists the ones it accepts.
@@ -386,6 +422,8 @@ echo '{"prompt":"Write a question."}' | contextplay api drafts -
 {"code":"INVALID_INPUT","message":"unknown field `prompt`, expected one of `instruction`, `include_audience`, `draft_id`, `revision`, `target`","trace_id":"<id>"}
 ```
 
+![Terminal showing this command and its output](screenshots/term-f545cb3b14ef.png)
+
 A change to the channel sent this way follows the same rules as `promote` and `rollback`. Leave out the generation and it is refused.
 
 ```sh
@@ -395,6 +433,8 @@ echo '{"action":"rollback"}' | contextplay api channels/production/transitions -
 ```text
 {"code":"PRECONDITION_REQUIRED","message":"Provide the expected generation","trace_id":"<id>"}
 ```
+
+![Terminal showing this command and its output](screenshots/term-0864ef370519.png)
 
 Add the generation and it goes through. This leaves production on the original instruction, which is a tidy place to end.
 
@@ -406,6 +446,8 @@ echo '{"action":"rollback","expected_generation":4}' | contextplay api channels/
 ```text
 generation 5 | Write a descriptive title.
 ```
+
+![Terminal showing this command and its output](screenshots/term-f373d4c08f04.png)
 
 Use the named commands when one exists. They are shorter, and `evaluate --check` gives you an exit code that `api evaluations` does not. Use `api` to read one thing, or from a tool that already builds JSON.
 
@@ -430,6 +472,8 @@ generation 6 | Write a short title.
 6 rollback 15e40f5ae311 | evidence no
 ```
 
+![Terminal showing this command and its output](screenshots/term-b6dd0bf9bfc1.png)
+
 Read generation 6 with care. `rollback` restores whatever came immediately before, and here that was the promoted version. It went back into production without new evidence. A rollback is always one step back. It is not "return to the last known good version".
 
 Pass a generation that is already behind. The channel is at generation 6.
@@ -441,6 +485,8 @@ contextplay rollback --generation 5
 ```text
 {"code":"STALE_GENERATION","message":"The expected production pin is stale","trace_id":"<id>"}
 ```
+
+![Terminal showing this command and its output](screenshots/term-e0c497897aee.png)
 
 ## If something went wrong
 

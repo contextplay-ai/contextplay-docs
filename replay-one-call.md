@@ -30,6 +30,8 @@ export CONTEXTPLAY_PLANNER_EXECUTABLE="$HOME/.contextplay-plan/bin/contextplay-p
 Open the survey gate at 06:40.
 ```
 
+![Terminal showing this command and its output](screenshots/term-8a3b1cceca6f.png)
+
 The `uv` lines print their own progress first. The last line is the app's answer.
 
 The `export` line lasts for the current terminal only. Run it again in every new terminal.
@@ -190,6 +192,8 @@ shasum -a 256 langgraph/standalone/chain.py
 abbfd45240425d8f5d917bf3c60745573e7e695db34e6098d9c47c00a8df6a7d  langgraph/standalone/chain.py
 ```
 
+![Terminal showing this command and its output](screenshots/term-678c2d7c8ae5.png)
+
 **Check** The first column equals the `sha256` line in the profile.
 
 ## 3. Run only the candidate
@@ -226,6 +230,8 @@ The command names the launcher script, the profile to use (`langgraph`) and the 
   }
 }
 ```
+
+![Terminal showing this command and its output](screenshots/term-b5c0f3edf96f.png)
 
 The answer is on the `result` line: **Close the survey gate at 06:40.** The app file did not change. The edit came from the profile.
 
@@ -284,6 +290,8 @@ The filter after the `|` keeps the lines you need for this step. Remove it to re
       "revision": "f676009289eacf84824a6e5801fcd38e3fee7eaf6016c55c9ac9a103c98fd8aa"
 ```
 
+![Terminal showing this command and its output](screenshots/term-194c3c9ecac7.png)
+
 What this shows:
 
 - `arms` now holds two arms. The baseline says **Open the survey gate at 06:40.** The candidate says **Close the survey gate at 06:40.**
@@ -306,6 +314,8 @@ Prompt scope is small on purpose. Print the two fields that prove how small.
 baseline ['writer'] 1 visited
 candidate ['writer'] 1 visited
 ```
+
+![Terminal showing this command and its output](screenshots/term-5ffde528fcc6.png)
 
 What this shows:
 
@@ -332,6 +342,8 @@ rm report.json
       "result": "Close the survey gate at 06:40.",
 ```
 
+![Terminal showing this command and its output](screenshots/term-3d526b378e58.png)
+
 ## 6. Change the input with `--input`
 
 The profile approves one input, `06:40`. To try another time, pass `--input`. In prompt scope, `--input` is the writer's input: a time, not a whole board entry.
@@ -346,6 +358,8 @@ The profile approves one input, `06:40`. To try another time, pass `--input`. In
       "result": "Close the survey gate at 17:25.",
       "writer_request_sha256": "61e8f51396b2be987940c0143e6b40eeaed88d8beab42b3c08aafbcd154c632c",
 ```
+
+![Terminal showing this command and its output](screenshots/term-d94022ea5db6.png)
 
 What this shows:
 
@@ -370,6 +384,8 @@ The profile's draft says `Close the survey gate`. To try other wording, pass `--
       "result": "Inspect the gate at 06:40.",
 ```
 
+![Terminal showing this command and its output](screenshots/term-8a73713ecb9d.png)
+
 What this shows:
 
 - The candidate now says **Inspect the gate at 06:40.** The baseline is unchanged.
@@ -387,6 +403,8 @@ base: Open the survey gate
 draft: Close the survey gate
 ```
 
+![Terminal showing this command and its output](screenshots/term-734bc49ae3ff.png)
+
 You can combine both flags in one command.
 
 ```sh
@@ -396,6 +414,8 @@ You can combine both flags in one command.
 ```text
       "result": "Inspect the gate at 17:25.",
 ```
+
+![Terminal showing this command and its output](screenshots/term-adcfb813da22.png)
 
 Without `--compare`, only the candidate runs, so there is one `result` line.
 
@@ -412,6 +432,8 @@ echo "exit code: $?"
 Experiment refused. Check the pinned script, dependencies, planner, inputs and budget.
 exit code: 2
 ```
+
+![Terminal showing this command and its output](screenshots/term-98d157816a4b.png)
 
 What this shows:
 
@@ -436,6 +458,8 @@ Try a time at the edge of the pattern, with your own wording and both arms.
       "result": "Lock the gate at 23:59.",
 ```
 
+![Terminal showing this command and its output](screenshots/term-8ed1b650038a.png)
+
 Then try a time that looks right but is not a real 24-hour time.
 
 ```sh
@@ -445,6 +469,8 @@ Then try a time that looks right but is not a real 24-hour time.
 ```text
 Experiment refused. Check the pinned script, dependencies, planner, inputs and budget.
 ```
+
+![Terminal showing this command and its output](screenshots/term-dedfec250735.png)
 
 ## If something went wrong
 

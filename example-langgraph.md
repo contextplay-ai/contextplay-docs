@@ -61,6 +61,8 @@ mkdir -p my-app
 0.1.0 1.3.3 1.9.5
 ```
 
+![Terminal showing this command and its output](screenshots/term-06e662a96690.png)
+
 **If it does not match**, recreate the environment with the two `uv` lines above. The observation launcher checks these exact versions.
 
 Three things to know before the first example.
@@ -131,6 +133,8 @@ Run the app as it is.
 Check the tide board before opening North Pier.
 ```
 
+![Terminal showing this command and its output](screenshots/term-d4a9b8c94976.png)
+
 Now observe it. Observation records metadata about calls: which kind of call ran, and how many times. It never records prompt text, tool results or answers. The first way to get it needs no code change at all. Put the launcher `scripts/observe.py` and the word `langgraph` in front of the script path. Add `--out` to keep the events in a file.
 
 ```sh
@@ -143,6 +147,8 @@ Check the tide board before opening North Pier.
 ContextPlay langgraph · complete · graph=1, model=1 · dropped=0 · run <run id>
 complete {'graph': 1, 'model': 1} ['graph', 'model']
 ```
+
+![Terminal showing this command and its output](screenshots/term-496bb3b40f2d.png)
 
 What this shows. Line one is the app's own output, unchanged. Line two is the observation summary.
 
@@ -216,6 +222,8 @@ rm prompt-report.json && echo removed
 ```text
 removed
 ```
+
+![Terminal showing this command and its output](screenshots/term-cdca7cec0bc4.png)
 
 **Limit.** The launcher runs your script once, for real, with its normal permissions. Observation does not make a run safe, and observation alone never enables replay. Replay needs approved inputs.
 
@@ -372,6 +380,8 @@ Check the tide board before opening North Pier.
 task ['draft'] complete reminder-run
 ```
 
+![Terminal showing this command and its output](screenshots/term-5a73718f9a54.png)
+
 What this shows.
 
 - Line one is the answer. It is the same sentence the original app printed.
@@ -396,6 +406,8 @@ The two kinds of observation add up. Run the new file under the launcher and you
 ```text
 ContextPlay langgraph · complete · graph=1, model=1 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-cf45b320f8f9.png)
 
 ### 1.5 Compare one edit to the single prompt
 
@@ -429,6 +441,8 @@ edited step ran: True
 release unchanged: True
 hook events: 0
 ```
+
+![Terminal showing this command and its output](screenshots/term-7bc074f0b3e8.png)
 
 What this shows, line by line.
 
@@ -561,6 +575,8 @@ Use radio channel 12 on North Pier.
 The survey gate opens 30 minutes before low tide.
 ContextPlay langgraph · complete · graph=1, model=1 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-4ab19605c0a9.png)
 
 What this shows.
 
@@ -710,6 +726,8 @@ task ['retrieve'] complete
 task ['answer'] complete
 ```
 
+![Terminal showing this command and its output](screenshots/term-b71299502f32.png)
+
 What this shows.
 
 - `edges`: the result of `discover`, printed before anything ran. One edge, from `retrieve` to `answer`, and it is not conditional.
@@ -748,6 +766,8 @@ candidate system: Answer with the note and name its source.
 candidate user: ['Notes:', '[gate-rules] The survey gate opens 30 minutes before low tide.', 'Question: When does the survey gate open?']
 hook events: search, retrieve, answer, search, retrieve, answer
 ```
+
+![Terminal showing this command and its output](screenshots/term-faa95486f00e.png)
 
 What this shows.
 
@@ -863,6 +883,8 @@ North Pier: low tide at 06:40.
 North Pier: low tide at 06:40.
 ContextPlay langgraph · complete · graph=1, model=2, tool=1 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-d6daec720d75.png)
 
 What this shows. `model=2` is the `survey` node running twice: once to ask for the tool, once to phrase its result. `tool=1` is the single run of `read_tide_board`. The launcher counts a tool call when Python enters LangChain's tool runner, with no change to the app.
 
@@ -1043,6 +1065,8 @@ task ['tools'] complete
 task ['survey'] complete
 ```
 
+![Terminal showing this command and its output](screenshots/term-859a300d165a.png)
+
 What this shows. The answer is the same as the original app's. Then four events.
 
 | Event | Kind | Path | What happened |
@@ -1080,6 +1104,8 @@ prompt baseline ['survey'] -> North Pier: low tide at 06:40.
 prompt candidate ['survey'] -> Survey team, North Pier: low tide at 06:40.
 prompt events: none
 ```
+
+![Terminal showing this command and its output](screenshots/term-8e29c7335f85.png)
 
 What this shows.
 
@@ -1212,6 +1238,8 @@ North Pier: low tide at 06:40.
 North Pier: low tide at 06:40.
 ContextPlay langgraph · complete · graph=1, model=3, tool=2 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-968d27c8317b.png)
 
 What this shows. Three model calls: ask for the station, ask for a board, write the answer. Two tool runs. The summary does not say which two of the three tools ran. For that you need names, and names come from hooks.
 
@@ -1367,6 +1395,8 @@ task ['tools'] complete
 task ['survey'] complete
 ```
 
+![Terminal showing this command and its output](screenshots/term-e3f48c7e64f7.png)
+
 What this shows. Seven events tell the whole story of the run.
 
 | Events | What happened |
@@ -1399,6 +1429,8 @@ prompt final call, baseline: North Pier: low tide at 06:40.
 prompt final call, candidate: North Pier: low tide at 06:40.
 tools that ran in prompt scope: []
 ```
+
+![Terminal showing this command and its output](screenshots/term-9e4cdb18aeac.png)
 
 What this shows.
 
@@ -1588,6 +1620,8 @@ Open the survey gate at 06:10. Crew B is on duty.
 ContextPlay langgraph · complete · graph=1, model=6, tool=4 · dropped=0 · run <run id>
 ```
 
+![Terminal showing this command and its output](screenshots/term-583b20c25257.png)
+
 What this shows. The low tide is 06:40, so the gate time is 06:10. Six model calls: three per agent. Four tool runs: two per agent. The summary cannot say which agent made which call.
 
 The examples repository has a smaller relative of this app, `langgraph/standalone/team.py`: a survey agent with one tool, then a dispatch agent with none. Its tool and its survey model are the ones you read in example 3. The graph part of the file is this.
@@ -1622,6 +1656,8 @@ Observe it the same way.
 Field dispatch for North Pier: low tide at 06:40.
 ContextPlay langgraph · complete · graph=1, model=3, tool=1 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-9ffbf2b8939d.png)
 
 ### 5.3 Add ContextPlay to the team app
 
@@ -1809,6 +1845,8 @@ task ['writer_tools'] complete
 task ['writer'] complete
 ```
 
+![Terminal showing this command and its output](screenshots/term-1fe1d3b932c1.png)
+
 What this shows.
 
 - The five `edge` lines come from `discover`, before anything ran. Three edges are conditional: the two tool loops and the handoff from `researcher` to `writer`. A graph with conditional edges can take different paths on different inputs.
@@ -1839,6 +1877,8 @@ prompt baseline ['writer'] -> Open the survey gate at 06:10. Crew B is on duty.
 prompt candidate ['writer'] -> Close the survey gate at 06:10. Crew B is on duty.
 tools that ran in prompt scope: {}
 ```
+
+![Terminal showing this command and its output](screenshots/term-6395ad0b78eb.png)
 
 What this shows.
 
@@ -2010,6 +2050,8 @@ prompt scope: Good news: you can renew a book twice.
 hook events: route, hours, route, hours
 ```
 
+![Terminal showing this command and its output](screenshots/term-eefffc49c108.png)
+
 What this shows. The first seven lines are the first question, "Can I renew my book?"
 
 - Both edges leave `route` and both are conditional.
@@ -2126,6 +2168,8 @@ Open the survey gate at 06:40.
 ContextPlay langgraph · complete · graph=1, model=2 · dropped=0 · run <run id>
 ```
 
+![Terminal showing this command and its output](screenshots/term-04c14a8e6edc.png)
+
 ### 7.2 Read the replay profile
 
 The launcher does not accept any script. It needs a replay profile: a reviewed file that names the script, pins its exact contents, and lists the approved inputs. The chain's profile is `langgraph/standalone/replay.yaml`.
@@ -2219,6 +2263,8 @@ Before anything runs, the launcher asks the planner whether the experiment is al
 }
 ```
 
+![Terminal showing this command and its output](screenshots/term-ba7c0c110cf9.png)
+
 What this shows. Start with the two `result` lines: the baseline says **Open the survey gate at 06:40.** and the candidate says **Close the survey gate at 06:40.**
 
 | Field | Meaning |
@@ -2264,6 +2310,8 @@ Workflow scope starts from the profile's `entry` and runs the real graph. The re
       "writer_request_sha256": "2c2a357fa4fcb702421dc9542ccf2448c5c54c82257fd000cc24218ec314f584",
 ```
 
+![Terminal showing this command and its output](screenshots/term-228a972f96a4.png)
+
 What this shows.
 
 - `"budget": 4`: two arms with two model calls each. That equals the profile's `max_inferences`, so this command uses the whole budget.
@@ -2305,6 +2353,8 @@ ContextPlay events: tool, task, task
 Visitor information: Orbit opens at 10:30 in Hall B.
 ContextPlay events: tool, task, task, task
 ```
+
+![Terminal showing this command and its output](screenshots/term-5bf8d6e429ac.png)
 
 | Lesson | Line to find in the file | Hook | You used it in |
 | --- | --- | --- | --- |
@@ -2369,6 +2419,8 @@ Change the wording and the input of the tide chain. The replay launcher takes `-
       "result": "Inspect the gate at 17:25.",
 ```
 
+![Terminal showing this command and its output](screenshots/term-e1abc33dd9f7.png)
+
 The first command has no `--compare`, so it prints only the candidate. The second prints the baseline, then the candidate. Nothing was written back to `replay.yaml`.
 
 Offer an input the profile does not approve. The profile's `text_pattern` accepts a 24-hour time and nothing else.
@@ -2381,6 +2433,8 @@ Offer an input the profile does not approve. The profile's `text_pattern` accept
 Experiment refused. Check the pinned script, dependencies, planner, inputs and budget.
 ```
 
+![Terminal showing this command and its output](screenshots/term-88d1b0fd4580.png)
+
 The refusal comes before any arm starts. No model call was made.
 
 Count what a comparison really did. Run the tool comparison from example 3 under the observation launcher.
@@ -2392,6 +2446,8 @@ Count what a comparison really did. Run the tool comparison from example 3 under
 ```text
 ContextPlay langgraph · complete · graph=2, model=6, tool=2 · dropped=0 · run <run id>
 ```
+
+![Terminal showing this command and its output](screenshots/term-5447caf7ce48.png)
 
 Work the numbers out from step 3.5. Workflow scope ran two graphs, each with two model calls and one tool call. Prompt scope added two model calls and nothing else. That is two graphs, six model calls and two tool calls.
 

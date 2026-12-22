@@ -31,6 +31,8 @@ contextplay 0.1.0
 initdb (PostgreSQL) 16.11 (Homebrew)
 ```
 
+![Terminal showing this command and its output](screenshots/term-286761c1fd45.png)
+
 Create the demo workspace. If you already have a `contextplay-demo` directory from another page, use a new empty directory for this one.
 
 ```sh
@@ -45,6 +47,8 @@ python3 -m venv .venv
 ```text
 {"config":"config.yaml","status":"initialized","worker":"contextplay[worker]==0.1.0"}
 ```
+
+![Terminal showing this command and its output](screenshots/term-0499e5f6e71b.png)
 
 `pip` may also print a notice about a newer pip version. `contextplay init` writes `config.yaml` and a starter workflow with synthetic data. The project in that file is named `studio`. The virtual environment holds the Python worker that runs the offline model. Stay in `contextplay-demo` for the whole page, in one terminal.
 
@@ -65,6 +69,8 @@ waiting for server to start.... done
 server started
 contextplay|8444
 ```
+
+![Terminal showing this command and its output](screenshots/term-fdafa88636cf.png)
 
 What this shows:
 
@@ -100,6 +106,8 @@ export CONTEXTPLAY_AUTHOR_TOKEN
 export CONTEXTPLAY_WATCHER_TOKEN
 export CONTEXTPLAY_PEER_TOKEN
 ```
+
+![Terminal showing this command and its output](screenshots/term-e6ef98df2745.png)
 
 What this shows:
 
@@ -190,6 +198,8 @@ ContextPlay Ed25519 verification key <verification key>
 ContextPlay at http://127.0.0.1:8442
 ```
 
+![Terminal showing this command and its output](screenshots/term-f02b2de3281c.png)
+
 What this shows:
 
 - The `&` runs the service in the background so you can keep using the terminal. Your shell may print a job number. `serve.pid` holds the process id so you can stop this exact process later.
@@ -211,6 +221,8 @@ echo
 ```text
 {"code":"UNAUTHORIZED","message":"A valid project credential is required","trace_id":"<trace id>"}
 ```
+
+![Terminal showing this command and its output](screenshots/term-37392f579187.png)
 
 What this shows:
 
@@ -237,6 +249,8 @@ studio {'actor': 'watcher', 'roles': ['viewer', 'payload'], 'tenant': 'sandbox'}
 0 drafts, 0 experiments
 ```
 
+![Terminal showing this command and its output](screenshots/term-6cec619d0966.png)
+
 What this shows:
 
 - `contextplay workspace` is the same command you would use locally. Here it went over HTTP to the service.
@@ -257,6 +271,8 @@ echo "exit code $?"
 exit code 1
 ```
 
+![Terminal showing this command and its output](screenshots/term-75fb2647cedb.png)
+
 What this shows:
 
 - **FORBIDDEN** is different from the refusal in step 5. The service knows who is calling. It refuses because that member's roles do not cover this operation.
@@ -273,6 +289,8 @@ CONTEXTPLAY_TOKEN="$CONTEXTPLAY_WATCHER_TOKEN" contextplay replay --dry-run > pl
 prompt 1 slides/title#title.instruction
 Write a descriptive title. -> Write a short title.
 ```
+
+![Terminal showing this command and its output](screenshots/term-a0f15ff7a8be.png)
 
 What this shows:
 
@@ -292,6 +310,8 @@ CONTEXTPLAY_TOKEN="$CONTEXTPLAY_AUTHOR_TOKEN" contextplay replay > prompt.json
 ```text
 Keyboard shortcuts for beginners ['title']
 ```
+
+![Terminal showing this command and its output](screenshots/term-c3e4c5cd7241.png)
 
 What this shows:
 
@@ -318,6 +338,8 @@ CONTEXTPLAY_TOKEN="$CONTEXTPLAY_AUTHOR_TOKEN" contextplay api "jobs/$job" > job.
 queued workflow 4
 queued 0 None
 ```
+
+![Terminal showing this command and its output](screenshots/term-f18b58210c7f.png)
 
 What this shows:
 
@@ -346,6 +368,8 @@ completed title
 baseline | A practical introduction to keyboard shortcuts for beginners | ['outline', 'title', 'layout']
 candidate | Keyboard shortcuts for beginners | ['outline', 'title', 'layout']
 ```
+
+![Terminal showing this command and its output](screenshots/term-26d750b477bb.png)
 
 What this shows:
 
@@ -377,6 +401,8 @@ peer partner 0 drafts 0 experiments
 {"code":"NOT_FOUND","message":"Unknown job","trace_id":"<trace id>"}
 ```
 
+![Terminal showing this command and its output](screenshots/term-4a639d97b5dd.png)
+
 What this shows:
 
 - A draft is a saved edit. The author needed the `editor` role to save it.
@@ -398,6 +424,8 @@ psql -XAt "$CONTEXTPLAY_DB_URL" -c "select scope, actor, action, code from cp_de
 ["sandbox","studio"]|watcher|write|FORBIDDEN
 ["partner","studio"]|peer|read|JOB_ACCESS_DENIED
 ```
+
+![Terminal showing this command and its output](screenshots/term-037f4e17e065.png)
 
 What this shows:
 
@@ -477,6 +505,8 @@ kill "$(cat worker.pid)"
 complete 1
 ```
 
+![Terminal showing this command and its output](screenshots/term-d14cf0bc2826.png)
+
 The job completed without you running anything by hand. The watcher could read the result because reading a job needs only `viewer` and `payload`.
 
 ### Send the same request twice
@@ -494,6 +524,8 @@ psql -XAt "$CONTEXTPLAY_DB_URL" -c "select count(*) from cp_jobs where state = '
 True queued queued
 1
 ```
+
+![Terminal showing this command and its output](screenshots/term-95a2e5b1ad36.png)
 
 Two requests, one job id, one queued row. This matters when a network error leaves you unsure whether the first request arrived.
 
@@ -514,6 +546,8 @@ unset CONTEXTPLAY_URL
 waiting for server to shut down.... done
 server stopped
 ```
+
+![Terminal showing this command and its output](screenshots/term-b5a519590ee8.png)
 
 `kill` stops the service by the process id you saved. `pg_ctl stop` stops only the server that belongs to the `pgdata` folder. Deleting `pgdata` removes the database. `team.env` still holds the generated keys: delete the whole `contextplay-demo` directory when you are done.
 

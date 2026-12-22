@@ -162,6 +162,8 @@ gorun ../../examples/go/main.go prompt | pyr -m json.tool
 }
 ```
 
+![Terminal showing this command and its output](screenshots/term-76b61354df49.png)
+
 `<recorder id>` is 32 random hexadecimal characters and `<run id>` is a timestamp. Both change on every run.
 
 What this shows. The first four fields come from the program.
@@ -426,6 +428,8 @@ b  9    8      model    0       complete   framework_hook guide > answer
 c  8    -      agent    0       complete   framework_hook guide
 ```
 
+![Terminal showing this command and its output](screenshots/term-60d502b30a66.png)
+
 What this shows. The first four lines are the app's fields. The researcher read the catalog once, and the guide staged one message.
 
 The table has seven events. The script shows the counter at the end of each ID and hides the random part.
@@ -463,6 +467,8 @@ id call parent kind     attempt status     boundary       path
 6  4    -      model    0       complete   framework_hook answer
 ```
 
+![Terminal showing this command and its output](screenshots/term-92043c2808c4.png)
+
 ```sh
 gorun ../../examples/go/main.go tools | pyr ../../tmp/events.py
 ```
@@ -477,6 +483,8 @@ id call parent kind     attempt status     boundary       path
 4  3    -      provider 1       complete   client_request answer
 5  3    -      model    0       complete   framework_hook answer
 ```
+
+![Terminal showing this command and its output](screenshots/term-9a1d9b32ba8e.png)
 
 What this shows. `chain` runs two model calls, `research` then `answer`, with no agent around them, so no row has a parent. `tools` reads the catalog once and then answers. All four lessons give the same answer.
 
@@ -572,6 +580,8 @@ id call parent kind     attempt status     boundary       path
 4  1    -      model    0       complete   framework_hook writer
 ```
 
+![Terminal showing this command and its output](screenshots/term-e07119cbb2c4.png)
+
 What this shows.
 
 - The model call `writer` has two provider rows. Attempt `1` ended with **error**. Attempt `2` ended with **complete**. The client numbers attempts in the order they start. Your code decides whether to retry.
@@ -614,6 +624,8 @@ id call parent kind     attempt status     boundary       path
 3  1    -      model    0       complete   framework_hook answer
 ```
 
+![Terminal showing this command and its output](screenshots/term-6cfed7e64358.png)
+
 ```sh
 gorun ../../examples/go/stream/main.go gap | pyr ../../tmp/events.py
 ```
@@ -623,6 +635,8 @@ id call parent kind     attempt status     boundary       path
 2  1    -      provider 1       incomplete client_request answer  stream={"chunks":3,"sequence_ok":false,"final_seen":true,"exhausted":true}
 3  1    -      model    0       complete   framework_hook answer
 ```
+
+![Terminal showing this command and its output](screenshots/term-9ca6bd3369c7.png)
 
 The provider event has an extra `stream` object: how many chunks arrived, whether their sequence numbers were contiguous, whether a final marker was seen, and whether the stream reached its end. With a gap, `sequence_ok` is `false` and the status is **incomplete**. No chunk content is recorded. [Streaming capture](example-streaming.md) covers the same idea in Python and Node.js.
 
@@ -636,6 +650,8 @@ gorun ../../examples/go/main.go guide
 choose prompt, chain, tools, or team
 exit status 1
 ```
+
+![Terminal showing this command and its output](screenshots/term-ba26ca1e6bcc.png)
 
 The program checks the lesson name before it runs anything.
 
