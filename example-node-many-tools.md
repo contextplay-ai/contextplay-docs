@@ -1,246 +1,218 @@
-# Node.js app 4: one agent with two tools
+# Node.js: one agent with several tools and reasoning
 
-**Do** · Beginner · 10 minutes · Node.js 20 or later and `my-app/helpers.mjs` from app 2 · offline
+**Do** · Level 4 of 5 · 15 minutes · Node.js 20 or later, an Anthropic key · needs network
 
-A visitor asks two things at once: when Orbit opens and what a ticket costs. The agent needs both tools, one after the other. You tell it to use one tool only. Where does the difference show up: in one call, or in the whole run?
+"Two adults, one child, one backpack: when can we see Orbit, and what do we pay?" The agent has to reason: which facts does it need, which tool has each one, and what is the total? Its answer forgets the backpack. You add a sentence: "Check the rule for any bag first." Does the agent now look it up?
 
-Everything on this page runs on your machine with synthetic data and a deterministic stand-in for the model. There is no server, no network and no model key.
+An edit like this can change which tools the agent picks. One saved call cannot show that, so you run the whole agent twice and compare the two runs.
 
-## What you will do
+[![The same question goes to the planner with the current instruction and to the planner with the edited instruction. Each one chooses its own tools and gives its own answer](diagrams/example-many-tools.svg)](diagrams/example-many-tools.svg)
 
-- Write an agent that loops, picking one tool per turn until it finishes.
-- Replay an edit to the step that picks tools, in prompt scope on two different turns and in workflow scope.
-- See an edit change which tools run and how many times.
-- Record one observation event for each model call, with a turn number on each `decide` call.
+You write two files. The run shown below made seven model calls. The model decides which tools to use, so yours can make more or fewer. Each call is billed to your own key.
 
-## Before you begin
+## 1. Set up
 
-Finish [Before you begin](example-node.md#before-you-begin) on the index page. You also need `my-app/helpers.mjs` from [app 2](example-node-rag.md#the-shared-helper-file). This page builds on the agent in [app 3](example-node-one-tool.md). Run every command from `museum-node`.
+If you did another Node.js level, keep its folder and terminal and go to step 3. After another framework, open a new terminal first.
 
-## The app
-
-The agent now has two tools and a loop. On each turn the model picks the next tool, or decides it has finished. A turn is one pass of the loop: one `decide` call and, if the model names a tool, one tool call. Turn is the one new word on this page. The question needs both tools, so the agent chains them.
-
-Save this as `my-app/4-agent-tools.mjs`.
-
-```js
-// Example 4: one agent, two tools, a loop. Synthetic catalog, deterministic stand-in model, offline.
-import { fileURLToPath } from "node:url";
-
-const catalog = { Orbit: { hours: "10:30 in Hall B", ticket: 12 }, Tides: { hours: "14:00 in Hall A", ticket: 8 } };
-
-export const toolLog = [];
-
-export const tools = {
-  lookupHours(exhibit) {
-    toolLog.push(`lookupHours(${exhibit})`);
-    return `${exhibit} opens at ${catalog[exhibit].hours}.`;
-  },
-  lookupTicket(exhibit) {
-    toolLog.push(`lookupTicket(${exhibit})`);
-    return `A ticket for ${exhibit} costs ${catalog[exhibit].ticket} credits.`;
-  },
-};
-
-export const context = {
-  decide: { instruction: "Call every tool the question needs, one per turn, then finish." },
-  answer: { instruction: "Answer with the notes." },
-};
-
-export function buildRequest(step, recipe, input) {
-  if (step === "decide") {
-    return { instruction: recipe.instruction, question: input.question, notes: [...input.notes], tools: Object.keys(tools) };
-  }
-  return { instruction: recipe.instruction, question: input.question, notes: [...input.notes] };
-}
-
-// The stand-in model. decide picks the next tool from the question and the notes so far.
-export function callModel(step, request) {
-  if (step === "decide") {
-    const wanted = [];
-    if (/open/.test(request.question)) wanted.push("lookupHours");
-    if (/cost/.test(request.question) && !/lookupHours only/.test(request.instruction)) wanted.push("lookupTicket");
-    const next = wanted[request.notes.length];
-    if (!next) return { tool: "finish" };
-    return { tool: next, argument: /Orbit|Tides/.exec(request.question)[0] };
-  }
-  const opening = /Begin with "([^"]*)"/.exec(request.instruction);
-  return (opening ? opening[1] + " " : "") + request.notes.join(" ");
-}
-
-// The agent loop: decide, run the tool, keep the result as a note, repeat until finish.
-export function flow(entry, call) {
-  const notes = [];
-  for (let turn = 1; turn <= 4; turn++) {
-    const action = call("decide", { question: entry.question, notes });
-    if (action.tool === "finish") break;
-    notes.push(tools[action.tool](action.argument));
-  }
-  return call("answer", { question: entry.question, notes });
-}
-
-export function run(entry) {
-  return flow(entry, (step, input) => callModel(step, buildRequest(step, context[step], input)));
-}
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  console.log("answer:", run({ question: "When does Orbit open and what does a ticket cost?" }));
-  console.log("tool calls:", toolLog);
-}
+```sh
+mkdir museum-node
+cd museum-node
+npm init -y
+npm install contextplay@0.1.0 @anthropic-ai/sdk@1.25.0
+export ANTHROPIC_API_KEY="paste-your-key-here"
 ```
 
-## Step by step
+This page uses Claude. The [LangChain examples](example-langchain.md) also run on OpenAI, but they use Python. To stay in Node.js, change `ask.mjs` in step 2 so that it turns the request, with its tools and tool results, into OpenAI's form and the reply back into Claude's.
 
-What is new:
+[Choose a model and set up your key](example-real-models.md) covers other models, cost and data retention.
 
-1. There are two tools, `lookupHours` and `lookupTicket`. Both read the same synthetic catalog.
-2. `flow` is a loop. Each pass is one turn. It runs `decide`, and if the model names a tool, it runs that tool and keeps the result in `notes`. When the model returns `{ tool: "finish" }`, the loop ends and `answer` runs. The loop stops after four turns at most.
-3. The `decide` request now carries `notes`, the tool results so far. That is how the model knows what it has already done. `[...input.notes]` copies the list, so a later `notes.push` cannot change a request that was already sent.
-4. The `decide` stand-in builds a list of wanted tools. It wants `lookupHours` if the question contains `open`. It wants `lookupTicket` if the question contains `cost`, unless the instruction says `lookupHours only`. It returns the wanted tool at position `notes.length`, or `finish` when the list is used up.
-5. The `decide` step runs several times in one app run. It is still one step with one instruction.
+## 2. Write the script that asks Claude
 
-## Where ContextPlay comes in
-
-Save this as `my-app/4-agent-tools.contextplay.mjs`. `4-agent-tools.mjs` does not change.
+Create a file named `ask.mjs` with this content:
 
 ```js
-import { Experiment } from "contextplay";
-import { observer, show } from "./helpers.mjs";
-import { buildRequest, callModel, context, flow, toolLog, tools } from "./4-agent-tools.mjs";
+import { json } from "node:stream/consumers";
 
-const entry = { question: "When does Orbit open and what does a ticket cost?" };
-const experiment = new Experiment(context, buildRequest, callModel, flow);
-const edit = { step: "decide", field: "instruction", value: "Call lookupHours only, then finish." };
+import Anthropic from "@anthropic-ai/sdk";
 
-// Prompt scope, first turn: no notes yet.
-const firstTurn = { step: "decide", inputs: { question: entry.question, notes: [] } };
-show("prompt scope, decide turn 1", experiment.run("prompt", edit, { snapshot: firstTurn, compare: true }));
-
-// Prompt scope, second turn: the saved input holds the note from the first tool.
-const secondTurn = { step: "decide", inputs: { question: entry.question, notes: ["Orbit opens at 10:30 in Hall B."] } };
-show("prompt scope, decide turn 2", experiment.run("prompt", edit, { snapshot: secondTurn, compare: true }));
-console.log("  tool calls:", toolLog.length);
-
-// Workflow scope: each arm runs the whole loop.
-const full = experiment.run("workflow", edit, { entry, compare: true });
-show("workflow scope", full);
-console.log("  tool calls:", toolLog);
-
-// Observation: the same loop with awaited model calls.
-toolLog.length = 0;
-const observed = observer(context, buildRequest, callModel);
-const answer = await observed.run("museum-4", async () => {
-  const notes = [];
-  for (let turn = 1; turn <= 4; turn++) {
-    const action = await observed.call("decide", { question: entry.question, notes }, turn);
-    if (action.tool === "finish") break;
-    notes.push(tools[action.tool](action.argument));
-  }
-  return observed.call("answer", { question: entry.question, notes });
+const client = new Anthropic();
+const request = await json(process.stdin);
+const reply = await client.messages.create({
+  model: process.env.MODEL ?? "claude-opus-5-6",
+  max_tokens: 16000,
+  ...request,
 });
-console.log("observation");
-console.log("  answer:", answer);
-await observed.print();
+console.log(JSON.stringify(reply.content));
 ```
 
-The lines added, and what each one does.
+The script reads one request, sends it to Claude and prints the content of the reply as JSON. It uses the key you exported, and Claude Opus 5.6 unless you set `MODEL`. `max_tokens` is the limit for one reply, hidden reasoning included.
 
-| Line | What it does |
-| --- | --- |
-| `const edit = {...}` | This time the edit is on `decide`, the step that picks tools. It tells the agent to use one tool |
-| `const firstTurn = {...}` | A saved input for the first `decide` call: the question and no notes |
-| `const secondTurn = {...}` | A saved input for the second `decide` call: the question and the first tool result |
-| The two `experiment.run("prompt", ...)` lines | Prompt scope tests one call. A step that runs three times has three possible saved inputs, and you choose which one to test |
-| `experiment.run("workflow", ...)` | Runs the whole loop in each arm |
-| `observed.call("decide", {...}, turn)` | The third argument sets the event's `turn`, so the three `decide` events can be told apart |
+Why a separate script? ContextPlay calls your functions one after the other and refuses promises. Anthropic's Node.js client always returns one. So your app starts this script for each model call and waits until it has finished.
 
-## Run it
+## 3. Write three tools
 
-Run the app first, without ContextPlay.
+Create a second file named `many-tools.mjs`. Every other JavaScript block on this page goes into it, in order.
+
+```js
+import { execFileSync } from "node:child_process";
+
+import { Experiment } from "contextplay";
+
+const EXHIBITS = { orbit: "Orbit opens at 10:30 in Hall B." };
+const PRICES = { adult: "An adult ticket costs 12 euros.", child: "A child ticket costs 5 euros." };
+const BAGS = { backpack: "Backpacks go in the free lockers by the main entrance." };
+
+const FUNCTIONS = {
+  get_exhibit: ({ name }) => EXHIBITS[name.toLowerCase()] ?? "No exhibit has that name.",
+  get_ticket_price: ({ visitor }) => PRICES[visitor.toLowerCase()] ?? "Use adult or child.",
+  get_bag_rule: ({ bag }) => BAGS[bag.toLowerCase()] ?? "Small bags may stay with you.",
+};
+
+/** The input of a tool that needs one piece of text. */
+function needs(name) {
+  return { type: "object", properties: { [name]: { type: "string" } }, required: [name] };
+}
+
+const TOOLS = [
+  {
+    name: "get_exhibit",
+    description: "Return the opening time and hall of one exhibit.",
+    input_schema: needs("name"),
+  },
+  {
+    name: "get_ticket_price",
+    description: "Return the ticket price for one visitor type: adult or child.",
+    input_schema: needs("visitor"),
+  },
+  {
+    name: "get_bag_rule",
+    description: "Return the museum rule for one kind of bag, such as backpack.",
+    input_schema: needs("bag"),
+  },
+];
+```
+
+`FUNCTIONS` holds the code of each tool. `TOOLS` describes the same three tools to the model: a name, what it returns and the input it needs. The model reads the descriptions and picks.
+
+## 4. Write the instruction you want to change
+
+```js
+const INSTRUCTION =
+  "You plan museum visits. Look up every fact with a tool. Use at most three sentences.";
+const RELEASE = { planner: { instruction: INSTRUCTION } };
+```
+
+`INSTRUCTION` is your prompt. `RELEASE` tells ContextPlay which instruction it may change. The agent is one step, named `planner`.
+
+## 5. Connect ContextPlay
+
+```js
+function render(step, recipe, inputs) {
+  return {
+    system: recipe.instruction,
+    output_config: { effort: "medium" },
+    tools: TOOLS,
+    messages: inputs,
+  };
+}
+
+function infer(step, request) {
+  const input = JSON.stringify(request);
+  return JSON.parse(execFileSync(process.execPath, ["ask.mjs"], { input, encoding: "utf8" }));
+}
+```
+
+- `render` puts the instruction and the tools in front of the conversation so far. `recipe` holds the current instruction or the edited one. The model reasons before it acts: it plans which tool to call, reads the result and plans again. `effort` sets how much. `high` reasons longer and costs more, and can lead to more tool calls. Both runs use the same level.
+- `infer` runs `ask.mjs` with that request. It is the only place in this file that calls the model. It returns every block of the reply, because some of them may ask for tools.
+
+## 6. Build the agent
+
+```js
+const text = (reply) => reply.find((block) => block.type === "text").text;
+const toolUses = (reply) => reply.filter((block) => block.type === "tool_use");
+
+function workflow(question, invoke) {
+  const messages = [{ role: "user", content: question }];
+  for (let turn = 0; turn < 10; turn++) {
+    const reply = invoke("planner", messages);
+    const uses = toolUses(reply);
+    if (uses.length === 0) return text(reply);
+    const results = uses.map((use) => ({
+      type: "tool_result",
+      tool_use_id: use.id,
+      content: FUNCTIONS[use.name](use.input),
+    }));
+    messages.push({ role: "assistant", content: reply }, { role: "user", content: results });
+  }
+  throw new Error("The agent did not finish in 10 turns.");
+}
+```
+
+Claude replies with a list of blocks. `text` finds the one that holds the answer, and `toolUses` finds the ones that ask for a tool.
+
+`workflow` is the usual agent loop. Each turn asks the model. If the reply asks for tools, your code runs them, adds the reply and the results to the conversation and asks again. If not, the loop ends. The limit of 10 turns stops an agent that keeps asking, because every turn costs money.
+
+One line belongs to ContextPlay: `invoke("planner", messages)`. `invoke` is the function ContextPlay gives to `workflow`. Every model call in the loop goes through it and is saved.
+
+## 7. Compare two whole runs
+
+```js
+const question =
+  "Two adults, one child, one backpack: when can we see Orbit, and what do we pay?";
+const value = INSTRUCTION + " Check the rule for any bag first.";
+const edit = { step: "planner", field: "instruction", value };
+const experiment = new Experiment(RELEASE, render, infer, workflow);
+const arms = experiment.run("workflow", edit, { entry: question, compare: true });
+for (const [arm, run] of Object.entries(arms)) {
+  const uses = run.calls.flatMap((call) => toolUses(call.response));
+  console.log(`${arm}: ${run.calls.length} model calls`);
+  console.log("  tools ", uses.map((use) => use.name).join(", "));
+  console.log("  answer", run.result);
+}
+```
+
+`"workflow"` runs the whole agent from the question. With `compare: true` it does so twice: `baseline` with the current instruction, then `candidate` with the edited one. Each run saves its own calls, so you can list the tools each one asked for.
+
+Run the file:
 
 ```sh
-node my-app/4-agent-tools.mjs
+node many-tools.mjs
 ```
 
 ```text
-answer: Orbit opens at 10:30 in Hall B. A ticket for Orbit costs 12 credits.
-tool calls: [ 'lookupHours(Orbit)', 'lookupTicket(Orbit)' ]
+baseline: 3 model calls
+  tools  get_exhibit, get_ticket_price, get_ticket_price
+  answer Orbit opens at 10:30 in Hall B. You pay 29 euros.
+candidate: 4 model calls
+  tools  get_exhibit, get_ticket_price, get_ticket_price, get_bag_rule
+  answer Orbit opens at 10:30 in Hall B. You pay 29 euros. Backpacks go in a locker.
 ```
 
-What this shows. The agent took three turns: hours, ticket, finish. Then `answer` joined the two notes.
+This output comes from a scripted test model, so your calls and wording will differ. **Check** the two `tools` lines: only `candidate` should list `get_bag_rule`. If both do, the agent looked the rule up anyway, and this time the extra sentence made no difference. A live model can pick other tools on the next run, so run the file a few times before you keep or drop the sentence.
 
-## Try one edit
+## What happened
 
-This time the edit is on `decide`, the step that picks tools. The file runs it in prompt scope on turn 1, in prompt scope on turn 2, then in workflow scope.
+Both runs went through the whole agent, tools included. That is workflow scope. In the output above, the extra sentence led to one more tool run and one more fact in the answer. To keep the edit, copy the sentence into `INSTRUCTION` and put your next idea in `value`.
 
-| Arm | `decide` instruction | Scopes run |
-| --- | --- | --- |
-| Baseline | `Call every tool the question needs, one per turn, then finish.` | Prompt on turn 1, prompt on turn 2, workflow |
-| Candidate | `Call lookupHours only, then finish.` | Prompt on turn 1, prompt on turn 2, workflow |
+**Limit.** Every tool really runs, both times. Before you compare an agent that sends mail or takes payments, swap those tools for test versions.
 
-Run the ContextPlay file.
+## If it does not match
 
-```sh
-node my-app/4-agent-tools.contextplay.mjs
-```
+- **`Command failed`** with `ask.mjs` in it: the script that asks Claude stopped. Read the first error in the output. The rest repeats it.
+- **`Could not resolve authentication method`**: the key is not set in this terminal. Run the `export` line again.
+- **`Cannot find module`** or **`Cannot find package`**: you are in another folder, a file has another name or the packages are missing. Go to `museum-node`, check both file names and run the `npm install` line again.
+- **A `404` error that names a model**: `MODEL` is still set in this terminal from another framework's page, or your account cannot use that model. Run `unset MODEL`, or set it to a model you can use. **Not verified here.** This comes from the Claude API documentation, not from a run.
+- **An answer misses a fact, or says there is no such exhibit**: the model used another spelling, so the tool found nothing. Add `console.log(uses);` as the last line of the last loop to see what it asked for.
+- **`The agent did not finish in 10 turns.`**: the model keeps asking for tools. Check the tables and descriptions against step 3.
 
-```text
-prompt scope, decide turn 1
-  baseline:  {"tool":"lookupHours","argument":"Orbit"}
-  candidate: {"tool":"lookupHours","argument":"Orbit"}
-  baseline steps:  decide
-  candidate steps: decide
-  edited step ran: true
-prompt scope, decide turn 2
-  baseline:  {"tool":"lookupTicket","argument":"Orbit"}
-  candidate: {"tool":"finish"}
-  baseline steps:  decide
-  candidate steps: decide
-  edited step ran: true
-  tool calls: 0
-workflow scope
-  baseline:  "Orbit opens at 10:30 in Hall B. A ticket for Orbit costs 12 credits."
-  candidate: "Orbit opens at 10:30 in Hall B."
-  baseline steps:  decide > decide > decide > answer
-  candidate steps: decide > decide > answer
-  edited step ran: true
-  tool calls: [ 'lookupHours(Orbit)', 'lookupTicket(Orbit)', 'lookupHours(Orbit)' ]
-observation
-  answer: Orbit opens at 10:30 in Hall B. A ticket for Orbit costs 12 credits.
-  decide turn 1 complete metadata 64400637b28a
-  decide turn 2 complete metadata 82523c90d087
-  decide turn 3 complete metadata d0ba25aee2d5
-  answer turn 1 complete metadata af3ba8444273
-  events: 4 delivered: 4
-```
+## See the same edit in Studio
 
-What this shows.
+![ContextPlay Studio with the planner workflow: the edited instruction, the calls of each run and both answers](screenshots/studio-museum-many-tools.png)
 
-- Prompt scope on turn 1 shows no difference. Both arms ask for `lookupHours`. If you stopped here, you would think the edit does nothing.
-- Prompt scope on turn 2 shows the difference in one call. The baseline asks for `lookupTicket`. The candidate returns `finish`. In prompt scope the `result` is the model's response for that one call, which here is an object.
-- Workflow scope shows what the difference does to the app. The candidate arm took one turn fewer, called one tool instead of two, and gave a shorter answer.
-- The tool log for the workflow comparison has three entries: two from the baseline arm and one from the candidate arm. An edit can change which tools run and how many times.
-- Observation recorded four events for four model calls. The `turn` values 1, 2 and 3 mark the three `decide` calls.
-
-| Question | Scope that answers it |
-| --- | --- |
-| What does this one call return with the new instruction? | Prompt |
-| Does the agent take a different path with the new instruction? | Workflow |
-| What is the final answer with the new instruction? | Workflow |
-
-## If something went wrong
-
-If Node.js says it cannot find `helpers.mjs`, save the file from [app 2](example-node-rag.md#the-shared-helper-file) under that exact name in `my-app`. For every other error, see the [troubleshooting table on the index page](example-node.md#if-something-went-wrong).
-
-## What you learned
-
-- A step that runs several times has several possible saved inputs. Pick the turn you want to test.
-- Prompt scope on one turn can show no difference while the whole run changes. Workflow scope shows what the edit does to the app.
-- An edit can change which tools run and how many times.
-- Every model here is a stand-in. See [what the series proves and what it does not](example-node.md#what-the-series-proves-and-what-it-does-not).
+Studio is ContextPlay's web interface, and it runs on your own machine. This is the same question and edit there, offline and with a scripted model. Studio runs its own copy of the workflow, not your JavaScript file, so its call counts differ. Its scripted model cannot choose tools, so both runs list the same three. [Open the museum workflows in Studio](studio-museum.md) shows how to get this screen.
 
 ## Next
 
-- Previous: [App 3: one agent with one tool](example-node-one-tool.md)
-- Next: [App 5: two agents with four tools](example-node-multi-agent.md)
-- [Node.js index and setup](example-node.md)
+- [Node.js: a team of agents with tools and reasoning](example-node-multi-agent.md) splits this work between three agents.
+- [All five Node.js examples](example-node.md)
+- [Replay a whole workflow](replay-workflow.md). The page uses Python.

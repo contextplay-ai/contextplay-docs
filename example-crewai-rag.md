@@ -1,359 +1,228 @@
-# CrewAI retrieval: answer from passages found in a handbook
+# CrewAI: answer from your documents (RAG)
 
-**Do** · Beginner · 15 minutes · Python 3.13 through uv · offline
+**Do** · Level 2 of 5 · 10 minutes · Python 3.11 to 3.13 (CrewAI does not support 3.14 or later), an Anthropic or OpenAI key · needs network
 
-A customer at the parts counter asks `How long is the warranty on pump seals?` The crew looks it up in the shop handbook and answers `Pump seals carry a 12 month warranty.` The counter manager wants every answer to name its source. Can you change how the model is told to use the passages, and prove the passages it received stayed the same?
+A visitor asks, "Can I take my backpack into Orbit?" Your app searches the museum guide, picks two pages and answers from them. You want each answer to name the page it used. Will a new instruction do that, given exactly the same pages?
 
-The app uses a synthetic three-entry handbook and a stand-in model. It runs offline on your machine, with no server and no model key.
+This pattern is called retrieval-augmented generation, or RAG. ContextPlay saves the pages the search found, so you can change the instruction and keep the pages fixed.
 
-## What you will do
+[![The search runs once. The two pages it finds go to the current instruction and to the edited instruction, and give a baseline answer and a candidate answer](diagrams/example-rag.svg)](diagrams/example-rag.svg)
 
-- Run a crew that answers from retrieved passages and see **Pump seals carry a 12 month warranty.**
-- Observe it and see that the counts match the simple prompt: **agent=1, graph=1, model=1, task=1**.
-- Record the lookup itself as a **read complete retrieve** event.
-- Compare an edit to the instruction and see the candidate **Pump seals carry a 12 month warranty. Source: warranty-seals.**
+You write one file. Each run of it makes three short model calls, billed to your own key.
 
-## Before you begin
+## 1. Set up
 
-Finish the one-time setup in [CrewAI: Before you begin](example-crewai.md#before-you-begin) and work through [the simple prompt page](example-crewai-simple-prompt.md) first. This page reuses its hook and its `Experiment` without explaining them again.
+If you did another CrewAI level, keep its folder and terminal and go to step 2. After another framework, open a new terminal first.
 
-## The app
+CrewAI does not support Python 3.14 or later. If `python3 --version` prints 3.14 or higher, write `python3.13` in place of `python3` below.
 
-[RAG](glossary.md#framework-words), short for retrieval-augmented generation, means the app first looks up relevant text and then gives that text to the model as context. This example uses a three-entry handbook held in a dictionary and a keyword retriever. There is no vector database, no embedding model and no network.
+```sh
+mkdir museum-crewai
+cd museum-crewai
+python3 -m venv .venv
+.venv/bin/python -m pip install contextplay==0.1.0 "crewai[anthropic]==1.15.52"
+export CREWAI_TRACING_ENABLED=false
+export ANTHROPIC_API_KEY="paste-your-key-here"
+```
 
-Save this as `my-app/crewai_rag.py`.
+To use OpenAI, replace the last line with these two:
+
+```sh
+export OPENAI_API_KEY="paste-your-key-here"
+export MODEL="openai/gpt-6.3-astra"
+```
+
+The `CREWAI_TRACING_ENABLED` line turns off a question. Without it, CrewAI pauses on a first run and asks `View trace? [y/N]`.
+
+[Choose a model and set up your key](example-real-models.md) covers other models, cost and data retention.
+
+## 2. Add a small guide and a search
+
+Create a file named `rag.py`. Every Python block on this page goes into it, in order.
 
 ```python
-"""Answer a warranty question from passages retrieved out of a small handbook."""
-
-from __future__ import annotations
-
 import logging
 import os
+import re
 from typing import Any
 
-if __name__ == "__main__":
-    # CrewAI reads its telemetry opt-out before the application creates a crew.
-    os.environ["CREWAI_DISABLE_TELEMETRY"] = "true"
-    os.environ["CREWAI_TRACING_ENABLED"] = "false"
+from crewai import LLM, Agent, BaseLLM, Crew, Task
 
-from crewai import Agent, BaseLLM, Crew, Process, Task
+from contextplay import Edit, Experiment
 
-HANDBOOK = {
-    "warranty-seals": "Pump seals carry a 12 month warranty.",
-    "warranty-labor": "Labor is covered for 90 days after a repair.",
-    "counter-hours": "The parts counter opens at 08:00 on weekdays.",
+GUIDE = {
+    "hours": "The museum opens at 10:00 and closes at 17:00. Orbit opens at 10:30 in Hall B.",
+    "bags": "Backpacks go in the free lockers by the main entrance. Handbags may stay with you.",
+    "tickets": "An adult ticket costs 12 euros. A child ticket costs 5 euros.",
+    "food": "The cafe in Hall A serves lunch from 12:00. No food in the exhibit halls.",
+    "access": "Every hall has a step-free entrance. The help desk lends wheelchairs for free.",
 }
 
 
-def retrieve(question: str, limit: int = 2) -> str:
-    """Rank handbook entries by shared words and return the best ones as text."""
-    words = {word.strip("?.,").lower() for word in question.split()}
-    scored = []
-    for name, text in HANDBOOK.items():
-        overlap = words & {word.strip("?.,").lower() for word in text.split()}
-        if overlap:
-            scored.append((-len(overlap), name, text))
-    return "\n".join(f"[{name}] {text}" for _, name, text in sorted(scored)[:limit])
+def words(text):
+    return {word.rstrip("s") for word in re.findall(r"[a-z]+", text.lower())}
 
 
-def answer(instruction: str, passages: str) -> str:
-    """Stand in for a model: answer from the first passage, as instructed."""
-    name, _, text = passages.splitlines()[0].removeprefix("[").partition("] ")
-    if "name the source" in instruction:
-        return f"{text} Source: {name}."
-    return text
+def search(question):
+    """Return the two pages that share the most words with the question."""
 
+    def shared(name):
+        return len(words(question) & words(GUIDE[name]))
 
-class OfflineModel(BaseLLM):
-    """Answer the task from its actual CrewAI message history."""
-
-    def call(self, messages: str | list[dict[str, Any]], **kwargs: Any) -> str:
-        """Read the instruction and passages CrewAI sends and return one answer."""
-        text = messages if isinstance(messages, str) else "\n".join(
-            item["content"] for item in messages if isinstance(item.get("content"), str)
-        )
-        instruction = text.partition("Instruction: ")[2].splitlines()
-        passages = text.partition("Passages:\n")[2].partition("\nEnd of passages.")[0]
-        if not instruction or not passages:
-            raise ValueError("The task requires an instruction and passages.")
-        return "Final Answer: " + answer(instruction[0], passages)
-
-
-def run(question: str = "How long is the warranty on pump seals?") -> str:
-    """Retrieve first, then run the native CrewAI workflow with its local model."""
-    model = OfflineModel(model="offline-repair-model")
-    advisor = Agent(
-        role="Advisor", goal="Answer repair shop questions from the handbook", backstory="You staff the counter.",
-        llm=model, allow_delegation=False, max_iter=4, max_retry_limit=0,
-    )
-    reply = Task(
-        name="reply",
-        description=("Instruction: Answer from the passages.\nQuestion: {question}\n"
-                     "Passages:\n{passages}\nEnd of passages."),
-        expected_output="A one-line answer.", agent=advisor,
-    )
-    crew = Crew(
-        agents=[advisor], tasks=[reply], process=Process.sequential, tracing=False,
-        verbose=False, cache=False, memory=False, planning=False, share_crew=False,
-    )
-    return crew.kickoff(inputs={"question": question, "passages": retrieve(question)}).raw
-
-
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-    logging.info("%s", retrieve("How long is the warranty on pump seals?"))
-    logging.info("%s", run())
+    best = sorted(GUIDE, key=shared, reverse=True)[:2]
+    return [f"[{name}] {GUIDE[name]}" for name in best]
 ```
 
-## Step by step
+`GUIDE` is a five-page document. `search` counts shared words and returns the two best pages. For real documents, let `search` ask your vector store. Keep what it returns: a list of texts, each with its page name in front. Nothing else on this page changes.
 
-1. `HANDBOOK` holds three synthetic passages, each under a short name.
-2. `retrieve(question)` splits the question into lowercase words. It scores each passage by how many of those words it shares, and returns the two best as lines of the form `[name] text`.
-3. The task description has two placeholders, `{question}` and `{passages}`, and a first line that starts with `Instruction:`.
-4. `run` calls `retrieve` and passes the result to `crew.kickoff(inputs={"question": ..., "passages": ...})`. CrewAI fills both placeholders. This is how the retrieved text reaches the model: as part of the task description.
-5. `OfflineModel.call` reads the messages CrewAI built. It takes the line after `Instruction:` and the text between `Passages:` and `End of passages.`
-6. `answer(instruction, passages)` is the stand-in for the model's reasoning. It answers with the first passage. If the instruction says to name the source, it adds the passage name.
-
-## Where ContextPlay comes in
-
-Save this as `my-app/crewai_rag_cp.py`. Every added or changed line ends with `# observe` or `# compare`.
+## 3. Write the instruction you want to change
 
 ```python
-"""The CrewAI retrieval example with ContextPlay: observe each call, then compare one edit."""
+logging.getLogger("crewai").setLevel(logging.ERROR)  # hide its notes about token counting
+# GPT-6 needs OpenAI's Responses API for tools. Claude ignores this setting.
+llm = LLM(model=os.environ.get("MODEL", "anthropic/claude-opus-5-6"), api="responses")
 
-from __future__ import annotations
+INSTRUCTION = "Answer from the guide pages only. Reply in one sentence."
+RELEASE = {"answer": {"instruction": INSTRUCTION}}
+```
 
-import os
-from typing import Any
+`RELEASE` tells ContextPlay which instruction it may change. This app has one model step, named `answer`.
 
-# CrewAI reads its telemetry opt-out before the application creates a crew.
-os.environ["CREWAI_DISABLE_TELEMETRY"] = "true"
-os.environ["CREWAI_TRACING_ENABLED"] = "false"
+## 4. Connect ContextPlay
 
-from crewai import Agent, BaseLLM, Crew, Process, Task
-from crewai.events.types.llm_events import LLMCallType  # observe
-from crewai.llms.base_llm import llm_call_context  # observe
-
-from contextplay import Edit, Experiment  # compare
-from contextplay.integrations import Observer  # observe
-from contextplay.integrations.crewai import Listener, listen  # observe
-
-HANDBOOK = {
-    "warranty-seals": "Pump seals carry a 12 month warranty.",
-    "warranty-labor": "Labor is covered for 90 days after a repair.",
-    "counter-hours": "The parts counter opens at 08:00 on weekdays.",
-}
-# compare: the approved context, one entry per model call ("step").
-RELEASE = {"reply": {"instruction": "Answer from the passages."}}
-EVENTS: list[dict[str, Any]] = []  # observe: every event lands here
+```python
+def render(step, recipe, inputs):
+    system, *turns = inputs["messages"]
+    system["content"] += "\n\n" + recipe["instruction"]
+    return {"messages": [system, *turns], "tools": inputs["tools"]}
 
 
-class Sink:  # observe
-    """Keep events in a list in this process."""
+def infer(step, request):
+    return llm.call(request["messages"], tools=request["tools"])
+```
 
-    def offer(self, event: dict[str, Any]) -> bool:
-        EVENTS.append(event)
+- `render` builds the request from an instruction and what CrewAI prepared: its messages, and its tools if there are any. `recipe` holds the current instruction or the edited one. The first message is CrewAI's own description of the agent. `render` adds your instruction to the end of it.
+- `infer` sends the request. It is the only place in this file that calls the model.
+
+## 5. Pass CrewAI's model calls to ContextPlay
+
+```python
+class ThroughContextPlay(BaseLLM):
+    """The model that CrewAI sees. It hands every call to ContextPlay."""
+
+    step: str
+    invoke: Any
+    context_window_size: int = 200_000  # without it CrewAI assumes 4096 and cuts long tool results
+
+    def supports_function_calling(self):  # without it CrewAI describes tools in the prompt text
         return True
 
-
-OBSERVER = Observer(Sink())  # observe
-
-
-def retrieve(question: str, limit: int = 2) -> str:
-    """Rank handbook entries by shared words and return the best ones as text."""
-    words = {word.strip("?.,").lower() for word in question.split()}
-    scored = []
-    for name, text in HANDBOOK.items():
-        overlap = words & {word.strip("?.,").lower() for word in text.split()}
-        if overlap:
-            scored.append((-len(overlap), name, text))
-    with OBSERVER.observed("crewai", "read", "retrieve"):  # observe: one read event
-        return "\n".join(f"[{name}] {text}" for _, name, text in sorted(scored)[:limit])
-
-
-def render(step: str, recipe: dict[str, Any], inputs: dict[str, str]) -> dict[str, str]:  # compare
-    """Build the request: the instruction, the retrieved passages and the question."""
-    return {"instruction": recipe["instruction"], "passages": inputs["passages"],
-            "question": inputs["question"]}
-
-
-def infer(step: str, request: dict[str, str]) -> str:  # compare
-    """The stand-in model: answer from the first passage, as instructed."""
-    name, _, text = request["passages"].splitlines()[0].removeprefix("[").partition("] ")
-    if "name the source" in request["instruction"]:
-        return f"{text} Source: {name}."
-    return text
-
-
-class OfflineModel(BaseLLM):
-    """Answer the task from its actual CrewAI message history."""
-
-    invoke: Any = None  # compare: supplied by the experiment
-
-    def call(self, messages: str | list[dict[str, Any]], **kwargs: Any) -> str:
-        """Report the model call on CrewAI's event bus around the real work."""
-        task, agent = kwargs.get("from_task"), kwargs.get("from_agent")
-        with llm_call_context():  # observe
-            self._emit_call_started_event(messages, from_task=task, from_agent=agent)  # observe
-            answer = self.reply(messages)
-            self._emit_call_completed_event(answer, LLMCallType.LLM_CALL, task, agent, messages)  # observe
-            return answer
-
-    def reply(self, messages: str | list[dict[str, Any]]) -> str:
-        """Read the question and passages CrewAI sends and return one answer."""
-        text = messages if isinstance(messages, str) else "\n".join(
-            item["content"] for item in messages if isinstance(item.get("content"), str)
-        )
-        question = text.partition("Question: ")[2].splitlines()
-        passages = text.partition("Passages:\n")[2].partition("\nEnd of passages.")[0]
-        if not question or not passages:
-            raise ValueError("The task requires a question and passages.")
-        inputs = {"question": question[0], "passages": passages}
-        return "Final Answer: " + self.invoke("reply", inputs)  # compare
-
-
-def workflow(question: str, invoke: Any) -> str:  # compare: was run()
-    """Run the native CrewAI workflow. Every answer goes through invoke."""
-    model = OfflineModel(model="offline-repair-model", invoke=invoke)
-    advisor = Agent(
-        role="Advisor", goal="Answer repair shop questions from the handbook", backstory="You staff the counter.",
-        llm=model, allow_delegation=False, max_iter=4, max_retry_limit=0,
-    )
-    reply = Task(
-        name="reply",
-        description="Question: {question}\nPassages:\n{passages}\nEnd of passages.",
-        expected_output="A one-line answer.", agent=advisor,
-    )
-    crew = Crew(
-        agents=[advisor], tasks=[reply], process=Process.sequential, tracing=False,
-        verbose=False, cache=False, memory=False, planning=False, share_crew=False,
-    )
-    with OBSERVER.run() as run_id:  # observe: one run ID per arm
-        listener = Listener(OBSERVER, run_id, [crew, reply, advisor, model])  # observe
-        with listen(listener):  # observe
-            inputs = {"question": question, "passages": retrieve(question)}
-            return crew.kickoff(inputs=inputs).raw
-
-
-if __name__ == "__main__":
-    experiment = Experiment(RELEASE, render, infer, workflow)
-    edit = Edit("reply", "instruction", "Answer from the passages and name the source.")
-    saved = {
-        "question": "How long is the warranty on pump seals?",
-        "passages": "[warranty-seals] Pump seals carry a 12 month warranty.",
-    }
-    prompt = experiment.run("prompt", edit, snapshot={"step": "reply", "inputs": saved}, compare=True)
-    print("after prompt scope: events", len(EVENTS))
-    full = experiment.run("workflow", edit, entry=saved["question"], compare=True)
-    print("after workflow scope: events", len(EVENTS))
-    for scope, arms in (("prompt", prompt), ("workflow", full)):
-        for arm, data in arms.items():
-            steps = [call["step"] for call in data["calls"]]
-            print(f"{scope:8} {arm:9} {steps} -> {data['result']}")
-    print("candidate request:", full["candidate"]["calls"][0]["request"])
-    print("events in the workflow baseline arm:")
-    for event in EVENTS:
-        if event["run_id"] == EVENTS[0]["run_id"]:
-            name = event["path"][-1:] if event["kind"] in ("tool", "read") else []
-            print(" ", event["kind"], event["status"], *name)
+    def call(self, messages, tools=None, **_):
+        return self.invoke(self.step, {"messages": messages, "tools": tools})
 ```
 
-The `Listener`, `listen`, the run ID and the model announcements are the same as in [the simple prompt page](example-crewai-simple-prompt.md#where-contextplay-comes-in). Three things are new.
+CrewAI calls the model itself, somewhere inside `kickoff`. You have no line to change there, so you give CrewAI this small class. CrewAI takes it for a model and runs `call` for every request. `call` hands the messages and tools to `invoke`, the function ContextPlay gives to `workflow`. ContextPlay saves them, calls your `render` and `infer`, saves the answer and returns it to CrewAI.
 
-| Line | What it does |
-| --- | --- |
-| `with OBSERVER.observed("crewai", "read", "retrieve"):` | Records one event of kind `read` named `retrieve` around the lookup. `observed` sets the status to `complete` when the block ends without an error |
-| `inputs = {"question": ..., "passages": ...}` then `self.invoke("reply", inputs)` | The step's input is now two values: the question and the passages CrewAI delivered |
-| `render` returning `instruction`, `passages` and `question` | The request the model receives. The retrieved passages are a named part of it |
+The class is the same on all five levels. Its two settings, the window size and `supports_function_calling`, matter once an agent has tools.
 
-The task description loses its `Instruction:` line. The sentence that tells the model how to use the passages moved into `RELEASE`, where an edit can reach it. The `{passages}` placeholder stays in the task, so CrewAI still delivers the retrieved text.
+## 6. Build the crew
 
-The call to `retrieve` moved inside the `with OBSERVER.run()` block, so the `read` event carries the same run ID as the crew's events.
+```python
+def workflow(question, invoke):
+    pages = "\n".join(search(question))
+    desk = Agent(
+        role="Museum help desk",
+        goal="Answer the visitor's question",
+        backstory="You work at the front desk.",
+        llm=ThroughContextPlay(model=llm.model, step="answer", invoke=invoke),
+    )
+    task = Task(
+        description=f"{question}\n\nGuide pages:\n{pages}",
+        expected_output="A reply to the visitor",
+        agent=desk,
+    )
+    return Crew(agents=[desk], tasks=[task]).kickoff().raw
+```
 
-## Run it
+Your own code searches first. Then the question and the two pages go into the task, and CrewAI puts the task into the model's input.
+
+One line belongs to ContextPlay: `llm=ThroughContextPlay(...)`. It stands where `llm=llm` would be. Through it, ContextPlay saves that input: the question and the pages together. CrewAI requires a `model` name here, but the `llm` in `infer` decides which model answers.
+
+## 7. Run the app and look at what was saved
+
+```python
+experiment = Experiment(RELEASE, render, infer, workflow)
+first = experiment.run("workflow", entry="Can I take my backpack into Orbit?")["candidate"]
+saved = first["calls"][0]
+print(saved["inputs"]["messages"][-1]["content"].strip())
+print("app       ", first["result"])
+```
+
+A single run is always named `candidate`, even without an edit. `saved["inputs"]` is exactly what CrewAI prepared for the model step. Its last message is the task. When an answer is wrong, look here first: did the search find the right page?
+
+## 8. Change the instruction and compare
+
+```python
+edit = Edit("answer", "instruction", INSTRUCTION + " End with the name of the page you used.")
+for arm, run in experiment.run("prompt", edit, snapshot=saved, compare=True).items():
+    print(f"{arm:10} {run['result']}")
+```
+
+`"prompt"` repeats the model step from the saved input. The search does not run again. `baseline` uses the current instruction and `candidate` uses the edited one.
+
+Run the file:
 
 ```sh
-.venv-crewai/bin/python my-app/crewai_rag.py
+.venv/bin/python rag.py
 ```
 
 ```text
-[warranty-seals] Pump seals carry a 12 month warranty.
-[counter-hours] The parts counter opens at 08:00 on weekdays.
-Pump seals carry a 12 month warranty.
+Current Task: Can I take my backpack into Orbit?
+
+Guide pages:
+[hours] The museum opens at 10:00 and closes at 17:00. Orbit opens at 10:30 in Hall B.
+[bags] Backpacks go in the free lockers by the main entrance. Handbags may stay with you.
+
+This is the expected criteria for your final answer: A reply to the visitor
+you MUST return the actual complete content as the final answer, not a summary.
+
+Provide your complete response:
+app        No. Backpacks go in the free lockers by the main entrance.
+baseline   No. Backpacks go in the free lockers by the main entrance.
+candidate  No. Backpacks go in the free lockers by the main entrance (guide page: bags).
 ```
 
-What this shows. The first two lines are what the retriever found, best match first. The seals passage shares the words `warranty`, `pump` and `seals` with the question. The second passage shares only `the` and `on`, which shows how crude a keyword retriever is. The last line is the crew's answer, taken from the first passage. The retrieved text is context: the model received it inside the task and answered from it.
+Everything above `app` is the saved task: your question, the two pages and a few lines that CrewAI adds. The answers come from a scripted test model, so your wording will differ. The two pages are always the same. **Check** that only `candidate` names a page.
 
-### Observe the retrieval app
+## What happened
 
-```sh
-.venv-crewai/bin/python scripts/observe.py crewai my-app/crewai_rag.py
-```
+| Line | Scope | Searches | Model calls |
+| --- | --- | ---: | ---: |
+| `app` | `"workflow"` | 1 | 1 |
+| `baseline` | `"prompt"` | 0 | 1 |
+| `candidate` | `"prompt"` | 0 | 1 |
 
-```text
-ContextPlay crewai · complete · agent=1, graph=1, model=1, task=1 · dropped=0 · run <run id>
-```
+`baseline` and `candidate` read the same two pages, so the search cannot explain a difference between them. To keep the edit, copy the new sentence into `INSTRUCTION` and put your next idea in `Edit`.
 
-What this shows. One crew, one task, one agent and one model call, the same as [the simple prompt](example-crewai-simple-prompt.md#run-it). The retriever is a plain Python function, and the `crewai` profile watches only functions inside CrewAI. The script cannot see the lookup. The hook in [Where ContextPlay comes in](#where-contextplay-comes-in) can.
+**Limit.** This comparison tests the instruction, not the search. `Edit` cannot change your own code. To test a change to `search`, run this file before and after it, and compare the pages and the `app` lines.
 
-## Try one edit
+A live model can word an answer differently each time, so run the comparison a few times before you decide.
 
-The edit changes the instruction from `Answer from the passages.` to `Answer from the passages and name the source.` The retrieved text stays the same. Only how the model is told to use it changes. The file runs the edit in prompt scope and then in workflow scope, each with a baseline arm beside a candidate arm.
+## If it does not match
 
-```sh
-.venv-crewai/bin/python my-app/crewai_rag_cp.py
-```
+- **`ANTHROPIC_API_KEY is required for model 'claude-opus-5-6' but is not set`**: the key is not set in this terminal. Run the `export` lines again. You do not need the `.env` file that the message suggests.
+- **`OPENAI_API_KEY is required for model`**: with Claude, `MODEL` is left over from another framework, so run `unset MODEL`. With OpenAI, the key is not set.
+- **The `[bags]` page is missing from the printed task**: check the text of `GUIDE` and `search` against step 2.
+- **The candidate names no page**: print `run["calls"][0]["request"]` in the loop, and check that the last one contains your new sentence.
 
-```text
-after prompt scope: events 0
-after workflow scope: events 18
-prompt   baseline  ['reply'] -> Pump seals carry a 12 month warranty.
-prompt   candidate ['reply'] -> Pump seals carry a 12 month warranty. Source: warranty-seals.
-workflow baseline  ['reply'] -> Pump seals carry a 12 month warranty.
-workflow candidate ['reply'] -> Pump seals carry a 12 month warranty. Source: warranty-seals.
-candidate request: {'instruction': 'Answer from the passages and name the source.', 'passages': '[warranty-seals] Pump seals carry a 12 month warranty.\n[counter-hours] The parts counter opens at 08:00 on weekdays.', 'question': 'How long is the warranty on pump seals?'}
-events in the workflow baseline arm:
-  read complete retrieve
-  graph attempted
-  task attempted
-  agent attempted
-  model attempted
-  model unknown
-  agent complete
-  task complete
-  graph complete
-```
+## See the same edit in Studio
 
-What this shows.
+![ContextPlay Studio with the museum guide workflow: the two retrieved pages, the edited instruction and both answers](screenshots/studio-museum-rag.png)
 
-- In prompt scope, the saved input holds one passage. The retriever did not run and no crew started, so there are 0 events. The candidate adds `Source: warranty-seals.`
-- In workflow scope, each arm ran the retriever and the real crew. Both arms retrieved the same two passages and differ only in the instruction.
-- The `candidate request` line is the exact request the model received in the candidate arm. It has the edited instruction, both retrieved passages and the question. This is the proof that the retrieved text is context for the call.
-- `read complete retrieve` is the lookup. It comes first because the app retrieves before `kickoff`. Then come the eight events you know from [the simple prompt](example-crewai-simple-prompt.md#try-one-edit).
-
-Workflow scope produced 18 events: 9 for each arm. The retriever ran once per arm.
-
-**Limit.** The stand-in model reacts to the words `name the source`. A real model decides for itself how to follow an instruction, so the comparison shows you what changed in the request and the answer, not whether the new answer is better.
-
-## If something went wrong
-
-| Symptom | Likely cause | Fix |
-| --- | --- | --- |
-| The candidate answer does not change | The stand-in model reacts only to the words `name the source` | Keep those words in the edit, or change `infer` |
-| `ValueError: unknown step or field` | The `Edit` names a step or field that is not in `RELEASE` | Use `Edit("reply", "instruction", ...)` |
-
-Install and import errors are in [CrewAI: If something went wrong](example-crewai.md#if-something-went-wrong).
-
-## What you learned
-
-- Retrieved passages reach a CrewAI model through task placeholders, so they are context for the call.
-- `scripts/observe.py crewai` sees only CrewAI's own functions. `OBSERVER.observed("crewai", "read", "retrieve")` records your own lookup as a `read` event.
-- Moving the instruction from the task description into `RELEASE` lets an edit reach it while the passages stay the same.
-- In prompt scope the passages come from the saved input. In workflow scope the retriever runs again in each arm.
+Studio is ContextPlay's web interface, and it runs on your own machine. This is the same question and edit there, offline and with a scripted model. Studio runs its own copy of the workflow, not your Python file, so its call counts differ. [Open the museum workflows in Studio](studio-museum.md) shows how to get this screen.
 
 ## Next
 
-- Previous: [Simple prompt: one agent, one task](example-crewai-simple-prompt.md)
-- Next: [Single agent with a single tool](example-crewai-one-tool.md)
-- Back to [CrewAI: five examples](example-crewai.md)
+- [CrewAI: one agent with one tool](example-crewai-one-tool.md) lets the model decide when to look something up.
+- [All five CrewAI examples](example-crewai.md)
+- [Save a call and replay it later](saved-inputs.md)

@@ -1,111 +1,97 @@
-# CrewAI: five examples from one task to a crew with tools
+# CrewAI examples
 
-**Do** · Beginner to intermediate · 90 minutes · Python 3.13 through uv · offline
+**Do** · Beginner to advanced · 10 to 20 minutes per level · Python 3.11 to 3.13 (CrewAI does not support 3.14 or later), an Anthropic or OpenAI key · needs network
 
-A repair shop orders spare parts with small CrewAI apps. The first one turns a request into `Order note: Gasket kit GX-42 is needed Friday.` The buyer now wants the note to start with `Urgent order`. How do you see what each task, agent, model call and tool did, and try new wording on one call, without rewriting the crew?
+You have a CrewAI app and an idea for a better instruction. These five small apps show how to try it: change the instruction, run the old and the new version, and compare. Each one runs on a real Claude or OpenAI model.
 
-Change the context. Keep the code.
+| Level | You build | You learn to |
+| --- | --- | --- |
+| [1. One prompt](example-crewai-simple-prompt.md) | A help desk that answers one question | Compare an old and a new instruction |
+| [2. Answer from your documents (RAG)](example-crewai-rag.md) | A search over a small museum guide | Change the instruction and keep the pages it found |
+| [3. One agent, one tool](example-crewai-one-tool.md) | An agent that looks up a time | Replay the last call without running the tool again |
+| [4. One agent, several tools, reasoning](example-crewai-many-tools.md) | An agent that plans a visit | See whether an edit changes the tools the agent picks |
+| [5. A team of agents, several tools, reasoning](example-crewai-multi-agent.md) | A scout, a cashier and a host | Edit one agent and follow the effect to the last one |
 
-Every app on these pages uses synthetic data and a stand-in model. Everything runs offline on your machine, with no server and no model key.
+Every page stands alone: you set up, build one file step by step, run it and read the result. Start with level 1 if ContextPlay is new to you. Otherwise open the level that looks like your app.
 
-CrewAI is a Python framework in which agents with roles carry out tasks together as a crew. These pages teach it from zero through five apps of growing size, one app per page. Each app gets the same treatment: read the code, run it, observe it, add the ContextPlay hook, then compare one edit. A sixth page replays the repository's own chain with the launcher.
+## Where ContextPlay fits
 
-## What you will do
+Your crew stays a normal CrewAI crew. In each agent, one line changes. Before:
 
-- Run a one-task crew and see **Order note: Gasket kit GX-42 is needed Friday.**
-- Observe it without editing it and see **agent=1, graph=1, model=1, task=1**.
-- Add the CrewAI hook, a scoped `Listener` around `kickoff`, and read the events from **graph attempted** to **graph complete**.
-- Compare an edit and see the candidate answer **Urgent order: Gasket kit GX-42 is needed Friday.**
-- Do the same for retrieval, one tool, two tools and a two-agent crew, ending with **Approved order: Shelf count: 7 GX-42 kits. Unit price: 18.50 per GX-42 kit. Budget left: 400.00 this month.**
-- Learn what a workflow comparison does with tools: **tool runs 6** for three tools and two arms.
-
-## Before you begin
-
-Finish [Set up](setup.md) first. You need `git`, `uv` and Python 3.13, and you work in the root of your `contextplay-examples` clone. You do this setup once. Every page below assumes it.
-
-Create the CrewAI environment. CrewAI gets its own environment so that its pinned packages stay apart from the other frameworks. The requirements file pins `crewai==1.15.52`. The last line prints the two versions so you can check the install.
-
-```sh
-uv venv --python 3.13 .venv-crewai
-uv pip install --python .venv-crewai/bin/python -r crewai/standalone/requirements.txt contextplay==0.1.0
-.venv-crewai/bin/python -P -c "from importlib.metadata import version; print(version('crewai'), version('contextplay'))"
+```python
+llm=llm,
 ```
 
-```text
-1.15.52 0.1.0
+After:
+
+```python
+llm=ThroughContextPlay(model=llm.model, step="desk", invoke=invoke),
 ```
 
-The two `uv` commands print install progress above that line. The package metadata of `crewai` 1.15.52 declares Python `<3.14,>=3.10`, and `contextplay` 0.1.0 declares 3.11 or newer. The observation script, `scripts/observe.py`, needs CPython 3.12 or newer. You first run it in [the simple prompt page](example-crewai-simple-prompt.md#run-it). Use Python 3.13, which satisfies all three.
+`"desk"` is the name you give this model step. `ThroughContextPlay` is a small class that every level page shows in full. CrewAI takes it for a model, and the class hands each call to `invoke`. `invoke` saves what the step received, calls the model through your own function and saves the answer. Around the crew you write five small things:
 
-Switch off CrewAI telemetry and tracing for this shell, point the shell at the planner, and make a folder for your own files. The [planner](glossary.md#observation-and-the-example-runner) is a small program that checks a replay against its budget before anything runs. A [budget](glossary.md#observation-and-the-example-runner) is the largest number of model calls a comparison may make. Only [the launcher page](example-crewai-launcher.md) needs the planner, and you installed it in [Set up](setup.md).
-
-```sh
-export CREWAI_DISABLE_TELEMETRY=true
-export CREWAI_TRACING_ENABLED=false
-export OTEL_SDK_DISABLED=true
-export CONTEXTPLAY_PLANNER_EXECUTABLE="$HOME/.contextplay-plan/bin/contextplay-plan"
-mkdir -p my-app
-ls -d my-app
-```
-
-```text
-my-app
-```
-
-You save your own files in `my-app`. Keep them in that folder. The clone has its own folder named `crewai/`, and a script saved beside it would import that folder instead of the installed CrewAI package. For the same reason, the short `python -c` commands on these pages use `-P`, which keeps the current directory off Python's import path.
-
-Some lines appear in your terminal that these pages leave out of the output blocks. They are expected.
-
-| Line starts with | Why it appears |
+| You write | What it is for |
 | --- | --- |
-| `Using an approximate input token count` | The offline model reports no token counts, and CrewAI estimates them once per model call |
-| `HTTP Request: POST https://fixture.invalid` | [The instrumented lessons](example-crewai-launcher.md#run-the-repositorys-instrumented-lessons) only. The lesson's model answers from a mock transport inside the process. Nothing leaves your machine |
-| `OpenAI API usage` and `OpenAI: Successfully validated tool` | [The instrumented lessons](example-crewai-launcher.md#run-the-repositorys-instrumented-lessons) only. Log lines from CrewAI's model adapter in the same lesson files |
+| `RELEASE` | The instructions ContextPlay may change, one entry per step |
+| `render` | Adds an instruction to the messages CrewAI prepared |
+| `infer` | Sends the request. The only place that calls the model |
+| `workflow` | Builds and runs your crew. ContextPlay calls it and passes in `invoke` |
+| `ThroughContextPlay` | Hands CrewAI's model calls to ContextPlay. The same class on every page |
 
-## The pages in order
+`model=llm.model` gives CrewAI the name it requires. The `llm` in `infer` decides which model answers.
 
-Work through them in this order. Each page builds on the one before it.
+Write all three functions with `def`, not `async def`. Saved calls stay in your program's memory. ContextPlay writes no file and sends nothing over the network.
 
-| Page | The app | What you see at the end |
-| --- | --- | --- |
-| 1. [Simple prompt: one agent, one task](example-crewai-simple-prompt.md) | One agent, one task, one model call | The hook's eight events and the candidate **Urgent order: Gasket kit GX-42 is needed Friday.** |
-| 2. [Retrieval: answer from passages found in a handbook](example-crewai-rag.md) | A keyword retriever feeds passages into the task | A `read` event for the lookup and the candidate that names its source |
-| 3. [Single agent with a single tool](example-crewai-one-tool.md) | One agent asks CrewAI to run one tool | Two model turns, one tool run per arm |
-| 4. [Single agent with multiple tools](example-crewai-many-tools.md) | One agent chains two tools | Three model turns and **tool runs 4** across two arms |
-| 5. [Multiple agents with multiple tools](example-crewai-multi-agent.md) | A researcher hands findings to a writer | **Approved order: ...** and **tool runs 6** |
-| 6. [Replay the repository's chain with the launcher](example-crewai-launcher.md) | `crewai/standalone/chain.py`, replayed with no code changes | Both scopes from `scripts/replay.py` |
+CrewAI still writes its own message from an agent's `role`, `goal` and `backstory`, and `render` adds your instruction to the end of it. Move the rules you want to test out of the agent and into `RELEASE`. If a rule stays in the agent too, the model reads the old and the new one together.
 
-## If something went wrong
+## Seven words these pages use
 
-| Symptom | Likely cause | Fix |
-| --- | --- | --- |
-| `ModuleNotFoundError: No module named 'crewai'` | The command used another framework's environment | Start the command with `.venv-crewai/bin/python` |
-| `ImportError: cannot import name 'Agent' from 'crewai'` with a path that ends in `contextplay-examples/crewai/__init__.py` | Python imported the clone's `crewai/` folder. This happens with `python -c` from the clone root, or with a script saved in the clone root | Add `-P` to `python -c` commands, and keep your scripts in `my-app` |
-| `ModuleNotFoundError: No module named 'contextplay'` from `scripts/observe.py` | The command used `python3`, not the environment | Start the command with `.venv-crewai/bin/python` |
-| `Observation setup failed before execution: No package metadata was found for google-adk` | The profile name does not match the environment | Use `crewai` as the first argument of `scripts/observe.py` |
-| The hook records `graph`, `task` and `agent` events but no `model` events | The model class does not announce its calls on CrewAI's event bus | Use one of CrewAI's provider model classes, or add the announcement lines from [Where ContextPlay comes in](example-crewai-simple-prompt.md#where-contextplay-comes-in) |
-| `Experiment refused. Check the pinned script, dependencies, planner, inputs and budget.` | `CONTEXTPLAY_PLANNER_EXECUTABLE` is not set in this shell, or `--input` does not fit the scope | Run the `export` lines from [Before you begin](#before-you-begin). In workflow scope, `--input` must look like `Part name: 2` |
-| `ValueError: unknown step or field` | The `Edit` names a step or field that is not in `RELEASE` | Use a step and field that exist, such as `Edit("write", "instruction", ...)` |
-| `ValueError: wrong selected step` | In prompt scope, the `snapshot` step differs from the edited step | Give the same step name in `snapshot` and in `Edit` |
+| Word | Meaning |
+| --- | --- |
+| Context | Everything the model receives in one call. On these pages you edit one part of it, the instruction |
+| Step | A named place in your app that calls the model. An agent with tools calls it several times, and an edit applies to every one of those calls |
+| Arm | One of the two runs in a comparison |
+| Baseline | The arm with your current instruction |
+| Candidate | The arm with your edited instruction. A single run has this name too |
+| Prompt scope | Repeat one saved call. No other step and no tool runs |
+| Workflow scope | Run the whole app again, tools included |
 
-More cases are in [Troubleshooting](troubleshooting.md).
+## If your app looks different
 
-## What you learned
+You can skip this until you connect an app of your own.
 
-- A CrewAI app is built from agents, tasks and a crew, started with `kickoff`. Tools are decorated functions, and task context carries a handoff between agents.
-- `scripts/observe.py crewai` counts crew, task, agent, model and tool entries in any CrewAI file without editing it.
-- The CrewAI hook is a `Listener` that names the crew's objects, used inside `with listen(listener):` around `kickoff`. It records what CrewAI announces on its event bus.
-- Events hold names, kinds and statuses. They hold no prompt text, no tool arguments and no answers.
-- `Experiment` compares one edit in prompt scope and workflow scope once your model calls go through `invoke` and the wording lives in `RELEASE`.
-- Retrieved passages and tool results are context. In prompt scope they come from the saved input. In workflow scope the retriever and every tool run again in each arm.
-- `scripts/replay.py crewai` supports both scopes for `crewai/standalone/chain.py` and for no other CrewAI file.
+| Your crew has | What to do |
+| --- | --- |
+| Agents in `crew.jsonc` or `agents.yaml` | Your Python code has no `llm=llm` line. Set the model in `workflow`, as shown [below](#a-crew-defined-in-files) |
+| More than one agent | Give each one its own `ThroughContextPlay` with its own step name, as level 5 shows. Without it an agent still answers, but ContextPlay does not save its calls and no edit reaches them |
+| A manager, with `Process.hierarchical` | Write `manager_llm=ThroughContextPlay(model=llm.model, step="manager", invoke=invoke)` and add a `manager` entry to `RELEASE` |
+| `memory=True` | Set it to `False` while you compare. Otherwise `candidate` reads what the `baseline` run stored |
+| A task with `output_pydantic` | It still works, because CrewAI also writes the schema into the task, but the API no longer enforces it. If an answer does not fit, CrewAI asks the model again. Those calls are saved under the same step, after the answer |
+| An async start, such as `akickoff` | Inside `workflow`, write `asyncio.run(crew.akickoff())` |
 
-**Limit.** Every model on these pages is a deterministic stand-in. The comparisons prove which request each call received and that only the edited field changed. They say nothing about how a real model would answer. The glossary of terms is in [Glossary](glossary.md).
+### A crew defined in files
+
+`crewai create crew` makes a project like this. Load the crew in `workflow` and set the model of every agent there, each with its own step name:
+
+```python
+from crewai.project import load_crew
+
+
+def workflow(question, invoke):
+    crew, inputs = load_crew("crew.jsonc")
+    crew.agents[0].llm = ThroughContextPlay(model=llm.model, step="desk", invoke=invoke)
+    return crew.kickoff(inputs={**inputs, "question": question}).raw
+```
+
+`"question"` is the placeholder in your task text, written there as `{question}`. For a `@CrewBase` class, write `crew, inputs = YourCrew().crew(), {}` in place of the `load_crew` line. New `crew.jsonc` projects set `"memory"` to `true`. Set it to `false` while you compare.
+
+## More with CrewAI
+
+- [Replay a reviewed app with the launcher](replay-launcher.md): one command, for a small offline script that a colleague approved.
+- [Record which calls ran](observe.md) without saving their text. The CrewAI hook is in [the integration notes](integrations.md#crewai).
 
 ## Next
 
-- Start with [Simple prompt: one agent, one task](example-crewai-simple-prompt.md)
-- [Examples index](examples-index.md)
-- [Create a workspace and replay from the command line](cli-workspace.md)
-- [Tour the Studio click by click](studio.md)
-- [All pages](README.md)
+- [CrewAI: one prompt](example-crewai-simple-prompt.md)
+- [Use ContextPlay in your own app](your-own-app.md)
+- [The same five levels in other frameworks](examples-index.md)

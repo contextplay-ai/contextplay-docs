@@ -28,7 +28,7 @@ MOVED = (
     ("Run a replay", "replay-one-call.html"),
     ("Review and release", "platform-workbench.html#review-and-release"),
     ("Command reference", "commands.html"),
-    ("Operations", "commands.html#operations"),
+    ("Operations", "operations.html"),
     ("Full handbook ↗", ""),
 )
 

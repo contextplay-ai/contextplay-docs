@@ -1,358 +1,199 @@
-# LangGraph RAG: retrieve notes, then answer
+# LangGraph: answer from your documents (RAG)
 
-**Do** · Beginner · 15 minutes · Python 3.13 through uv · offline
+**Do** · Level 2 of 5 · 10 minutes · Python 3.11 or later, an Anthropic or OpenAI key · needs network
 
-A surveyor asks, "When does the survey gate open?" The app looks through three notes, picks one, and hands it to the model. Is that note part of the context you can test? It is, and on this page you find it inside the request the model received.
+A visitor asks, "Can I take my backpack into Orbit?" Your app searches the museum guide, picks two pages and answers from them. You want each answer to name the page it used. Will a new instruction do that, given exactly the same pages?
 
-[RAG](glossary.md#framework-words) stands for retrieval-augmented generation. The app first retrieves text that is relevant to the question, then gives that text to the model along with the question. The retrieved text is context, exactly like an instruction is.
+This pattern is called retrieval-augmented generation, or RAG. ContextPlay saves the pages the search found, so you can change the instruction and keep the pages fixed.
 
-This example uses three synthetic notes held in memory and a keyword retriever. There is no vector database, no embedding model and no network. The model is an offline stand-in, so nothing needs a server or a model key.
+[![The search runs once. The two pages it finds go to the current instruction and to the edited instruction, and give a baseline answer and a candidate answer](diagrams/example-rag.svg)](diagrams/example-rag.svg)
 
-## What you will do
+You write one file. Each run of it makes three short model calls, billed to your own key.
 
-- Read and run a two-node graph: `retrieve`, then `answer`.
-- Add a `read` event around the retrieval, and read the graph's edges with `discover`.
-- Edit the instruction so the answer ends with **(source: gate-rules)**, in prompt scope and in workflow scope.
-- See the retrieved note inside the request the model received.
+## 1. Set up
 
-## Before you begin
+If you did another LangGraph level, keep its folder and terminal and go to step 2. After another framework, open a new terminal first.
 
-Do the one-time setup in [Before you begin](example-langgraph.md#before-you-begin) on the LangGraph page. This page builds on [the simple prompt](example-langgraph-simple-prompt.md), where you met `capture_node`, `render`, `infer` and `direct`.
+```sh
+mkdir museum-langgraph
+cd museum-langgraph
+python3 -m venv .venv
+.venv/bin/python -m pip install contextplay==0.1.0 langgraph==1.3.3 langchain==1.7.0 \
+  langchain-anthropic==1.9.3 langchain-openai==1.8.11
+export ANTHROPIC_API_KEY="paste-your-key-here"
+```
 
-## The app
+To use OpenAI, replace the last line with these two:
 
-Save this as `my-app/rag.py`.
+```sh
+export OPENAI_API_KEY="paste-your-key-here"
+export MODEL="openai:gpt-6.3-astra"
+```
+
+[Choose a model and set up your key](example-real-models.md) covers other models, cost and data retention.
+
+## 2. Add a small guide and a search
+
+Create a file named `rag.py`. Every Python block on this page goes into it, in order.
 
 ```python
-"""Answer a survey question from a small set of notes: retrieve, then answer."""
+import os
+import re
 
-import sys
-
-from langchain_core.language_models.fake_chat_models import FakeListChatModel
-from langgraph.graph import END, START, StateGraph
-from langsmith import tracing_context
+from langchain.chat_models import init_chat_model
+from langgraph.graph import START, StateGraph
 from typing_extensions import TypedDict
 
-# Synthetic documents. A real app would keep these in a search index.
-NOTES = {
-    "gate-rules": "The survey gate opens 30 minutes before low tide.",
-    "boot-rules": "Wear steel boots on the pier deck.",
-    "radio-rules": "Use radio channel 12 on North Pier.",
+from contextplay import Edit, Experiment
+
+GUIDE = {
+    "hours": "The museum opens at 10:00 and closes at 17:00. Orbit opens at 10:30 in Hall B.",
+    "bags": "Backpacks go in the free lockers by the main entrance. Handbags may stay with you.",
+    "tickets": "An adult ticket costs 12 euros. A child ticket costs 5 euros.",
+    "food": "The cafe in Hall A serves lunch from 12:00. No food in the exhibit halls.",
+    "access": "Every hall has a step-free entrance. The help desk lends wheelchairs for free.",
 }
-INSTRUCTION = "Answer with the note."
-SKIP = {"the", "a", "on", "does", "when", "which", "do", "i", "is", "what"}
 
 
-def words(text: str) -> set[str]:
-    """Lowercase words without punctuation or filler words."""
-    return {word.strip(".,?").lower() for word in text.split()} - SKIP
+def words(text):
+    return {word.rstrip("s") for word in re.findall(r"[a-z]+", text.lower())}
 
 
-def search(question: str) -> str:
-    """Keyword retriever: return the note that shares the most words with the question."""
-    name = max(NOTES, key=lambda key: len(words(question) & words(NOTES[key])))
-    return f"[{name}] {NOTES[name]}"
+def search(question):
+    """Return the two pages that share the most words with the question."""
+
+    def shared(name):
+        return len(words(question) & words(GUIDE[name]))
+
+    best = sorted(GUIDE, key=shared, reverse=True)[:2]
+    return [f"[{name}] {GUIDE[name]}" for name in best]
+```
+
+`GUIDE` is a five-page document. `search` counts shared words and returns the two best pages. For real documents, let `search` ask your vector store. Keep what it returns: a list of texts, each with its page name in front. LangChain stores return `Document` objects, so build each text from `metadata` and `page_content`. Nothing else on this page changes.
+
+## 3. Write the instruction you want to change
+
+```python
+model = init_chat_model(os.environ.get("MODEL", "anthropic:claude-opus-5-6"))
+
+INSTRUCTION = "You run a museum help desk. Answer from the guide pages only. Reply in one sentence."
+RELEASE = {"answer": {"instruction": INSTRUCTION}}
+```
+
+`RELEASE` tells ContextPlay which instruction it may change. This app has one model step, named `answer`.
+
+## 4. Connect ContextPlay
+
+```python
+def render(step, recipe, inputs):
+    pages = "\n".join(inputs["pages"])
+    return [
+        {"role": "system", "content": recipe["instruction"]},
+        {"role": "user", "content": f"Guide pages:\n{pages}\n\nQuestion: {inputs['question']}"},
+    ]
 
 
-class OfflineModel(FakeListChatModel):
-    """A stand-in model. It answers with the note it was given, as instructed."""
+def infer(step, request):
+    return model.invoke(request).text
+```
 
-    def _call(self, messages, stop=None, run_manager=None, **kwargs):
-        instruction, prompt = messages[0].text, messages[-1].text
-        note = prompt.split("\n")[1]
-        name, text = note[1:].split("] ", 1)
-        return f"{text} (source: {name})" if "source" in instruction else text
+- `render` builds the request from an instruction, the pages and the question. `recipe` holds the current instruction or the edited one.
+- `infer` sends the request. It is the only place in this file that calls the model.
 
+## 5. Build the graph
 
-model = OfflineModel(responses=[])
-
-
-class State(TypedDict, total=False):
+```python
+class State(TypedDict):
     question: str
-    notes: str
+    pages: list[str]
     answer: str
 
 
-def retrieve(state: State) -> State:
-    return {"notes": search(state["question"])}
+def workflow(question, invoke):
+    def retrieve(state):
+        return {"pages": search(state["question"])}
 
+    def answer(state):
+        inputs = {"question": state["question"], "pages": state["pages"]}
+        return {"answer": invoke("answer", inputs)}
 
-def answer(state: State) -> State:
-    prompt = f"Notes:\n{state['notes']}\nQuestion: {state['question']}"
-    return {"answer": model.invoke([("system", INSTRUCTION), ("user", prompt)]).text}
-
-
-def run(question: str = "When does the survey gate open?") -> str:
     graph = StateGraph(State)
     graph.add_node("retrieve", retrieve)
     graph.add_node("answer", answer)
     graph.add_edge(START, "retrieve")
     graph.add_edge("retrieve", "answer")
-    graph.add_edge("answer", END)
     return graph.compile().invoke({"question": question})["answer"]
-
-
-if __name__ == "__main__":
-    with tracing_context(enabled=False):
-        print(run(*sys.argv[1:2]), flush=True)
 ```
 
-## Step by step
+ContextPlay calls `workflow` for you and passes in `invoke`. The first node searches and the second one answers. Only the second node calls a model, so only that line goes through `invoke`. ContextPlay saves what you pass to it: the question and the pages together.
 
-1. `NOTES`. Three short synthetic documents, each with a name.
-2. `INSTRUCTION`. The instruction for the one model call.
-3. `SKIP` and `words`. `words` turns a sentence into a set of lowercase words, without punctuation and without filler words such as "the".
-4. `search`. The retriever: the function that finds the text. It scores each note by how many words it shares with the question and returns the best one, with its name in square brackets in front.
-5. `OfflineModel`. The stand-in model. It reads the instruction from the system message. It finds the note on the second line of the user message. It answers with the note's text. If the instruction contains the word "source", it also names the note.
-6. `State`. The graph state has three fields: the `question`, the retrieved `notes` and the `answer`. `total=False` lets a run start with only the question.
-7. `retrieve`. The first node. It calls `search` and stores the result. It makes no model call.
-8. `answer`. The second node. It builds one prompt from the notes and the question, then makes the model call.
-9. `run`. Two nodes in a line: start, `retrieve`, `answer`, end.
-
-The line to notice is in `answer`: the prompt is `Notes:`, then the retrieved text, then the question. Whatever the retriever returns is what the model reads.
-
-## Where ContextPlay comes in
-
-### With no code change: the launcher
-
-```sh
-.venv-langgraph/bin/python my-app/rag.py
-.venv-langgraph/bin/python my-app/rag.py "Which radio channel do I use?"
-.venv-langgraph/bin/python scripts/observe.py langgraph my-app/rag.py
-```
-
-```text
-The survey gate opens 30 minutes before low tide.
-Use radio channel 12 on North Pier.
-The survey gate opens 30 minutes before low tide.
-ContextPlay langgraph · complete · graph=1, model=1 · dropped=0 · run <run id>
-```
-
-What this shows.
-
-- Line one answers the default question, "When does the survey gate open?", from the `gate-rules` note.
-- Line two answers a different question from a different note. The retriever chose it by shared words.
-- Lines three and four are the observed run: one graph, one model call.
-
-The launcher's summary has no entry for the retrieval. `search` is your own Python function, and the profile only names framework functions. To see the retrieval, you need a hook.
-
-### In the code: a hook around the retrieval
-
-The new file imports the notes, the retriever and the model from `rag.py` unchanged. It rebuilds the two nodes with these differences.
+## 6. Run the app and look at what was saved
 
 ```python
-    async def retrieve(state: State) -> State:
-        with observer.observed("langgraph", "read", "search"):
-            return {"notes": search(state["question"])}
-
-    async def answer(state: State) -> State:
-        inputs = {"question": state["question"], "notes": state["notes"]}
-        return {"answer": invoke("answer", inputs)}
-
-    graph.add_node("retrieve", capture_node(observer, "retrieve", retrieve))
-    graph.add_node("answer", capture_node(observer, "answer", answer))
+experiment = Experiment(RELEASE, render, infer, workflow)
+first = experiment.run("workflow", entry="Can I take my backpack into Orbit?")["candidate"]
+saved = first["calls"][0]
+print("pages", *saved["inputs"]["pages"], sep="\n  ")
+print("app       ", first["result"])
 ```
 
-| Line | Why |
-| --- | --- |
-| `async def` on both nodes | So that `capture_node` can await them. |
-| `with observer.observed("langgraph", "read", "search"):` | A second kind of hook. It records one event around any block of code. The arguments are the framework, the kind of event and a name. The kind `read` marks a lookup. |
-| `inputs = {"question": ..., "notes": ...}` | The input of the model call is both the question and the retrieved notes. |
-| `invoke("answer", inputs)` | The model call, routed through `invoke`. |
-| `capture_node(observer, ...)` on both nodes | One `task` event per node run. |
+A single run is always named `candidate`, even without an edit. `saved["inputs"]` is exactly what the model step received. When an answer is wrong, look here first: did the search find the right page?
 
-The new file imports `INSTRUCTION`, `State`, `model` and `search` from `rag.py` unchanged. The rest is ContextPlay wiring: `RELEASE`, `ENTRY`, `render`, `infer`, `direct`, `events` and `observer`, `build` with the two nodes changed as in the table above, `workflow` with `observer.run`, `show`, and the two branches at the bottom.
-
-Save this as `my-app/rag_cp.py`.
+## 7. Change the instruction and compare
 
 ```python
-"""The notes app from rag.py, with ContextPlay added."""
-
-import asyncio
-import sys
-from types import SimpleNamespace
-
-from langgraph.graph import END, START, StateGraph
-from langsmith import tracing_context
-
-from contextplay import Edit, Experiment
-from contextplay.integrations import Observer
-from contextplay.integrations.langgraph import capture_node, discover
-
-from rag import INSTRUCTION, State, model, search
-
-RELEASE = {"answer": {"instruction": INSTRUCTION}}
-ENTRY = "When does the survey gate open?"
-
-
-def render(step, recipe, inputs):
-    """The retrieved notes are part of the request, beside the question."""
-    prompt = f"Notes:\n{inputs['notes']}\nQuestion: {inputs['question']}"
-    return {"system": recipe["instruction"], "user": prompt}
-
-
-def infer(step, request):
-    return model.invoke([("system", request["system"]), ("user", request["user"])]).text
-
-
-def direct(step, inputs):
-    return infer(step, render(step, RELEASE[step], inputs))
-
-
-events = []
-observer = Observer(SimpleNamespace(offer=lambda event: events.append(event) or True))
-
-
-def build(invoke):
-    async def retrieve(state: State) -> State:
-        with observer.observed("langgraph", "read", "search"):
-            return {"notes": search(state["question"])}
-
-    async def answer(state: State) -> State:
-        inputs = {"question": state["question"], "notes": state["notes"]}
-        return {"answer": invoke("answer", inputs)}
-
-    graph = StateGraph(State)
-    graph.add_node("retrieve", capture_node(observer, "retrieve", retrieve))
-    graph.add_node("answer", capture_node(observer, "answer", answer))
-    graph.add_edge(START, "retrieve")
-    graph.add_edge("retrieve", "answer")
-    graph.add_edge("answer", END)
-    return graph.compile()
-
-
-def workflow(entry, invoke):
-    with observer.run("notes-run"):
-        return asyncio.run(build(invoke).ainvoke({"question": entry}))["answer"]
-
-
-def show(scope, arms):
-    for arm, data in arms.items():
-        steps = [call["step"] for call in data["calls"]]
-        print(f"{scope:8} {arm:9} {steps} -> {data['result']}")
-
-
-if __name__ == "__main__":
-    with tracing_context(enabled=False):
-        if sys.argv[1:] == ["compare"]:
-            experiment = Experiment(RELEASE, render, infer, workflow)
-            edit = Edit("answer", "instruction", "Answer with the note and name its source.")
-            saved = {"question": ENTRY, "notes": "[gate-rules] The survey gate opens 30 minutes before low tide."}
-            show("prompt", experiment.run("prompt", edit, snapshot={"step": "answer", "inputs": saved}, compare=True))
-            events.clear()
-            full = experiment.run("workflow", edit, entry=ENTRY, compare=True)
-            show("workflow", full)
-            request = full["candidate"]["calls"][0]["request"]
-            print("candidate system:", request["system"])
-            print("candidate user:", request["user"].split("\n"))
-            print("hook events:", ", ".join(event["path"][-1] for event in events))
-        else:
-            print("edges:", discover(build(direct), "notes")["edges"])
-            print(workflow(ENTRY, direct))
-            for event in events:
-                print(event["kind"], event["path"], event["status"])
+edit = Edit("answer", "instruction", INSTRUCTION + " End with the name of the page you used.")
+for arm, run in experiment.run("prompt", edit, snapshot=saved, compare=True).items():
+    print(f"{arm:10} {run['result']}")
 ```
 
-1. The import from `rag`. The instruction, the state, the model and the retriever are reused as they are.
-2. `RELEASE`. One step, `answer`. Retrieval is not a step, because it is not a model call.
-3. `render`. This is where the retrieved text becomes context. The request's `user` field is the notes, then the question, in the same layout `rag.py` used.
-4. `infer` and `direct`. The same as in [the simple prompt](example-langgraph-simple-prompt.md).
-5. `build(invoke)`. The graph with the hooks from the block above.
-6. `workflow`. Runs the graph inside `observer.run("notes-run")`.
-7. `show`. Prints one line per arm: scope, arm, the steps that made model calls, and the result.
-8. The `else` branch. Prints the graph's edges with `discover`, runs once, prints the events.
+`"prompt"` repeats the model step from the saved input. The search does not run again. `baseline` uses the current instruction and `candidate` uses the edited one.
 
-`discover(port, name)` is a third hook. It takes a compiled graph and asks LangGraph for its declared nodes and edges. It does not run any node. It leaves out the edges that touch the start and the end.
-
-## Run it
+Run the file:
 
 ```sh
-.venv-langgraph/bin/python my-app/rag_cp.py
+.venv/bin/python rag.py
 ```
 
 ```text
-edges: [{'from': 'retrieve', 'to': 'answer', 'conditional': False}]
-The survey gate opens 30 minutes before low tide.
-read ['retrieve', 'search'] complete
-task ['retrieve'] complete
-task ['answer'] complete
+pages
+  [hours] The museum opens at 10:00 and closes at 17:00. Orbit opens at 10:30 in Hall B.
+  [bags] Backpacks go in the free lockers by the main entrance. Handbags may stay with you.
+app        No. Backpacks go in the free lockers by the main entrance.
+baseline   No. Backpacks go in the free lockers by the main entrance.
+candidate  No. Backpacks go in the free lockers by the main entrance (guide page: bags).
 ```
 
-What this shows.
+The answers come from a scripted test model, so your wording will differ. The two pages are always the same. **Check** that only `candidate` names a page.
 
-- `edges`: the result of `discover`, printed before anything ran. One edge, from `retrieve` to `answer`, and it is not conditional.
-- Line two is the answer.
-- The last three lines are the events, in the order they were recorded.
+## What happened
 
-| Event | Kind | Path | What it tells you |
-| --- | --- | --- | --- |
-| 1 | `read` | `retrieve`, `search` | The retrieval ran. The path has two parts because the event was opened inside the `retrieve` node. |
-| 2 | `task` | `retrieve` | The `retrieve` node finished. |
-| 3 | `task` | `answer` | The `answer` node finished. |
+| Line | Scope | Searches | Model calls |
+| --- | --- | ---: | ---: |
+| `app` | `"workflow"` | 1 | 1 |
+| `baseline` | `"prompt"` | 0 | 1 |
+| `candidate` | `"prompt"` | 0 | 1 |
 
-The `read` event comes before the `task` event of the node that contains it. An event is recorded when its block ends, and the inner block ends first.
+`baseline` and `candidate` read the same two pages, so the search cannot explain a difference between them. To keep the edit, copy the new sentence into `INSTRUCTION` and put your next idea in `Edit`.
 
-None of the three events holds the question, the note or the answer. A hook event is still metadata only.
+**Limit.** This comparison tests the instruction, not the search. `Edit` cannot change your own code. To test a change to `search`, run this file before and after it, and compare the pages and the `app` lines.
 
-## Try one edit
+A live model can word an answer differently each time, so run the comparison a few times before you decide.
 
-The edit changes how the model uses the retrieved text. The original instruction is `Answer with the note.` The edit is `Answer with the note and name its source.`
+## If it does not match
 
-This app has a step before the model call, so there are two scopes to try.
+- **`Anthropic authentication failed: no API key or authorization credentials were provided`**, or **`Missing credentials`** with OpenAI: the key is not set in this terminal. Run the `export` lines again.
+- **The `[bags]` page is missing from `pages`**: check the text of `GUIDE` and `search` against step 2.
+- **The candidate names no page**: print `run["calls"][0]["request"]` in the loop, and check that the last one contains your new sentence.
 
-- Prompt scope runs the `answer` call alone. You give it a [saved input](glossary.md#core-ideas): the input of one call, kept so that a replay can start from it. Here it is a question and the notes text, written out by hand in `saved`.
-- Workflow scope runs your `workflow` function from the question. The retriever runs again and its result reaches the model.
+## See the same edit in Studio
 
-```sh
-.venv-langgraph/bin/python my-app/rag_cp.py compare
-```
+![ContextPlay Studio with the museum guide workflow: the two retrieved pages, the edited instruction and both answers](screenshots/studio-museum-rag.png)
 
-```text
-prompt   baseline  ['answer'] -> The survey gate opens 30 minutes before low tide.
-prompt   candidate ['answer'] -> The survey gate opens 30 minutes before low tide. (source: gate-rules)
-workflow baseline  ['answer'] -> The survey gate opens 30 minutes before low tide.
-workflow candidate ['answer'] -> The survey gate opens 30 minutes before low tide. (source: gate-rules)
-candidate system: Answer with the note and name its source.
-candidate user: ['Notes:', '[gate-rules] The survey gate opens 30 minutes before low tide.', 'Question: When does the survey gate open?']
-hook events: search, retrieve, answer, search, retrieve, answer
-```
-
-What this shows.
-
-- Lines one and two are prompt scope. The same note went to both arms. The candidate adds **(source: gate-rules)**, because the edited instruction told the model to name its source.
-- Lines three and four are workflow scope. The answers match prompt scope.
-- `candidate system` and `candidate user` are the request the model received in the workflow candidate arm. The retrieved note is in the request, between `Notes:` and the question. That is the proof that retrieved text is context.
-- `hook events` lists what the hooks recorded during workflow scope: the search and both nodes, twice. Each arm ran the retriever again.
-
-| | Prompt scope | Workflow scope |
-| --- | --- | --- |
-| Starts from | The saved question and notes | The question only |
-| Retriever runs | No | Yes, once per arm |
-| Model calls per arm | 1 | 1 |
-| Tells you | What the edited instruction does with this exact note | What the app answers when retrieval and the edit work together |
-
-**Limit.** Prompt scope shows the edit on the note you saved. If the retriever would return a different note for the real question, only workflow scope shows that.
-
-## If something went wrong
-
-| Symptom | Likely cause | Fix |
-| --- | --- | --- |
-| `ModuleNotFoundError: No module named 'langgraph.graph'` | Your script is in the examples root, or you ran `python -c` from there, so Python found the local `langgraph/` folder first | Save your script in `my-app/` and run it as `my-app/<name>.py` |
-| `ModuleNotFoundError: No module named 'rag'` | The file with ContextPlay imports the app file, and that file is not saved in `my-app/` yet | Save `my-app/rag.py` from [The app](#the-app) first |
-| `TypeError: object dict can't be used in 'await' expression` | A node wrapped with `capture_node` is a plain `def` | Declare the node with `async def` |
-| `TypeError: No synchronous function provided to "<node>"` | A graph with `async` nodes was started with `invoke` | Start it with `ainvoke` inside `asyncio.run` |
-| `ValueError: wrong selected step` | In prompt scope, the snapshot's `step` differs from the edit's step | Give the snapshot the same step the edit changes |
-
-The full table is in [If something went wrong](example-langgraph.md#if-something-went-wrong) on the LangGraph page.
-
-## What you learned
-
-- Retrieved text is context. It reaches the model inside the request, and the recorded call shows it.
-- `observer.observed` records one event around any block, such as a retrieval. `discover` reads the graph's shape without running it.
-- Prompt scope runs one model call from a saved input and runs no retriever. Workflow scope runs the whole graph once per arm, retriever included.
+Studio is ContextPlay's web interface, and it runs on your own machine. This is the same question and edit there, offline and with a scripted model. Studio runs its own copy of the workflow, not your Python file, so its call counts differ. [Open the museum workflows in Studio](studio-museum.md) shows how to get this screen.
 
 ## Next
 
-- Next: [One agent with one tool](example-langgraph-one-tool.md)
-- Previous: [Simple prompt: one model call](example-langgraph-simple-prompt.md)
-- All LangGraph pages: [LangGraph in five examples](example-langgraph.md)
+- [LangGraph: one agent with one tool](example-langgraph-one-tool.md) lets the model decide when to look something up.
+- [All five LangGraph examples](example-langgraph.md)
+- [Save a call and replay it later](saved-inputs.md)

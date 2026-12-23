@@ -1,293 +1,180 @@
-# LangChain RAG: answer from retrieved notes
+# LangChain: answer from your documents (RAG)
 
-**Do** · Beginner · 20 minutes · Python 3.13 through uv · offline
+**Do** · Level 2 of 5 · 10 minutes · Python 3.11 or later, an Anthropic or OpenAI key · needs network
 
-A crew member asks: "When does the North Pier gate open?" The app finds two notes that match and answers from the first one. The team wants both notes quoted. Can you change how the model uses the notes and keep the retriever as it is?
+A visitor asks, "Can I take my backpack into Orbit?" Your app searches the museum guide, picks two pages and answers from them. You want each answer to name the page it used. Will a new instruction do that, given exactly the same pages?
 
-This page shows you how. Everything runs on your machine with four synthetic notes and an offline stand-in model. No server, no model key and no network call is needed.
+This pattern is called retrieval-augmented generation, or RAG. ContextPlay saves the pages the search found, so you can change the instruction and keep the pages fixed.
 
-## What you will do
+[![The search runs once. The two pages it finds go to the current instruction and to the edited instruction, and give a baseline answer and a candidate answer](diagrams/example-rag.svg)](diagrams/example-rag.svg)
 
-- Write a LangChain app that retrieves two notes by keyword and answers from them.
-- Record the retrieval and the model call as two events, **read** and **model**.
-- Compare one edit to how the notes are used, and see that retrieved text arrives inside the request as context.
+You write one file. Each run of it makes three short model calls, billed to your own key.
 
-## Before you begin
+## 1. Set up
 
-Finish [Before you begin](example-langchain.md#before-you-begin) on the LangChain index page once, and read [1. Simple prompt](example-langchain-simple-prompt.md) first. This page reuses its hook and its comparison.
+If you did another LangChain level, keep its folder and terminal and go to step 2. After another framework, open a new terminal first.
 
-## The app
+```sh
+mkdir museum-langchain
+cd museum-langchain
+python3 -m venv .venv
+.venv/bin/python -m pip install contextplay==0.1.0 langchain==1.7.0 \
+  langchain-anthropic==1.9.3 langchain-openai==1.8.11
+export ANTHROPIC_API_KEY="paste-your-key-here"
+```
 
-[RAG](glossary.md#framework-words) stands for retrieval-augmented generation. The app first retrieves text that matches the question, then gives that text to the model with the question. The retrieved text is context: the model receives it and answers from it.
+To use OpenAI, replace the last line with these two:
 
-This example keeps four synthetic notes in a list and retrieves by counting shared words. There is no vector database, no embedding model and no network call. The repository has no RAG file, so you write this one.
+```sh
+export OPENAI_API_KEY="paste-your-key-here"
+export MODEL="openai:gpt-6.3-astra"
+```
 
-Save this as `my-app/rag.py`.
+[Choose a model and set up your key](example-real-models.md) covers other models, cost and data retention.
+
+## 2. Add a small guide and a search
+
+Create a file named `rag.py`. Every Python block on this page goes into it, in order.
 
 ```python
-"""Example 2: retrieve notes with a keyword search, then answer from them."""
-
+import os
 import re
 
-from kit import StandInModel, rule
-from langchain_core.prompts import ChatPromptTemplate
-from langsmith import tracing_context
-
-NOTES = [
-    "North Pier low tide is at 06:40.",
-    "The North Pier survey gate opens 20 minutes after low tide.",
-    "South Quay low tide is at 07:15.",
-    "The harbour office closes at 17:00.",
-]
-INSTRUCTION = "Answer the question from the notes. Notes to quote: first. Start every answer with: From the notes"
-QUESTION = "When does the North Pier gate open?"
-
-
-def words(text: str) -> set[str]:
-    """Split text into lower-case words."""
-    return set(re.findall(r"[a-z]+", text.lower()))
-
-
-def retrieve(question: str, limit: int = 2) -> list[str]:
-    """Keyword retriever: return the notes that share the most words with the question."""
-    ranked = sorted(NOTES, key=lambda note: len(words(question) & words(note)), reverse=True)
-    return ranked[:limit]
-
-
-def user_message(notes: list[str], question: str) -> str:
-    """Put the retrieved notes and the question into one message."""
-    return "Notes:\n" + "\n".join(f"- {note}" for note in notes) + f"\nQuestion: {question}"
-
-
-def brain(request: list[dict]) -> dict:
-    """Stand-in for the model: quote the first note or all notes, as the instruction says."""
-    notes = [line[2:] for line in request[-1]["content"].splitlines() if line.startswith("- ")]
-    quoted = notes[:1] if rule(request, "Notes to quote") == "first" else notes
-    return {"content": f"{rule(request, 'Start every answer with')}: {' '.join(quoted)}"}
-
-
-def run(question: str = QUESTION) -> str:
-    """Retrieve, build the prompt, call the model once."""
-    notes = retrieve(question)
-    model = StandInModel(responses=[], brain=brain)
-    prompt = ChatPromptTemplate.from_messages([("system", INSTRUCTION), ("user", "{message}")])
-    return (prompt | model).invoke({"message": user_message(notes, question)}).text
-
-
-if __name__ == "__main__":
-    with tracing_context(enabled=False):
-        print("retrieved:", retrieve(QUESTION))
-        print(run())
-```
-
-## Step by step
-
-1. `NOTES` is the document set: four short sentences.
-2. `INSTRUCTION` has two rules. `Notes to quote: first` tells the stand-in how to use the retrieved notes. `Start every answer with: From the notes` sets the opening.
-3. `words` splits a text into lower-case words.
-4. `retrieve` is the retriever. It ranks the notes by how many words each shares with the question and returns the top two. It is ordinary Python, not a model call.
-5. `user_message` writes the retrieved notes as a bulleted list, followed by the question. This is how the retrieved text enters the model's context.
-6. `brain` reads the notes back out of the user message. If the instruction says `first`, it quotes the first note. Otherwise it quotes all of them.
-7. `run` retrieves, builds the prompt and calls the model once through the same pipe as the [simple prompt app](example-langchain-simple-prompt.md#step-by-step).
-
-## Where ContextPlay comes in
-
-Save this as `my-app/rag_observed.py`.
-
-```python
-"""Example 2 with observation: one event for the retrieval, one for the model call."""
-
-from kit import StandInModel, observer, print_events                      # changed
-from langchain.agents import create_agent                                 # added
-from langsmith import tracing_context
-from rag import INSTRUCTION, QUESTION, brain, retrieve, user_message
-
-from contextplay.integrations.langchain import CaptureMiddleware          # added
-
-
-def run(question: str = QUESTION) -> str:
-    """Retrieve, then call the model once through an agent that has no tools."""
-    model = StandInModel(responses=[], brain=brain)
-    agent = create_agent(                                                 # added
-        model=model,
-        system_prompt=INSTRUCTION,
-        middleware=[CaptureMiddleware(observer, name="answer")],
-    )
-    with observer.run():                                                  # added
-        with observer.observed("langchain", "read", "notes"):             # added
-            notes = retrieve(question)
-        result = agent.invoke({"messages": [("user", user_message(notes, question))]})
-    return result["messages"][-1].text
-
-
-if __name__ == "__main__":
-    with tracing_context(enabled=False):
-        print(run())
-    print_events()                                                        # added
-```
-
-The marked lines match the [simple prompt app](example-langchain-simple-prompt.md#where-contextplay-comes-in), with one new line.
-
-| Marked line | What it does |
-| --- | --- |
-| `from kit import ... observer, print_events` | Brings in the observer and the event printer from `kit.py`. |
-| `from langchain.agents import create_agent` | The agent builder. |
-| `from contextplay.integrations.langchain import CaptureMiddleware` | The hook. This is the only ContextPlay import. |
-| `agent = create_agent(...)` | The model call, through an agent with the hook named `answer`. |
-| `with observer.run():` | One run identifier for the retrieval and the model call. |
-| `with observer.observed("langchain", "read", "notes"):` | Records the retrieval. `CaptureMiddleware` sees model and tool calls only, and the retriever is neither. `observer.observed(framework, kind, name)` records one event around any block of code. `read` is the kind for fetching data. |
-| `print_events()` | Prints what the sink received. |
-
-`read` is a [kind](glossary.md#observation-and-the-example-runner): the label on an event that says what sort of call it was.
-
-## Run it
-
-Run the app as you wrote it.
-
-```sh
-.venv-langchain/bin/python my-app/rag.py
-```
-
-```text
-retrieved: ['The North Pier survey gate opens 20 minutes after low tide.', 'North Pier low tide is at 06:40.']
-From the notes: The North Pier survey gate opens 20 minutes after low tide.
-```
-
-The first line shows what the retriever returned for the question `When does the North Pier gate open?`. The gate note shares four words with the question and the tide note shares two, so they rank first and second. The second line is the answer: the opening words, then the first note only.
-
-Now run the observed version.
-
-```sh
-.venv-langchain/bin/python my-app/rag_observed.py
-```
-
-```text
-From the notes: The North Pier survey gate opens 20 minutes after low tide.
-event 1: read  path=['notes'] status=complete parent=none messages_digest=no
-event 2: model path=['answer'] status=complete parent=none messages_digest=yes
-```
-
-| Event | Meaning |
-| --- | --- |
-| `event 1: read path=['notes']` | The retrieval ran and ended without an error. The event has no digest and does not say which notes came back. |
-| `event 2: model path=['answer']` | The model call. Its digest covers the instruction and the user message, which includes the retrieved notes. |
-
-## Try one edit
-
-The edit changes one rule in the instruction, from `Notes to quote: first` to `Notes to quote: all`. The retriever and the notes stay the same. Save this as `my-app/rag_compare.py`.
-
-```python
-"""Example 2 with a comparison: edit how the model uses the retrieved notes."""
-
-from typing import Any
-
-from kit import StandInModel, events, observer, print_arms
-from langchain.agents import create_agent
-from langsmith import tracing_context
-from rag import INSTRUCTION, QUESTION, brain, retrieve, user_message
+from langchain.chat_models import init_chat_model
 
 from contextplay import Edit, Experiment
-from contextplay.integrations.langchain import CaptureMiddleware
 
-RELEASE = {"answer": {"instruction": INSTRUCTION}}
-EDIT = Edit(
-    "answer",
-    "instruction",
-    "Answer the question from the notes. Notes to quote: all. Start every answer with: From the notes",
-)
-
-
-def render(step: str, recipe: dict[str, Any], inputs: list[dict]) -> list[dict]:
-    """Build the request: the instruction first, then the message that holds the notes."""
-    return [{"role": "system", "content": recipe["instruction"]}, *inputs]
+GUIDE = {
+    "hours": "The museum opens at 10:00 and closes at 17:00. Orbit opens at 10:30 in Hall B.",
+    "bags": "Backpacks go in the free lockers by the main entrance. Handbags may stay with you.",
+    "tickets": "An adult ticket costs 12 euros. A child ticket costs 5 euros.",
+    "food": "The cafe in Hall A serves lunch from 12:00. No food in the exhibit halls.",
+    "access": "Every hall has a step-free entrance. The help desk lends wheelchairs for free.",
+}
 
 
-def infer(step: str, request: list[dict]) -> dict:
-    """Send one request to the model. Here the model is the stand-in brain."""
-    return brain(request)
+def words(text):
+    return {word.rstrip("s") for word in re.findall(r"[a-z]+", text.lower())}
 
 
-def workflow(entry: str, invoke: Any) -> str:
-    """The app from rag_observed.py. Retrieval is unchanged. The model call goes through invoke."""
-    model = StandInModel(responses=[], brain=lambda messages: invoke("answer", messages))
-    agent = create_agent(model=model, middleware=[CaptureMiddleware(observer, name="answer")])
-    with observer.run():
-        with observer.observed("langchain", "read", "notes"):
-            notes = retrieve(entry)
-        result = agent.invoke({"messages": [("user", user_message(notes, entry))]})
-    return result["messages"][-1].text
+def search(question):
+    """Return the two pages that share the most words with the question."""
 
+    def shared(name):
+        return len(words(question) & words(GUIDE[name]))
 
-if __name__ == "__main__":
-    experiment = Experiment(RELEASE, render, infer, workflow)
-    with tracing_context(enabled=False):
-        full = experiment.run("workflow", EDIT, entry=QUESTION, compare=True)
-        print_arms("workflow", full)
-        print("events after workflow scope:", ", ".join(event["kind"] for event in events))
-
-        # The saved input: the message, with its retrieved notes, from the baseline arm.
-        saved = {"step": "answer", "inputs": full["baseline"]["calls"][0]["inputs"]}
-        single = experiment.run("prompt", EDIT, snapshot=saved, compare=True)
-        print_arms("prompt", single)
-        print("events after prompt scope:", len(events))
-
-    for message in full["candidate"]["calls"][0]["request"]:
-        print(f"candidate request, {message['role']}: {message['content']!r}")
+    best = sorted(GUIDE, key=shared, reverse=True)[:2]
+    return [f"[{name}] {GUIDE[name]}" for name in best]
 ```
 
-1. `RELEASE` and `EDIT` name one step, `answer`, and its `instruction` field.
-2. `render` and `infer` are the same as in the [simple prompt comparison](example-langchain-simple-prompt.md#try-one-edit).
-3. `workflow` is `rag_observed.py` with the model routed through `invoke`. The retrieval lines are untouched: retrieval is part of your app, so workflow scope runs it.
-4. Workflow scope runs first this time. The saved input for prompt scope is then taken from it: `full["baseline"]["calls"][0]["inputs"]` is the message, with its retrieved notes, that the model call received in the baseline arm.
-5. The last loop prints the candidate's request, one message at a time.
+`GUIDE` is a five-page document. `search` counts shared words and returns the two best pages. For real documents, let `search` ask your vector store. Keep what it returns: a list of texts, each with its page name in front. LangChain stores return `Document` objects, so build each text from `metadata` and `page_content`. Nothing else on this page changes.
+
+## 3. Write the instruction you want to change
+
+```python
+model = init_chat_model(os.environ.get("MODEL", "anthropic:claude-opus-5-6"))
+
+INSTRUCTION = "You run a museum help desk. Answer from the guide pages only. Reply in one sentence."
+RELEASE = {"answer": {"instruction": INSTRUCTION}}
+```
+
+`RELEASE` tells ContextPlay which instruction it may change. This app has one model step, named `answer`.
+
+## 4. Connect ContextPlay
+
+```python
+def render(step, recipe, inputs):
+    pages = "\n".join(inputs["pages"])
+    return [
+        {"role": "system", "content": recipe["instruction"]},
+        {"role": "user", "content": f"Guide pages:\n{pages}\n\nQuestion: {inputs['question']}"},
+    ]
+
+
+def infer(step, request):
+    return model.invoke(request).text
+```
+
+- `render` builds the request from an instruction, the pages and the question. `recipe` holds the current instruction or the edited one.
+- `infer` sends the request. It is the only place in this file that calls the model.
+
+## 5. Write the app
+
+```python
+def workflow(question, invoke):
+    pages = search(question)
+    return invoke("answer", {"question": question, "pages": pages})
+```
+
+ContextPlay calls `workflow` for you and passes in `invoke`. The first line searches and the second one answers. Only the second line calls a model, so only that line goes through `invoke`. ContextPlay saves what you pass to it: the question and the pages together.
+
+## 6. Run the app and look at what was saved
+
+```python
+experiment = Experiment(RELEASE, render, infer, workflow)
+first = experiment.run("workflow", entry="Can I take my backpack into Orbit?")["candidate"]
+saved = first["calls"][0]
+print("pages", *saved["inputs"]["pages"], sep="\n  ")
+print("app       ", first["result"])
+```
+
+A single run is always named `candidate`, even without an edit. `saved["inputs"]` is exactly what the model step received. When an answer is wrong, look here first: did the search find the right page?
+
+## 7. Change the instruction and compare
+
+```python
+edit = Edit("answer", "instruction", INSTRUCTION + " End with the name of the page you used.")
+for arm, run in experiment.run("prompt", edit, snapshot=saved, compare=True).items():
+    print(f"{arm:10} {run['result']}")
+```
+
+`"prompt"` repeats the model step from the saved input. The search does not run again. `baseline` uses the current instruction and `candidate` uses the edited one.
+
+Run the file:
 
 ```sh
-.venv-langchain/bin/python my-app/rag_compare.py
+.venv/bin/python rag.py
 ```
 
 ```text
-workflow baseline  calls=['answer'] visited=True -> From the notes: The North Pier survey gate opens 20 minutes after low tide.
-workflow candidate calls=['answer'] visited=True -> From the notes: The North Pier survey gate opens 20 minutes after low tide. North Pier low tide is at 06:40.
-events after workflow scope: read, model, read, model
-prompt   baseline  calls=['answer'] visited=True -> From the notes: The North Pier survey gate opens 20 minutes after low tide.
-prompt   candidate calls=['answer'] visited=True -> From the notes: The North Pier survey gate opens 20 minutes after low tide. North Pier low tide is at 06:40.
-events after prompt scope: 4
-candidate request, system: 'Answer the question from the notes. Notes to quote: all. Start every answer with: From the notes'
-candidate request, user: 'Notes:\n- The North Pier survey gate opens 20 minutes after low tide.\n- North Pier low tide is at 06:40.\nQuestion: When does the North Pier gate open?'
+pages
+  [hours] The museum opens at 10:00 and closes at 17:00. Orbit opens at 10:30 in Hall B.
+  [bags] Backpacks go in the free lockers by the main entrance. Handbags may stay with you.
+app        No. Backpacks go in the free lockers by the main entrance.
+baseline   No. Backpacks go in the free lockers by the main entrance.
+candidate  No. Backpacks go in the free lockers by the main entrance (guide page: bags).
 ```
 
-| Line | Meaning |
-| --- | --- |
-| `workflow baseline` | The app retrieved two notes and the model quoted the first. |
-| `workflow candidate` | The app retrieved the same two notes and the model quoted both. The edit changed how the retrieved text is used, not what was retrieved. |
-| `events after workflow scope: read, model, read, model` | The retriever ran in each arm, and so did the model. |
-| `prompt baseline`, `prompt candidate` | One model call for each arm from the saved input. The same two answers. |
-| `events after prompt scope: 4` | Still four. In prompt scope the retriever did not run. The notes came from the saved input. |
-| `candidate request, system` | The edited instruction. |
-| `candidate request, user` | The retrieved notes and the question. This is the proof that retrieved text is context: it is inside the request the model received. |
+The answers come from a scripted test model, so your wording will differ. The two pages are always the same. **Check** that only `candidate` names a page.
 
-**Limit.** Prompt scope freezes the retrieved notes. If an edit should change what is retrieved, only workflow scope can show it, and only if the retriever reads that context. This retriever does not.
+## What happened
 
-## If something went wrong
+| Line | Scope | Searches | Model calls |
+| --- | --- | ---: | ---: |
+| `app` | `"workflow"` | 1 | 1 |
+| `baseline` | `"prompt"` | 0 | 1 |
+| `candidate` | `"prompt"` | 0 | 1 |
 
-| Symptom | Likely cause | Fix |
-| --- | --- | --- |
-| `ModuleNotFoundError: No module named 'langchain.agents'` | Your script is in the repository root, so Python imported the local `langchain/` directory | Move the script into `my-app/` |
-| `ModuleNotFoundError: No module named 'kit'` | `kit.py` is not in the same folder as the script | Save `kit.py` in `my-app/`, beside the example |
-| `ModuleNotFoundError: No module named 'contextplay'` | The command used `python3`, not the environment | Start the command with `.venv-langchain/bin/python` |
-| `ValueError: unknown step or field` | The `Edit` names a step or field that is not in `RELEASE` | Make the first two arguments of `Edit` match a step and a field in `RELEASE` |
+`baseline` and `candidate` read the same two pages, so the search cannot explain a difference between them. To keep the edit, copy the new sentence into `INSTRUCTION` and put your next idea in `Edit`.
 
-The [troubleshooting table on the index page](example-langchain.md#if-something-went-wrong) has every case for these pages.
+**Limit.** This comparison tests the instruction, not the search. `Edit` cannot change your own code. To test a change to `search`, run this file before and after it, and compare the pages and the `app` lines.
 
-## What you learned
+A live model can word an answer differently each time, so run the comparison a few times before you decide.
 
-- A RAG app puts a retrieval step in front of the same pipe of a prompt and a model.
-- `CaptureMiddleware` sees model and tool calls only. `observer.observed(...)` records any other block, such as a retrieval.
-- Retrieved text and tool results are context. They appear in the request the model receives.
-- Prompt scope runs one model call from a saved input, so the retriever does not run. Workflow scope runs the whole app in each arm, so the retriever runs again.
+## If it does not match
+
+- **`Anthropic authentication failed: no API key or authorization credentials were provided`**, or **`Missing credentials`** with OpenAI: the key is not set in this terminal. Run the `export` lines again.
+- **The `[bags]` page is missing from `pages`**: check the text of `GUIDE` and `search` against step 2.
+- **The candidate names no page**: print `run["calls"][0]["request"]` in the loop, and check that the last one contains your new sentence.
+
+## See the same edit in Studio
+
+![ContextPlay Studio with the museum guide workflow: the two retrieved pages, the edited instruction and both answers](screenshots/studio-museum-rag.png)
+
+Studio is ContextPlay's web interface, and it runs on your own machine. This is the same question and edit there, offline and with a scripted model. Studio runs its own copy of the workflow, not your Python file, so its call counts differ. [Open the museum workflows in Studio](studio-museum.md) shows how to get this screen.
 
 ## Next
 
-- Previous: [1. Simple prompt: one model call](example-langchain-simple-prompt.md)
-- Next: [3. One agent with one tool](example-langchain-one-tool.md)
-- All LangChain pages: [LangChain index](example-langchain.md#the-five-workflows)
+- [LangChain: one agent with one tool](example-langchain-one-tool.md) lets the model decide when to look something up.
+- [All five LangChain examples](example-langchain.md)
+- [Save a call and replay it later](saved-inputs.md)

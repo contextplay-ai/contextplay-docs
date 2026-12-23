@@ -1,465 +1,228 @@
-# LangChain team: two agents with four tools
+# LangChain: a team of agents with tools and reasoning
 
-**Do** · Advanced · 30 minutes · Python 3.13 through uv · offline
+**Do** · Level 5 of 5 · 20 minutes · Python 3.11 or later, an Anthropic or OpenAI key · needs network
 
-A researcher reads the tide and the wind. A writer turns those readings into **Dispatch: Crew B opens the North Pier gate at 07:00. Wind 12 knots.** You edit only the writer. When you compare, does the researcher run again, and does the writer still get the same readings?
+"Two adults, one child, one backpack: when can we see Orbit, and what do we pay?" This time a team answers, and each agent reasons about its own part. A host takes the question and asks two specialists. A scout looks up the hall, the time and the bag rule. A cashier adds up the tickets. The host writes one reply from what they say.
 
-This page answers that. Everything runs on your machine with synthetic readings and offline stand-in models. No server, no model key and no network call is needed.
+You want the reply to show how the price adds up: 12 + 12 + 5 = 29. The cashier works out the price, but the visitor only reads the host. If you change the cashier's instruction, does the change reach the visitor?
 
-## What you will do
+[![The question goes to the host. The host asks the scout and the cashier, and writes one reply from their answers. The edited instruction goes to the cashier only](diagrams/example-host-and-specialists.svg)](diagrams/example-host-and-specialists.svg)
 
-- Write a team of two agents, each with a system prompt and two tools of its own.
-- Give each agent its own hook and read ten events across both agents.
-- Compare an edit to the writer, and check that the writer received the same handoff in both arms.
+You write one file. The run shown below made 16 model calls. The agents decide which tools to use, so yours can make more or fewer. Each call is billed to your own key.
 
-## Before you begin
+## 1. Set up
 
-Finish [Before you begin](example-langchain.md#before-you-begin) on the LangChain index page once, and read [4. One agent with two tools](example-langchain-many-tools.md) first.
-
-## The app
-
-The last app is a team. One agent collects information and hands it to a second agent. The text that passes from one agent to the next is the [handoff](glossary.md#core-ideas).
-
-### The repository's team file
-
-The repository's team is `langchain/standalone/team.py`. Its imports, its `read_tide_board` tool and its last four lines match `langchain/standalone/tools.py` on the [one-tool page](example-langchain-one-tool.md#the-repositorys-tool-file). These are the two parts that differ.
-
-```python
-class SurveyModel(FakeMessagesListChatModel):
-    """Request a native tool call, then phrase the reading returned by the tool."""
-
-    dispatch: bool = False
-
-    def bind_tools(self, tools: Any, **kwargs: Any) -> "SurveyModel":
-        """Accept the tool bindings for this fixed offline scenario."""
-        return self
-
-    def _generate(
-        self,
-        messages: list[BaseMessage],
-        stop: list[str] | None = None,
-        run_manager: Any = None,
-        **kwargs: Any,
-    ) -> ChatResult:
-        latest = messages[-1]
-        if self.dispatch:
-            answer = AIMessage(content=f"Field dispatch for North Pier: {latest.text}.")
-            return ChatResult(generations=[ChatGeneration(message=answer)])
-        if isinstance(latest, ToolMessage):
-            answer = AIMessage(content=f"North Pier: {latest.text}.")
-        else:
-            answer = AIMessage(content="", tool_calls=[{
-                "name": "read_tide_board", "args": {"station": "North Pier"}, "id": "reading",
-            }])
-        return ChatResult(generations=[ChatGeneration(message=answer)])
-```
-
-```python
-def run() -> str:
-    """Run the survey agent with its native tool loop."""
-    survey = create_agent(model=SurveyModel(responses=[]), tools=[read_tide_board])
-    result = survey.invoke({"messages": [("user", "Check the tide at North Pier.")]})
-    reading = next(message.text for message in result["messages"] if isinstance(message, ToolMessage))
-    dispatch = create_agent(model=SurveyModel(responses=[], dispatch=True))
-    result = dispatch.invoke({"messages": [("user", reading)]})
-    return result["messages"][-1].text
-```
-
-1. `dispatch: bool = False` is a switch on the stand-in model. When it is on, the model writes the dispatch and never asks for a tool.
-2. The first `create_agent` builds the survey agent from [the repository's tool file](example-langchain-one-tool.md#the-repositorys-tool-file), with its tool.
-3. `reading = next(...)` picks the tool result out of the survey agent's messages. This is the handoff.
-4. The second `create_agent` builds the dispatch agent. It has no tools.
-5. `dispatch.invoke(...)` sends only the handoff to the dispatch agent as its user message.
+If you did another LangChain level, keep its folder and terminal and go to step 2. After another framework, open a new terminal first.
 
 ```sh
-.venv-langchain/bin/python langchain/standalone/team.py
+mkdir museum-langchain
+cd museum-langchain
+python3 -m venv .venv
+.venv/bin/python -m pip install contextplay==0.1.0 langchain==1.7.0 \
+  langchain-anthropic==1.9.3 langchain-openai==1.8.11
+export ANTHROPIC_API_KEY="paste-your-key-here"
 ```
 
-```text
-Field dispatch for North Pier: low tide at 06:40.
-```
-
-The survey agent made two model calls and one tool call. The dispatch agent made one model call. Only `low tide at 06:40` crossed from the first agent to the second.
-
-### The lesson file with the hooks in place
-
-The lesson file `langchain/team.py` shows a second way to build a team, with hooks in place: one agent runs inside a tool of another. This is its `run` function.
-
-```python
-def run(lesson: Inputs) -> str:
-    """Observe the delegation, child lookup and final response separately."""
-    @tool
-    def research(exhibit: str) -> str:
-        """Ask the catalog specialist to verify the opening information."""
-        child = create_agent(
-            model=use_tool(lesson, "lookup", {"exhibit": exhibit}, step="research"),
-            tools=[catalog_tool(lesson)],
-            middleware=[CaptureMiddleware(lesson.observer, name="researcher")],
-        )
-        result = child.invoke({"messages": [{"role": "user", "content": exhibit}]})
-        return result["messages"][-1].text
-
-    parent = create_agent(
-        model=use_tool(lesson, "research", {"exhibit": lesson.exhibit}),
-        tools=[research],
-        middleware=[CaptureMiddleware(lesson.observer, name="writer")],
-    )
-    result = parent.invoke({"messages": [{"role": "user", "content": lesson.exhibit}]})
-    return lesson.stage(result["messages"][-1].text)
-```
-
-The parent agent, named `writer`, has a `research` tool. Inside that tool a child agent, named `researcher`, runs with its own `lookup` tool. Each agent has its own `CaptureMiddleware`, and both report to the same observer.
+To use OpenAI, replace the last line with these two:
 
 ```sh
-.venv-langchain/bin/python langchain/team.py
+export OPENAI_API_KEY="paste-your-key-here"
+export MODEL="openai:gpt-6.3-astra"
 ```
 
-```text
-Visitor information: Orbit opens at 10:30 in Hall B.
-ContextPlay events: model, model, tool, model, tool, model
-```
+[Choose a model and set up your key](example-real-models.md) covers other models, cost and data retention.
 
-Six events. An event is recorded when its call ends, so a call that contains other calls appears after them. The lesson prints only the kinds. Printing the `path` field of the same six events gives this table.
+## 2. Write four tools
 
-| Event | Kind | Path | The call |
-| ---: | --- | --- | --- |
-| 1 | model | `writer` | The parent asks for the `research` tool. |
-| 2 | model | `research`, `researcher` | Inside the tool, the child asks for `lookup`. |
-| 3 | tool | `research`, `lookup` | The child's `lookup` tool runs. |
-| 4 | model | `research`, `researcher` | The child writes its answer. |
-| 5 | tool | `research` | The parent's `research` tool ends. It contained events 2 to 4. |
-| 6 | model | `writer` | The parent writes the final answer. |
-
-The path shows nesting: events 2 to 4 start with `research` because they ran inside that tool call.
-
-The standalone team has one tool in total, and its stand-in ignores instructions. The version you write next keeps its shape, two agents in sequence with a handoff, and gives each agent a system prompt and two tools of its own.
-
-### The survey team you write
-
-Save this as `my-app/survey_team.py`.
+Create a file named `multi_agent.py`. Every Python block on this page goes into it, in order.
 
 ```python
-"""Example 5: two agents, each with its own two tools."""
+import os
 
-import re
-from datetime import datetime, timedelta
-
-from kit import StandInModel, call, rule, tool_results
 from langchain.agents import create_agent
-from langchain_core.tools import tool
-from langsmith import tracing_context
-
-RESEARCHER_PROMPT = "You collect readings for the survey team. Start every answer with: Readings"
-WRITER_PROMPT = (
-    "You write the dispatch for the survey crew. Minutes after low tide: 20. "
-    "Start every answer with: Dispatch"
-)
-STATION = "North Pier"
-
-
-@tool
-def read_tide_board(station: str) -> str:
-    """Read the low-tide time for a survey station."""
-    return {"North Pier": "06:40"}[station]
-
-
-@tool
-def read_wind(station: str) -> str:
-    """Read the wind speed for a survey station."""
-    return {"North Pier": "12 knots"}[station]
-
-
-@tool
-def lookup_crew(station: str) -> str:
-    """Find the crew on duty at a survey station."""
-    return {"North Pier": "Crew B"}[station]
-
-
-@tool
-def add_minutes(time: str, minutes: int) -> str:
-    """Add minutes to a 24-hour HH:MM time."""
-    return (datetime.strptime(time, "%H:%M") + timedelta(minutes=minutes)).strftime("%H:%M")
-
-
-def researcher_brain(request: list[dict]) -> dict:
-    """Stand-in for the researcher's model: read the tide, read the wind, then report both."""
-    results = tool_results(request)
-    station = request[1]["content"]
-    if "read_tide_board" not in results:
-        return {"content": "", "tool_calls": [call("read_tide_board", station=station)]}
-    if "read_wind" not in results:
-        return {"content": "", "tool_calls": [call("read_wind", station=station)]}
-    opening = rule(request, "Start every answer with")
-    return {"content": f"{opening}: {station} low tide {results['read_tide_board']}, wind {results['read_wind']}."}
-
-
-def writer_brain(request: list[dict]) -> dict:
-    """Stand-in for the writer's model: find the crew, work out the gate time, then write the dispatch."""
-    results = tool_results(request)
-    readings = request[1]["content"]
-    if "lookup_crew" not in results:
-        return {"content": "", "tool_calls": [call("lookup_crew", station=STATION)]}
-    if "add_minutes" not in results:
-        tide = re.search(r"\d\d:\d\d", readings).group()
-        delay = int(rule(request, "Minutes after low tide"))
-        return {"content": "", "tool_calls": [call("add_minutes", time=tide, minutes=delay)]}
-    opening = rule(request, "Start every answer with")
-    wind = readings.split("wind ")[1]
-    return {"content": f"{opening}: {results['lookup_crew']} opens the {STATION} gate at {results['add_minutes']}. Wind {wind}"}
-
-
-def run(station: str = STATION) -> str:
-    """Run the researcher, hand its report to the writer, return the dispatch."""
-    researcher = create_agent(
-        model=StandInModel(responses=[], brain=researcher_brain),
-        tools=[read_tide_board, read_wind],
-        system_prompt=RESEARCHER_PROMPT,
-    )
-    writer = create_agent(
-        model=StandInModel(responses=[], brain=writer_brain),
-        tools=[lookup_crew, add_minutes],
-        system_prompt=WRITER_PROMPT,
-    )
-    readings = researcher.invoke({"messages": [("user", station)]})["messages"][-1].text
-    return writer.invoke({"messages": [("user", readings)]})["messages"][-1].text
-
-
-if __name__ == "__main__":
-    with tracing_context(enabled=False):
-        print(run())
-```
-
-## Step by step
-
-1. There are two system prompts, one for each agent. The writer's prompt holds the delay rule.
-2. There are four tools. `read_tide_board` and `read_wind` return readings. `lookup_crew` returns the crew on duty. `add_minutes` is the tool from the [two-tool agent](example-langchain-many-tools.md#the-app).
-3. `researcher_brain` asks for the tide, then the wind, then reports both in one sentence. The station comes from `request[1]`, the user message.
-4. `writer_brain` asks for the crew, then works out the gate time with `add_minutes`, then writes the dispatch. It finds the tide time in the readings it was given, and copies the wind from them.
-5. `run` builds both agents. Each gets only its own tools: the researcher cannot look up crews, and the writer cannot read the tide board.
-6. `readings = researcher.invoke(...)["messages"][-1].text` takes the researcher's final answer. The next line passes only that text to the writer as its user message. That is the handoff.
-
-## Where ContextPlay comes in
-
-Each agent gets its own hook with its own name. Both hooks report to the same observer. Save this as `my-app/survey_team_observed.py`.
-
-```python
-"""Example 5 with observation: one hook for each agent, one shared observer."""
-
-from kit import StandInModel, observer, print_events                      # changed
-from langchain.agents import create_agent
-from langsmith import tracing_context
-from survey_team import (
-    RESEARCHER_PROMPT, STATION, WRITER_PROMPT, add_minutes, lookup_crew,
-    read_tide_board, read_wind, researcher_brain, writer_brain,
-)
-
-from contextplay.integrations.langchain import CaptureMiddleware          # added
-
-
-def run(station: str = STATION) -> str:
-    """Same team as survey_team.py, plus one hook for each agent."""
-    researcher = create_agent(
-        model=StandInModel(responses=[], brain=researcher_brain),
-        tools=[read_tide_board, read_wind],
-        system_prompt=RESEARCHER_PROMPT,
-        middleware=[CaptureMiddleware(observer, name="researcher")],      # added
-    )
-    writer = create_agent(
-        model=StandInModel(responses=[], brain=writer_brain),
-        tools=[lookup_crew, add_minutes],
-        system_prompt=WRITER_PROMPT,
-        middleware=[CaptureMiddleware(observer, name="writer")],          # added
-    )
-    with observer.run():                                                  # added
-        readings = researcher.invoke({"messages": [("user", station)]})["messages"][-1].text
-        return writer.invoke({"messages": [("user", readings)]})["messages"][-1].text
-
-
-if __name__ == "__main__":
-    with tracing_context(enabled=False):
-        print(run())
-    print_events()                                                        # added
-```
-
-| Marked line | What it does |
-| --- | --- |
-| `from kit import ... observer, print_events` | The observer and the printer. |
-| `from contextplay.integrations.langchain import CaptureMiddleware` | The hook. |
-| `middleware=[CaptureMiddleware(observer, name="researcher")]` | The researcher's hook. |
-| `middleware=[CaptureMiddleware(observer, name="writer")]` | The writer's hook. |
-| `with observer.run():` | One block around both agents, so all events share one run identifier. |
-| `print_events()` | Prints what the sink received. |
-
-## Run it
-
-Run the team as you wrote it.
-
-```sh
-.venv-langchain/bin/python my-app/survey_team.py
-```
-
-```text
-Dispatch: Crew B opens the North Pier gate at 07:00. Wind 12 knots.
-```
-
-Six model turns and four tool calls produced this line. `Crew B` came from the writer's tool. `07:00` came from the tide time in the handoff plus the writer's delay. `12 knots` came from the researcher's tool, through the handoff.
-
-Now run the observed version.
-
-```sh
-.venv-langchain/bin/python my-app/survey_team_observed.py
-```
-
-```text
-Dispatch: Crew B opens the North Pier gate at 07:00. Wind 12 knots.
-event 1: model path=['researcher'] status=complete parent=none messages_digest=yes
-event 2: tool  path=['read_tide_board'] status=complete parent=1 messages_digest=no
-event 3: model path=['researcher'] status=complete parent=none messages_digest=yes
-event 4: tool  path=['read_wind'] status=complete parent=3 messages_digest=no
-event 5: model path=['researcher'] status=complete parent=none messages_digest=yes
-event 6: model path=['writer'] status=complete parent=none messages_digest=yes
-event 7: tool  path=['lookup_crew'] status=complete parent=6 messages_digest=no
-event 8: model path=['writer'] status=complete parent=none messages_digest=yes
-event 9: tool  path=['add_minutes'] status=complete parent=8 messages_digest=no
-event 10: model path=['writer'] status=complete parent=none messages_digest=yes
-```
-
-| Events | Meaning |
-| --- | --- |
-| 1 to 5 | The researcher: a model turn, `read_tide_board`, a model turn, `read_wind`, and the model turn that writes the report. The model events carry the path `researcher`. |
-| 6 to 10 | The writer: a model turn, `lookup_crew`, a model turn, `add_minutes`, and the model turn that writes the dispatch. The model events carry the path `writer`. |
-| `parent=` on each tool | The model turn of the same agent that requested the tool: 1, 3, 6 and 8. |
-
-The path tells you which agent made each model call. No event links event 5 to event 6. The handoff is a plain Python variable, so observation does not see it.
-
-## Try one edit
-
-The edit changes the writer's opening words from `Dispatch` to `Urgent dispatch`. The researcher is not edited. Save this as `my-app/survey_team_compare.py`.
-
-```python
-"""Example 5 with a comparison: edit the writer, rerun the whole team."""
-
-from typing import Any
-
-from kit import StandInModel, events, observer, print_arms
-from langchain.agents import create_agent
-from langsmith import tracing_context
-from survey_team import (
-    RESEARCHER_PROMPT, STATION, WRITER_PROMPT, add_minutes, lookup_crew,
-    read_tide_board, read_wind, researcher_brain, writer_brain,
-)
+from langchain.agents.middleware import wrap_model_call
+from langchain.chat_models import init_chat_model
+from langchain.tools import tool
 
 from contextplay import Edit, Experiment
-from contextplay.integrations.langchain import CaptureMiddleware
 
-RELEASE = {
-    "researcher": {"system_prompt": RESEARCHER_PROMPT},
-    "writer": {"system_prompt": WRITER_PROMPT},
-}
-EDIT = Edit("writer", "system_prompt", WRITER_PROMPT.replace("with: Dispatch", "with: Urgent dispatch"))
-BRAINS = {"researcher": researcher_brain, "writer": writer_brain}
+EXHIBITS = {"orbit": "Orbit opens at 10:30 in Hall B."}
+PRICES = {"adult": "An adult ticket costs 12 euros.", "child": "A child ticket costs 5 euros."}
+BAGS = {"backpack": "Backpacks go in the free lockers by the main entrance."}
 
 
-def render(step: str, recipe: dict[str, Any], inputs: list[dict]) -> list[dict]:
-    """Build the request for one model call: that step's system prompt, then the messages."""
-    return [{"role": "system", "content": recipe["system_prompt"]}, *inputs]
+@tool
+def get_exhibit(name: str) -> str:
+    """Return the opening time and hall of one exhibit."""
+    return EXHIBITS.get(name.lower(), "No exhibit has that name.")
 
 
-def infer(step: str, request: list[dict]) -> dict:
-    """Send one request to the model of the step that asked."""
-    return BRAINS[step](request)
+@tool
+def get_bag_rule(bag: str) -> str:
+    """Return the museum rule for one kind of bag, such as backpack."""
+    return BAGS.get(bag.lower(), "Small bags may stay with you.")
 
 
-def workflow(entry: str, invoke: Any) -> str:
-    """The team from survey_team_observed.py. Each agent's model calls go through invoke."""
-    researcher = create_agent(
-        model=StandInModel(responses=[], brain=lambda messages: invoke("researcher", messages)),
-        tools=[read_tide_board, read_wind],
-        middleware=[CaptureMiddleware(observer, name="researcher")],
-    )
-    writer = create_agent(
-        model=StandInModel(responses=[], brain=lambda messages: invoke("writer", messages)),
-        tools=[lookup_crew, add_minutes],
-        middleware=[CaptureMiddleware(observer, name="writer")],
-    )
-    with observer.run():
-        readings = researcher.invoke({"messages": [("user", entry)]})["messages"][-1].text
-        return writer.invoke({"messages": [("user", readings)]})["messages"][-1].text
+@tool
+def get_ticket_price(visitor: str) -> str:
+    """Return the ticket price for one visitor type: adult or child."""
+    return PRICES.get(visitor.lower(), "Use adult or child.")
 
 
-if __name__ == "__main__":
-    experiment = Experiment(RELEASE, render, infer, workflow)
-    with tracing_context(enabled=False):
-        full = experiment.run("workflow", EDIT, entry=STATION, compare=True)
-        print_arms("workflow", full)
-        print("tool events after workflow scope:", [event["path"][-1] for event in events if event["kind"] == "tool"])
+@tool
+def add_up(prices: list[int]) -> int:
+    """Add a list of ticket prices in euros."""
+    return sum(prices)
 
-        # The saved input: the messages the writer's last model call received in the baseline arm.
-        saved = {"step": "writer", "inputs": full["baseline"]["calls"][5]["inputs"]}
-        single = experiment.run("prompt", EDIT, snapshot=saved, compare=True)
-        print_arms("prompt", single)
-        print("events after prompt scope:", len(events))
 
-    handoff = full["candidate"]["calls"][3]["inputs"][0]["content"]
-    print("handoff to the writer:", handoff)
-    same = full["baseline"]["calls"][3]["inputs"] == full["candidate"]["calls"][3]["inputs"]
-    print("same handoff in both arms:", same)
+name = os.environ.get("MODEL", "anthropic:claude-opus-5-6")
+model = init_chat_model(name, reasoning_effort="medium")
 ```
 
-1. `RELEASE` has two steps, one for each agent, each with its own `system_prompt`.
-2. `EDIT` targets the `writer` step only.
-3. `BRAINS` maps each step to its stand-in. `infer` picks the right one by step name.
-4. `render` receives the recipe of the step that is running, so each agent gets its own system prompt.
-5. In `workflow`, each agent's model routes to `invoke` with its own step name.
-6. `full["baseline"]["calls"][5]["inputs"]` is the input of the sixth model call, the writer's last. That is the saved input for prompt scope.
-7. `full["candidate"]["calls"][3]["inputs"][0]["content"]` is the first message of the writer's first call: the handoff.
+The first two tools are for the scout, the last two for the cashier. You hand them out in step 6. `reasoning_effort` sets how much each agent reasons before it calls a tool or answers.
+
+## 3. Write one instruction per agent
+
+```python
+RELEASE = {
+    "host": {
+        "instruction": (
+            "Ask the scout and the cashier, then write one friendly reply. Leave no fact out."
+        )
+    },
+    "scout": {"instruction": "Look up the time, the hall and the bag rule. Use two sentences."},
+    "cashier": {"instruction": "Look up each ticket price and add them up. Use one sentence."},
+}
+```
+
+`RELEASE` tells ContextPlay which instructions it may change. With three entries, you can edit one agent and leave the other two alone.
+
+## 4. Connect ContextPlay
+
+```python
+def render(step, recipe, inputs):
+    system = {"role": "system", "content": recipe["instruction"]}
+    return {"messages": [system, *inputs["messages"]], "tools": inputs["tools"]}
+
+
+def infer(step, request):
+    return model.bind_tools(request["tools"]).invoke(request["messages"])
+```
+
+- `render` puts that agent's instruction in front of its conversation. `recipe` holds that agent's instruction, current or edited.
+- `infer` tells the model which tools that agent has and sends the messages. It is the only place in this file that calls the model.
+
+Each agent has its own tools. That is why `inputs` holds two things here: the messages and the tools.
+
+## 5. Build the agents
+
+```python
+def run_agent(step, tools, text, invoke):
+    """Run one agent until it answers, and return its final text only."""
+
+    @wrap_model_call
+    def through_contextplay(request, handler):
+        tool_data = model.bind_tools(request.tools).kwargs["tools"]
+        return invoke(step, {"messages": request.messages, "tools": tool_data})
+
+    agent = create_agent(model, tools, middleware=[through_contextplay])
+    state = agent.invoke({"messages": [{"role": "user", "content": text}]})
+    return state["messages"][-1].text
+```
+
+All three agents use this function. `create_agent` is LangChain's usual agent loop: it calls the model and runs the tools the model asks for, until the model answers.
+
+`through_contextplay` is a middleware: a function that sits between the agent and the model. It passes the conversation and the agent's tools to `invoke`, which ContextPlay gives to `workflow` in the next step. This is the one place where ContextPlay joins in. It saves each call under the agent's own name. The agents get no `system_prompt`, because `render` adds the instruction.
+
+`tool_data` is the tool list that LangChain would send to the model, as plain data: each tool's name, description and inputs. ContextPlay copies what you pass to `invoke`, and it cannot copy a tool that holds an open connection.
+
+## 6. Connect the team
+
+```python
+def workflow(question, invoke):
+    @tool
+    def ask_scout(request: str) -> str:
+        """Ask the scout about opening times, halls and bag rules."""
+        return run_agent("scout", [get_exhibit, get_bag_rule], request, invoke)
+
+    @tool
+    def ask_cashier(request: str) -> str:
+        """Ask the cashier what a group of visitors pays."""
+        return run_agent("cashier", [get_ticket_price, add_up], request, invoke)
+
+    return run_agent("host", [ask_scout, ask_cashier], question, invoke)
+```
+
+The host's two tools are the other agents. LangChain calls this pattern [subagents](https://docs.langchain.com/oss/python/langchain/multi-agent/subagents). The host reads the two docstrings, decides whom to ask and writes the `request`. When it asks both at once, LangChain runs them side by side.
+
+Each agent hands back its final text only, not its tool calls or its reasoning. So the host knows the price only through the cashier's sentence.
+
+## 7. Edit one agent and compare two whole runs
+
+```python
+question = "Two adults, one child, one backpack: when can we see Orbit, and what do we pay?"
+edit = Edit("cashier", "instruction", RELEASE["cashier"]["instruction"] + " Show the sum.")
+experiment = Experiment(RELEASE, render, infer, workflow)
+for arm, run in experiment.run("workflow", edit, entry=question, compare=True).items():
+    print(f"{arm}: {len(run['calls'])} model calls")
+    for step in RELEASE:
+        said = [call["response"].text for call in run["calls"] if call["step"] == step]
+        print(f"  {step:8}{said[-1] if said else 'was not asked'}")
+```
+
+`"workflow"` runs the whole team from the question, twice: `baseline` uses your three instructions, and `candidate` changes the cashier's only. The loop finds each agent's calls by name and prints the last thing it said.
+
+Run the file:
 
 ```sh
-.venv-langchain/bin/python my-app/survey_team_compare.py
+.venv/bin/python multi_agent.py
 ```
 
 ```text
-workflow baseline  calls=['researcher', 'researcher', 'researcher', 'writer', 'writer', 'writer'] visited=True -> Dispatch: Crew B opens the North Pier gate at 07:00. Wind 12 knots.
-workflow candidate calls=['researcher', 'researcher', 'researcher', 'writer', 'writer', 'writer'] visited=True -> Urgent dispatch: Crew B opens the North Pier gate at 07:00. Wind 12 knots.
-tool events after workflow scope: ['read_tide_board', 'read_wind', 'lookup_crew', 'add_minutes', 'read_tide_board', 'read_wind', 'lookup_crew', 'add_minutes']
-prompt   baseline  calls=['writer'] visited=True -> Dispatch: Crew B opens the North Pier gate at 07:00. Wind 12 knots.
-prompt   candidate calls=['writer'] visited=True -> Urgent dispatch: Crew B opens the North Pier gate at 07:00. Wind 12 knots.
-events after prompt scope: 20
-handoff to the writer: Readings: North Pier low tide 06:40, wind 12 knots.
-same handoff in both arms: True
+baseline: 8 model calls
+  host    Orbit opens at 10:30 in Hall B. You pay 29 euros. Backpacks go in a locker.
+  scout   Orbit opens at 10:30 in Hall B. Backpacks go in a locker.
+  cashier You pay 29 euros.
+candidate: 8 model calls
+  host    Orbit opens at 10:30 in Hall B. You pay 12 + 12 + 5 = 29 euros. Backpacks go in a locker.
+  scout   Orbit opens at 10:30 in Hall B. Backpacks go in a locker.
+  cashier You pay 12 + 12 + 5 = 29 euros.
 ```
 
-| Line | Meaning |
-| --- | --- |
-| `workflow baseline` | Six model calls: three for the researcher, three for the writer. |
-| `workflow candidate` | The same six calls. The dispatch opens with **Urgent dispatch**. `visited=True`: the edited `writer` step ran. |
-| `tool events after workflow scope` | All four tools ran in each arm: eight tool events. The researcher and its tools ran again in the candidate arm, although only the writer was edited. |
-| `prompt baseline`, `prompt candidate` | The writer's last model call alone, from the saved input. The same two answers. |
-| `events after prompt scope: 20` | Ten events for each workflow arm. Prompt scope added none: no agent and no tool ran. |
-| `handoff to the writer` | What the writer received from the researcher. |
-| `same handoff in both arms: True` | The researcher produced the same handoff in both arms, so the two dispatches differ only because of the edit. |
+This output comes from a scripted test model, so your calls and wording will differ. **Check** the `cashier` lines first: only `candidate` shows the sum. Then read the `host` lines to see whether the sum reached the visitor.
 
-With several agents, workflow scope reruns everything before the edited call as well as everything after it. That costs more calls. It also proves something prompt scope cannot: that the edited agent still gets the handoff it needs from the real upstream agent.
+## What happened
 
-## If something went wrong
-
-| Symptom | Likely cause | Fix |
+| Agent | Instruction in `candidate` | Its last message |
 | --- | --- | --- |
-| `ModuleNotFoundError: No module named 'langchain.agents'` | Your script is in the repository root, so Python imported the local `langchain/` directory | Move the script into `my-app/` |
-| `ModuleNotFoundError: No module named 'kit'` | `kit.py` is not in the same folder as the script | Save `kit.py` in `my-app/`, beside the example |
-| `ModuleNotFoundError: No module named 'contextplay'` | The command used `python3`, not the environment | Start the command with `.venv-langchain/bin/python` |
-| `ValueError: unknown step or field` | The `Edit` names a step or field that is not in `RELEASE` | Make the first two arguments of `Edit` match a step and a field in `RELEASE` |
+| Host | Unchanged | Now shows the sum, because it reads the cashier's answer |
+| Scout | Unchanged | Unchanged |
+| Cashier | Edited | Now shows the sum |
 
-The [troubleshooting table on the index page](example-langchain.md#if-something-went-wrong) has every case for these pages.
+You edited one agent and saw the effect on another one.
 
-## What you learned
+If a live host drops the sum, test a second edit. One run tests one edit, so first write `Show the sum.` into the cashier's text in `RELEASE`. Then change both `"cashier"` names in the `Edit` line to `"host"`, and `Show the sum.` to `Keep the sum.`
 
-- A team of agents can pass one plain Python value, the handoff, from one agent to the next.
-- Give each agent its own `CaptureMiddleware` with its own name, and both report to one observer. The path tells you which agent made each model call. Observation does not see the handoff.
-- Workflow scope reruns every agent and tool in each arm, including the ones before the edited call. Prompt scope runs one model call from a saved input.
+**Limit.** A live model can change the scout's words too, although nobody edited it: the host writes a new request in each run. Compare the facts, not the exact words, and run the comparison a few times before you decide.
+
+Every tool really runs, both times. Before you compare a team that sends mail or takes payments, swap those tools for test versions.
+
+## If it does not match
+
+- **`Anthropic authentication failed: no API key or authorization credentials were provided`**, or **`Missing credentials`** with OpenAI: the key is not set in this terminal. Run the `export` lines again.
+- **`0 model calls`**: the agents answered, but not through ContextPlay. Check that `create_agent` has `middleware=[through_contextplay]`.
+- **A line says `was not asked`**: the host answered without that agent. Check the two docstrings in step 6 and the host's instruction.
+- **The host leaves out a fact**: print `run["calls"][-1]["request"]["messages"]` and look for it in the results of `ask_scout` and `ask_cashier`. If it is not there, look at the agent that should have found it.
+- **`unknown step or field`**: the first two arguments of `Edit` must be names from `RELEASE`, such as `"cashier"` and `"instruction"`.
+
+## See the same edit in Studio
+
+![ContextPlay Studio with the three-agent museum workflow: the scout, cashier and host, and both replies](screenshots/studio-museum-multi-agent.png)
+
+Studio is ContextPlay's web interface, and it runs on your own machine. This is the same question and edit there, offline and with a scripted model. Studio runs its own copy of the workflow, not your Python file, so its call counts differ. [Open the museum workflows in Studio](studio-museum.md) shows how to get this screen.
 
 ## Next
 
-- Previous: [4. One agent with two tools](example-langchain-many-tools.md)
-- Next: [Try it yourself](example-langchain.md#try-it-yourself) on the LangChain index, then the [examples index](examples-index.md)
-- All LangChain pages: [LangChain index](example-langchain.md#the-five-workflows)
+- [Use ContextPlay in your own app](your-own-app.md) applies these steps to code you already have.
+- [All five LangChain examples](example-langchain.md)
+- [Replay a whole workflow](replay-workflow.md)

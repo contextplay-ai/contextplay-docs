@@ -1,322 +1,140 @@
-# Plain Python: a simple prompt
+# Plain Python: one prompt
 
-**Do** · Intermediate · 10 minutes · Python 3.13 through uv · offline
+**Do** · Level 1 of 5 · 10 minutes · Python 3.11 or later, an Anthropic key · needs network
 
-A visitor asks the museum guide "When does Orbit open?" The guide makes one model call and answers **Visitor information: Orbit opens at 10:30 in Hall B.** How do you see that the call ran, and how do you try new wording on it without rewriting the app?
+A visitor asks the museum help desk, "When does Orbit open?" Your app sends the question to Claude and gets one sentence back. Now you want every answer to start with "Today:". Does one extra sentence in the instruction do that, and does anything else change?
 
-The model here is a stand-in: a plain function that returns the same text for the same request. The data is synthetic. Everything runs offline, with no server and no model key.
+Find out by asking the same saved question twice: once with the current instruction, once with the edited one.
 
-## What you will do
+[![One saved question goes to the current instruction and to the edited instruction, and gives a baseline answer and a candidate answer](diagrams/example-simple-prompt.svg)](diagrams/example-simple-prompt.svg)
 
-- Read `python/prompt.py`, the smallest app on this track: one model call.
-- See the lines ContextPlay adds to observe it, and read the one event it reports.
-- Compare one edit in prompt scope and see **Today: Orbit opens at 10:30 in Hall B.** beside **Visitor information: Orbit opens at 10:30 in Hall B.**
+You write one file. Each run of it makes three short model calls, billed to your own key.
 
-## Before you begin
+## 1. Set up
 
-Finish [Before you begin](example-python.md#before-you-begin) on the Plain Python page. You need `.venv-python` and `my-app/show.py`. Work in the `contextplay-examples` directory.
-
-## The app
-
-The smallest app makes one model call. A visitor fact goes in. An answer with a fixed opening comes out.
-
-This is the full source of `python/prompt.py`.
-
-```python
-"""Start with the smallest possible application binding."""
-
-from __future__ import annotations
-
-import logging
-from collections.abc import Callable
-from types import SimpleNamespace
-from typing import Protocol
-
-from contextplay.integrations import Observer
-
-
-class Inputs(Protocol):
-    """Values and callbacks supplied for one run."""
-
-    observer: Observer
-    invoke: Callable[[str, str], str]
-    fact: str
-
-
-def run(lesson: Inputs) -> str:
-    """Use the single editable answer step without an agent or a tool."""
-    with lesson.observer.observed("python", "model", "answer"):
-        return lesson.invoke("answer", lesson.fact)
-
-
-def main() -> None:
-    """Run the native workflow and report locally observed event kinds."""
-    events: list[dict[str, object]] = []
-
-    def offer(event: dict[str, object]) -> bool:
-        events.append(event)
-        return True
-
-    observer = Observer(SimpleNamespace(offer=offer))
-    fact = "Orbit opens at 10:30 in Hall B."
-
-    def invoke(step: str, text: str) -> str:
-        return "Visitor information: " + text if step == "answer" else text
-
-    with observer.run():
-        result = run(SimpleNamespace(
-            observer=observer,
-            invoke=invoke,
-            fact=fact,
-        ))
-    logging.info("%s", result)
-    logging.info("ContextPlay events: %s", ", ".join(str(event["kind"]) for event in events))
-
-
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-    main()
-```
-
-## Step by step
-
-Read it in this order.
-
-1. `Inputs` lists what one run needs: an `observer`, an `invoke` function and a `fact`. It is a type description. It runs no code.
-2. `run` is the app. It makes one model call by calling `lesson.invoke("answer", lesson.fact)`. The first argument is the name of the step. The second is the text the step receives.
-3. `invoke` is the model call. The app does not create it. The caller passes it in. This matters later: whoever calls `run` decides how the model call is made.
-4. `main` builds the three inputs and calls `run`. Its `invoke` is a stand-in model. For the step `answer` it puts `Visitor information: ` in front of the text.
-5. The last two `logging.info` lines print the answer and the kinds of the observed events.
-
-## Where ContextPlay comes in
-
-Without ContextPlay, `run` would be one line.
-
-```python
-def run(lesson: Inputs) -> str:
-    return lesson.invoke("answer", lesson.fact)
-```
-
-These are the lines that add observation.
-
-```python
-from contextplay.integrations import Observer                       # 1
-
-    with lesson.observer.observed("python", "model", "answer"):     # 2
-        return lesson.invoke("answer", lesson.fact)
-
-    events: list[dict[str, object]] = []                            # 3
-
-    def offer(event: dict[str, object]) -> bool:                    # 3
-        events.append(event)
-        return True
-
-    observer = Observer(SimpleNamespace(offer=offer))               # 4
-
-    with observer.run():                                            # 5
-        result = run(...)
-```
-
-| Line | What it does |
-| --- | --- |
-| 1 | Imports `Observer`, the SDK class that creates observation events |
-| 2 | Wraps the model call. `observed` takes three labels: the framework (`python`), the kind of thing being wrapped (`model`) and a name (`answer`). When the block ends, the observer reports one event. |
-| 3 | Defines where events go. The observer calls `offer` once for each event. Here `offer` appends the event to a list. |
-| 4 | Creates the observer and gives it that destination. The destination is called a [sink](glossary.md#observation-and-the-example-runner): the object that receives events from an observer. Any object with an `offer` method works. |
-| 5 | Groups every event inside the block under one run ID |
-
-The `with` block on line 2 is the [hook](glossary.md#observation-and-the-example-runner) for plain Python. A hook is a small call in your own code that reports events with names you choose. It does not change what the wrapped code returns. If the wrapped code raises an error, the event is still reported, with the status `error`.
-
-The driver file you save in [Run it](#run-it) adds two more names from the SDK. `Experiment` runs a comparison and `Edit` describes one change. [Add ContextPlay to the app you already have](your-own-app.md#5-create-the-experiment-and-try-one-edit) explains both.
-
-## Run it
-
-Run the file as it is.
+If you did another plain Python level, keep its folder and terminal and go to step 2. After another framework, open a new terminal first.
 
 ```sh
-.venv-python/bin/python python/prompt.py
+mkdir museum-python
+cd museum-python
+python3 -m venv .venv
+.venv/bin/python -m pip install contextplay==0.1.0 anthropic==2.25.0
+export ANTHROPIC_API_KEY="paste-your-key-here"
 ```
 
-```text
-Visitor information: Orbit opens at 10:30 in Hall B.
-ContextPlay events: model
-```
+These pages use Claude. To use OpenAI, start from the [LangChain examples](example-langchain.md), which take either provider.
 
-The first line is the answer. The second line says one event was observed, of kind `model`. To see the whole event, drive the same `run` function from a file of your own.
+[Choose a model and set up your key](example-real-models.md) covers other models, cost and data retention.
 
-Save this as `my-app/try_prompt.py`.
+## 2. Write the instruction you want to change
+
+Create a file named `simple_prompt.py`. Every Python block on this page goes into it, in order.
 
 ```python
-"""Observe python/prompt.py, then compare one edit to its answer step."""
+import os
 
-import json
-import sys
-from pathlib import Path
-from types import SimpleNamespace
+import anthropic
 
 from contextplay import Edit, Experiment
-from contextplay.integrations import Observer
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
-import prompt  # python/prompt.py, unchanged
-import show  # my-app/show.py
+INSTRUCTION = "You run a museum help desk. Orbit opens at 10:30 in Hall B. Reply in one sentence."
+RELEASE = {"reply": {"instruction": INSTRUCTION}}
+```
 
-FACT = "Orbit opens at 10:30 in Hall B."
-RELEASE = {"answer": {"prefix": "Visitor information: "}}
-EVENTS = []
-observer = Observer(SimpleNamespace(offer=lambda event: EVENTS.append(event) or True))
+`INSTRUCTION` is the text you may know as the system prompt. `RELEASE` tells ContextPlay which instruction it may change. It has one entry for each model step, and this app has one step, named `reply`.
+
+## 3. Connect ContextPlay
+
+ContextPlay needs three small functions from you: `render`, `infer` and, in the next step, `workflow`.
+
+```python
+client = anthropic.Anthropic()
+MODEL = os.environ.get("MODEL", "claude-opus-5-6")
 
 
-def render(step, recipe, text):
-    """Build the request the model call receives."""
-    return {"instruction": recipe["prefix"], "text": text}
+def render(step, recipe, inputs):
+    return {"system": recipe["instruction"], "messages": [{"role": "user", "content": inputs}]}
 
 
 def infer(step, request):
-    """Stand-in model: put the instruction in front of the text."""
-    return request["instruction"] + request["text"]
-
-
-def direct(step, text):
-    """A normal model call with the released wording. No ContextPlay involved."""
-    return infer(step, render(step, RELEASE[step], text))
-
-
-def workflow(entry, invoke):
-    """Run the real app function. Only its model call is swapped for invoke."""
-    return prompt.run(SimpleNamespace(observer=observer, invoke=invoke, fact=entry))
-
-
-lab = Experiment(RELEASE, render, infer, workflow)
-edit = Edit("answer", "prefix", "Today: ")
-mode = sys.argv[1]
-
-if mode == "observe":
-    with observer.run():
-        print(workflow(FACT, direct))
-    show.events(EVENTS)
-    print(json.dumps(EVENTS[0], indent=2))
-elif mode == "prompt":
-    show.report(lab.run("prompt", edit, snapshot={"step": "answer", "inputs": FACT}, compare=True))
-    print("observation events:", len(EVENTS))
-else:
-    show.report(lab.run("workflow", edit, entry=FACT, compare=True))
-    print("observation events:", len(EVENTS))
+    response = client.messages.create(model=MODEL, max_tokens=16000, **request)
+    return "".join(block.text for block in response.content if block.type == "text")
 ```
 
-The file has three jobs, chosen by the word after its name. The top half is shared.
+- `render` builds the request from an instruction and an input. `recipe` holds the current instruction or the edited one.
+- `infer` sends the request. It is the only place in this file that calls the model.
 
-- The `sys.path.insert` line lets this file import `python/prompt.py` from the repository. The import runs none of its code, because `main` only runs when the file is started directly.
-- `RELEASE` holds the wording of the `answer` step. `render` and `infer` split the stand-in model into two parts: build the request, then answer it.
-- `direct` joins them back into a normal model call. `workflow` calls the real `prompt.run` with whatever `invoke` it is given.
+`client` reads your key from `ANTHROPIC_API_KEY`. Claude replies with a list of blocks, and some hold its hidden reasoning. The last line keeps the text. `max_tokens` is the limit for one reply, reasoning included.
 
-Run the `observe` job.
+## 4. Write the app
+
+```python
+def workflow(question, invoke):
+    return invoke("reply", question)
+```
+
+`workflow` is your app: one question in, one answer out. ContextPlay calls it for you and passes in `invoke`, which stands where a direct model call would be. ContextPlay then saves the question, calls your `render` and `infer`, saves the answer and returns it. In a larger app, the rest of your code goes into `workflow` too.
+
+## 5. Run the app once
+
+```python
+experiment = Experiment(RELEASE, render, infer, workflow)
+first = experiment.run("workflow", entry="When does Orbit open?")["candidate"]
+print("app       ", first["result"])
+```
+
+`"workflow"` runs the whole app. A single run is always named `candidate`, even without an edit. Afterwards `first["calls"]` holds the one saved call: its step, input, request and response. It stays in memory. ContextPlay writes no file.
+
+## 6. Change the instruction and compare
+
+```python
+edit = Edit("reply", "instruction", INSTRUCTION + " Start with 'Today:'.")
+saved = first["calls"][0]
+for arm, run in experiment.run("prompt", edit, snapshot=saved, compare=True).items():
+    print(f"{arm:10} {run['result']}")
+```
+
+`Edit` names the step, the field and its new text. `"prompt"` asks the model the saved question again without running the rest of the app. `compare=True` asks twice: `baseline` uses the current instruction and `candidate` uses the edited one. Each of the two is called an arm.
+
+Run the file:
 
 ```sh
-.venv-python/bin/python my-app/try_prompt.py observe
+.venv/bin/python simple_prompt.py
 ```
 
 ```text
-Visitor information: Orbit opens at 10:30 in Hall B.
-#  kind   path                    status    parent
-1  model  answer                  complete  -
-{
-  "format": 1,
-  "id": "<id>",
-  "run_id": "<run id>",
-  "invocation_id": "<id>",
-  "attempt": 0,
-  "framework": "python",
-  "kind": "model",
-  "boundary": "framework_hook",
-  "fidelity": "metadata",
-  "path": [
-    "answer"
-  ],
-  "status": "complete",
-  "duration_ms": 0
-}
+app        Orbit opens at 10:30 in Hall B.
+baseline   Orbit opens at 10:30 in Hall B.
+candidate  Today: Orbit opens at 10:30 in Hall B.
 ```
 
-What this shows: one event, printed twice. The table is the short form. The JSON is the whole event. The three IDs change on every run.
+These lines come from a scripted test model, so your wording will differ. **Check** that only `candidate` starts with `Today:`, and that the time and the hall are the same in all three.
 
-| Field | Value | Meaning |
-| --- | --- | --- |
-| `format` | `1` | The layout version of the event |
-| `id` | changes | Identifies this event |
-| `run_id` | changes | Shared by every event inside one `observer.run()` block |
-| `invocation_id` | changes | Identifies the wrapped call. A child event points at it with `parent_id`. |
-| `attempt` | `0` | A counter that `observed` blocks leave at 0 |
-| `framework` | `python` | The first label you passed to `observed` |
-| `kind` | `model` | The second label: what sort of thing was wrapped |
-| `boundary` | `framework_hook` | Where the event was taken. Every event on these pages has this value, from `observed` blocks and from the launcher on the [launcher page](example-python-launcher.md). |
-| `fidelity` | `metadata` | The event holds labels and timing only |
-| `path` | `answer` | The third label, after the names of any enclosing blocks |
-| `status` | `complete` | The wrapped code returned without an error |
-| `duration_ms` | `0` | How long the block took, in milliseconds. The stand-in model is instant. |
+## What happened
 
-Look for what is missing. The event has no instruction, no fact and no answer. Observation is a record of metadata about a call. It tells you that a model call named `answer` ran. It does not hold what the call received, so it cannot run the call again. Replay needs approved inputs, which you supply in the next step.
+`app` ran the whole app. That is workflow scope. `baseline` and `candidate` each repeated the one saved call, and nothing else ran. That is prompt scope.
 
-## Try one edit
+In the output above, the extra sentence changed the start of the answer and nothing else. It is the only difference between the last two requests. To keep the edit, copy the new sentence into `INSTRUCTION` and put your next idea in `Edit`. ContextPlay never changes your file.
 
-Now try new wording. An edit is one change to the context of one call. This edit sets the `prefix` of the step `answer` to `Today: `.
+With one prompt, you could also call the model twice yourself. ContextPlay helps most when a search, a tool or another agent comes before the call. It has the input saved, so none of that runs again.
 
-```sh
-.venv-python/bin/python my-app/try_prompt.py prompt
-```
+**Limit.** A live model can word the same answer differently each time. Run the comparison a few times before you decide.
 
-```text
-prompt    baseline   answer            Visitor information: Orbit opens at 10:30 in Hall B.
-prompt    candidate  answer            Today: Orbit opens at 10:30 in Hall B.
-observation events: 0
-```
+## If it does not match
 
-What this shows: each line is one arm, a complete run. The columns are the scope, the arm, the model calls the arm made and its result.
+- **`Could not resolve authentication method`**: the key is not set in this terminal. Run the `export` line again.
+- **A `404` error that names a model**: `MODEL` is still set in this terminal from another framework's page, or your account cannot use that model. Run `unset MODEL`, or set it to a model you can use. **Not verified here.** This comes from the Claude API documentation, not from a run.
+- **`NameError`**: a Python block is missing or out of order.
+- **Every answer starts with `Today:`**: the new sentence is already in `INSTRUCTION`. Take it out there, or put another idea in `Edit`.
 
-- The baseline arm used `RELEASE` as it is and returned **Visitor information: Orbit opens at 10:30 in Hall B.**
-- The candidate arm used `RELEASE` with the edit applied and returned **Today: Orbit opens at 10:30 in Hall B.**
-- `observation events: 0` is the proof that `prompt.run` did not run. In prompt scope the `Experiment` calls `render` and `infer` for the one step you named. The app function is skipped.
+## See the same edit in Studio
 
-The input came from you, in `snapshot={"step": "answer", "inputs": FACT}`. That is the approved input for this replay.
+![ContextPlay Studio with the one-step museum workflow: the edited instruction and the baseline and candidate answers](screenshots/studio-museum-simple-prompt.png)
 
-This app has one step, so workflow scope adds little. The [retrieval page](example-python-rag.md) uses it.
-
-### Try a second model call
-
-Run the repository's instrumented chain. `python/chain.py` is `python/prompt.py` with a second wrapped model call, `research`, in front of `answer`.
-
-```sh
-.venv-python/bin/python python/chain.py
-```
-
-```text
-Visitor information: Orbit opens at 10:30 in Hall B.
-ContextPlay events: model, model
-```
-
-Two wrapped model calls report two `model` events.
-
-## If something went wrong
-
-| Symptom | Likely cause | Fix |
-| --- | --- | --- |
-| `ModuleNotFoundError: No module named 'contextplay'` | The command used `python3` or another environment | Use `.venv-python/bin/python` exactly as written |
-| `ModuleNotFoundError: No module named 'show'` | `my-app/show.py` is missing, or a driver file was saved outside `my-app` | Save every file under `my-app/` with the name the page gives |
-| `IndexError: list index out of range` from a `try_` file | The word after the file name is missing | Add `observe`, `prompt` or `workflow` |
-
-The setup rows are on the [Plain Python page](example-python.md#if-something-went-wrong). More cases are in [Troubleshooting](troubleshooting.md).
-
-## What you learned
-
-- In plain Python the observation hook is a `with observer.observed(framework, kind, name):` block around a call.
-- An event records a kind, a path of names, a status and a parent. It never records text. Calls you do not wrap produce no event.
-- The SDK `Experiment` needs four things from an app: its wording, a function that builds a request, a function that calls the model, and a workflow function.
-- An app is ready for that when its model calls go through one function that the caller can replace.
-- Prompt scope runs one model call with inputs you supply. The app function does not run.
-
-**Limit.** The model here is a stand-in function, so this comparison proves that the edit reached the call and changed its request. It says nothing about the quality of a real model's answer.
+Studio is ContextPlay's web interface, and it runs on your own machine. This is the same question and edit there, offline and with a scripted model. Studio runs its own copy of the workflow, not your Python file, so its call counts differ. [Open the museum workflows in Studio](studio-museum.md) shows how to get this screen.
 
 ## Next
 
-- Next: [Retrieval: find a note, then answer from it](example-python-rag.md)
-- Back to the start: [Plain Python, end to end](example-python.md)
+- [Plain Python: answer from your documents](example-python-rag.md) adds a search before the model call.
+- [All five plain Python examples](example-python.md)
+- [Use ContextPlay in your own app](your-own-app.md)

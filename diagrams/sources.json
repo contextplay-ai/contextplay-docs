@@ -103,5 +103,40 @@
     "alt": "A leased study verifies saved or fresh pages before scoring and holdout publication",
     "source": "flowchart TB\n A[Admit under trial and call limits] --> G[Generate paired inputs in order]\n G --> R{Matching saved page?}\n R -->|Yes| V[Open and verify]\n R -->|No| N[Run and verify]\n N --> C[Commit encrypted page and cursor under lease]\n C --> S[Score pairs]\n V --> S\n S -->|More pages in split| G\n S -->|Development complete| W[Shortlist, select and freeze winner]\n W --> H[Check holdout before reading pages]\n H -->|Available| G\n S -->|Holdout complete| P[Commit receipt, result and holdout use]\n P --> F[Erase page bodies in the same transaction]",
     "svg_sha256": "032e3fe3d124365e7b9067632d1c23b6774a12ce12f2c38d8f0d9ad62a4ee374"
+  },
+  "example-simple-prompt": {
+    "alt": "One saved question answered with the current and with the edited instruction",
+    "source": "flowchart LR\n    Q[Saved question] --> A[Current instruction] --> X[Baseline answer]\n    Q --> B[Edited instruction]:::edited --> Y[Candidate answer]\n    classDef edited fill:#5137a4,stroke:#5137a4,color:#ffffff",
+    "svg_sha256": "667d14d8869d803200c8f195d5fff6e6b6dce7dbf3cdad10f6b699476acc9841"
+  },
+  "example-rag": {
+    "alt": "The search runs once, and the pages it found go to the current and to the edited instruction",
+    "source": "flowchart LR\n    S[Search runs once] --> A[Current instruction] --> X[Baseline answer]\n    S --> B[Edited instruction]:::edited --> Y[Candidate answer]\n    classDef edited fill:#5137a4,stroke:#5137a4,color:#ffffff",
+    "svg_sha256": "f7f88b8cf04e4302525ee246beb2eb5e6f6fdab591f365c7a555708878062227"
+  },
+  "example-one-tool": {
+    "alt": "The tool runs once, and its result goes to the current and to the edited instruction",
+    "source": "flowchart LR\n    T[Tool runs once] --> A[Current instruction] --> X[Baseline answer]\n    T --> B[Edited instruction]:::edited --> Y[Candidate answer]\n    classDef edited fill:#5137a4,stroke:#5137a4,color:#ffffff",
+    "svg_sha256": "dabdcd3d5f98690dca02442659c7c056d99d74771df638d065605c7a16e3e1a7"
+  },
+  "example-many-tools": {
+    "alt": "The same question run through the whole agent twice, each run choosing its own tools",
+    "source": "flowchart LR\n    Q[Question] --> A[Current instruction] --> TA[Tools it chooses] --> X[Baseline answer]\n    Q --> B[Edited instruction]:::edited --> TB[Tools it chooses] --> Y[Candidate answer]\n    classDef edited fill:#5137a4,stroke:#5137a4,color:#ffffff",
+    "svg_sha256": "c0b7baa8d07278fb9f7a0647413fcce497401b4f0a7664b4328b769759f33b50"
+  },
+  "example-agents-in-order": {
+    "alt": "A scout and a cashier that read the question, and a host that reads both answers, with the edit on the cashier only",
+    "source": "flowchart LR\n    Q[Question] --> S[Scout: hall, time, bags] --> H[Host: one reply]\n    Q --> C[Cashier: edited instruction]:::edited --> H\n    Q --> H\n    classDef edited fill:#5137a4,stroke:#5137a4,color:#ffffff",
+    "svg_sha256": "dc35bf76a8633410f6539baf519d3acabe55372ec7e264f3448674e6562a3935"
+  },
+  "example-host-and-specialists": {
+    "alt": "A host that asks a scout and a cashier, with the edit on the cashier only",
+    "source": "flowchart LR\n    Q[Question] --> H[Host] --> S[Scout: hall, time, bags] --> R[Host: one reply]\n    H --> C[Cashier: edited instruction]:::edited --> R\n    classDef edited fill:#5137a4,stroke:#5137a4,color:#ffffff",
+    "svg_sha256": "52930f8319be38a074a76d5a577d19f7a640810e8a1a38c00e1391fdf50c7fd7"
+  },
+  "example-branch": {
+    "alt": "A router that sends a question to one of two desks, with the edit on the tickets desk only",
+    "source": "flowchart LR\n    Q[Question] --> R{Router}\n    R -->|hours| H[Hours desk] --> A[Answer]\n    R -->|tickets| T[Tickets desk: edited instruction]:::edited --> A\n    classDef edited fill:#5137a4,stroke:#5137a4,color:#ffffff",
+    "svg_sha256": "0cfa003d751a16df9f53ad74b7977902e434d95783ebf4eb27a12580fca353de"
   }
 }
