@@ -1,342 +1,200 @@
-# Plain Python: one agent with two tools
+# Plain Python: one agent with several tools and reasoning
 
-**Do** · Intermediate · 15 minutes · Python 3.13 through uv · offline
+**Do** · Level 4 of 5 · 15 minutes · Python 3.11 or later, an Anthropic key · needs network
 
-A visitor asks "When does Orbit open and how do I get there?" The desk now has two tools and must choose between them. How do you see which tools it chose, and does your edit change that choice?
+"Two adults, one child, one backpack: when can we see Orbit, and what do we pay?" The agent has to reason: which facts does it need, which tool has each one, and what is the total? Its answer forgets the backpack. You add a sentence: "Check the rule for any bag first." Does the agent now look it up?
 
-The data is synthetic and lives in memory. Everything runs offline, with no server and no model key. The model is a stand-in function.
+An edit like this can change which tools the agent picks. One saved call cannot show that, so you run the whole agent twice and compare the two runs.
 
-## What you will do
+[![The same question goes to the planner with the current instruction and to the planner with the edited instruction. Each one chooses its own tools and gives its own answer](diagrams/example-many-tools.svg)](diagrams/example-many-tools.svg)
 
-- Write `my-app/multi_tools.py`, an agent that plans, then runs one or two tools.
-- Wrap every call and read five events in the order they finished.
-- Compare one edit and see the tools run again in every arm in workflow scope.
+You write one file. The run shown below made seven model calls. The model decides which tools to use, so yours can make more or fewer. Each call is billed to your own key.
 
-## Before you begin
+## 1. Set up
 
-Finish [Before you begin](example-python.md#before-you-begin) on the Plain Python page. Read the [one-tool page](example-python-one-tool.md) first. This page builds on its agent and tool events.
-
-## The app
-
-A larger agent has several tools and chooses between them. In this app a first model call makes a plan: which tools to use. The agent runs those tools and a second model call writes the answer. The second tool uses the result of the first, so the tools form a chain.
-
-Save this as `my-app/multi_tools.py`.
-
-```python
-"""A visitor desk agent that picks between two tools. Offline, synthetic data."""
-
-HOURS = {"Orbit": "Orbit opens at 10:30 in Hall B."}
-ROUTES = {"Hall B": "Hall B is on Level 1, past the cafe."}
-PROMPTS = {
-    "plan": {"instruction": "Name the tools to use: hours, route or both."},
-    "answer": {"instruction": "Visitor information:"},
-}
-
-
-def find_hours(exhibit):
-    """Tool 1: read the opening time of an exhibit."""
-    return HOURS[exhibit]
-
-
-def find_route(hall):
-    """Tool 2: read the directions to a hall."""
-    return ROUTES[hall]
-
-
-def build_request(step, prompt, text):
-    """Everything one model call receives: its instruction and its input text."""
-    return {"instruction": prompt["instruction"], "text": text}
-
-
-def model(step, request):
-    """Stand-in model. The same request always returns the same text."""
-    if step == "plan":
-        return "hours,route" if "get there" in request["text"] else "hours"
-    return f"{request['instruction']} {request['text']}"
-
-
-def call(step, text):
-    """Make one model call with the instruction this app ships."""
-    return model(step, build_request(step, PROMPTS[step], text))
-
-
-def run(question, call=call):
-    """The agent: ask the model for a plan, run the chosen tools, then answer."""
-    plan = call("plan", question)
-    exhibit = next(name for name in HOURS if name in question)
-    facts = [find_hours(exhibit)]
-    if "route" in plan:
-        hall = facts[0].split(" in ")[1].rstrip(".")
-        facts.append(find_route(hall))
-    return call("answer", " ".join(facts))
-
-
-if __name__ == "__main__":
-    print(run("When does Orbit open and how do I get there?"))
-```
-
-## Step by step
-
-Read it in this order.
-
-1. `HOURS` and `ROUTES` are the two synthetic data sets, one for each tool.
-2. `PROMPTS` now has two steps, `plan` and `answer`, because the app makes two model calls.
-3. `find_hours` and `find_route` are the tools. Each reads one value.
-4. `build_request` and `call` work as in the [retrieval app](example-python-rag.md#the-app).
-5. `model` is the stand-in model. For the step `plan` it returns `hours,route` when the question contains `get there`, and `hours` otherwise. For the step `answer` it puts the instruction in front of the text.
-6. `run` is the agent. It asks the model for a plan. It always runs `find_hours`. It runs `find_route` only when the plan includes `route`.
-7. The line `hall = facts[0].split(" in ")[1].rstrip(".")` is the chain. It takes `Hall B` out of the first tool's result and passes it to the second tool.
-8. The last line of `run` joins the tool results and passes them to the `answer` call.
+If you did another plain Python level, keep its folder and terminal and go to step 2. After another framework, open a new terminal first.
 
 ```sh
-.venv-python/bin/python my-app/multi_tools.py
+mkdir museum-python
+cd museum-python
+python3 -m venv .venv
+.venv/bin/python -m pip install contextplay==0.1.0 anthropic==2.25.0
+export ANTHROPIC_API_KEY="paste-your-key-here"
 ```
 
-```text
-Visitor information: Orbit opens at 10:30 in Hall B. Hall B is on Level 1, past the cafe.
-```
+These pages use Claude. To use OpenAI, start from the [LangChain examples](example-langchain.md), which take either provider.
 
-## Where ContextPlay comes in
+[Choose a model and set up your key](example-real-models.md) covers other models, cost and data retention.
 
-Save this as `my-app/multi_tools_observed.py`.
+## 2. Write three tools
+
+Create a file named `many_tools.py`. Every Python block on this page goes into it, in order.
 
 ```python
-"""A visitor desk agent that picks between two tools. Offline, synthetic data."""
+import os
 
-from types import SimpleNamespace  # added
-
-from contextplay.integrations import Observer  # added
-
-HOURS = {"Orbit": "Orbit opens at 10:30 in Hall B."}
-ROUTES = {"Hall B": "Hall B is on Level 1, past the cafe."}
-PROMPTS = {
-    "plan": {"instruction": "Name the tools to use: hours, route or both."},
-    "answer": {"instruction": "Visitor information:"},
-}
-TOOL_RUNS = []  # added: counts tool runs for this page
-
-
-def find_hours(exhibit):
-    """Tool 1: read the opening time of an exhibit."""
-    TOOL_RUNS.append("find_hours")  # added
-    return HOURS[exhibit]
-
-
-def find_route(hall):
-    """Tool 2: read the directions to a hall."""
-    TOOL_RUNS.append("find_route")  # added
-    return ROUTES[hall]
-
-
-def build_request(step, prompt, text):
-    """Everything one model call receives: its instruction and its input text."""
-    return {"instruction": prompt["instruction"], "text": text}
-
-
-def model(step, request):
-    """Stand-in model. The same request always returns the same text."""
-    if step == "plan":
-        return "hours,route" if "get there" in request["text"] else "hours"
-    return f"{request['instruction']} {request['text']}"
-
-
-def call(step, text):
-    """Make one model call with the instruction this app ships."""
-    return model(step, build_request(step, PROMPTS[step], text))
-
-
-def run(question, observer, call=call):  # changed: takes an observer
-    """The agent: ask the model for a plan, run the chosen tools, then answer."""
-    with observer.observed("python", "agent", "desk"):  # added
-        with observer.observed("python", "model", "plan"):  # added
-            plan = call("plan", question)
-        exhibit = next(name for name in HOURS if name in question)
-        with observer.observed("python", "tool", "find_hours"):  # added
-            facts = [find_hours(exhibit)]
-        if "route" in plan:
-            hall = facts[0].split(" in ")[1].rstrip(".")
-            with observer.observed("python", "tool", "find_route"):  # added
-                facts.append(find_route(hall))
-        with observer.observed("python", "model", "answer"):  # added
-            return call("answer", " ".join(facts))
-
-
-if __name__ == "__main__":
-    events = []  # added
-    observer = Observer(SimpleNamespace(offer=lambda event: events.append(event) or True))  # added
-    with observer.run():  # added
-        print(run("When does Orbit open and how do I get there?", observer))
-    print("ContextPlay events:", ", ".join(event["kind"] for event in events))  # added
-```
-
-| Added line | What it does |
-| --- | --- |
-| `observed("python", "agent", "desk")` | Wraps the whole agent. Every block inside it gets `desk` as its parent. |
-| `observed("python", "model", "plan")` | Wraps the first model call |
-| `observed("python", "tool", "find_hours")` | Wraps the first tool call |
-| `observed("python", "tool", "find_route")` | Wraps the second tool call. It sits inside the `if`, so it reports an event only when the tool runs. |
-| `observed("python", "model", "answer")` | Wraps the second model call |
-| `TOOL_RUNS` and the two `append` lines | Not observation. They count tool runs so this page can show them. |
-| The lines under `if __name__` | Create the observer, as in the retrieval app |
-
-This time every call is wrapped, both model calls and both tools. Compare that with the [one-tool app](example-python-one-tool.md#where-contextplay-comes-in), where the model call was left unwrapped.
-
-## Run it
-
-```sh
-.venv-python/bin/python my-app/multi_tools_observed.py
-```
-
-```text
-Visitor information: Orbit opens at 10:30 in Hall B. Hall B is on Level 1, past the cafe.
-ContextPlay events: model, tool, tool, model, agent
-```
-
-Save this as `my-app/try_multi_tools.py`. It works like the driver on the retrieval page. Its last line lists every tool run, in order.
-
-```python
-"""Observe my-app/multi_tools_observed.py, then compare one edit to its answer step."""
-
-import sys
-from types import SimpleNamespace
+import anthropic
 
 from contextplay import Edit, Experiment
-from contextplay.integrations import Observer
 
-import multi_tools_observed as app
-import show
-
-QUESTION = sys.argv[2] if len(sys.argv) > 2 else "When does Orbit open and how do I get there?"
-FACTS = "Orbit opens at 10:30 in Hall B. Hall B is on Level 1, past the cafe."
-EVENTS = []
-observer = Observer(SimpleNamespace(offer=lambda event: EVENTS.append(event) or True))
+EXHIBITS = {"orbit": "Orbit opens at 10:30 in Hall B."}
+PRICES = {"adult": "An adult ticket costs 12 euros.", "child": "A child ticket costs 5 euros."}
+BAGS = {"backpack": "Backpacks go in the free lockers by the main entrance."}
 
 
-def workflow(entry, invoke):
-    """Run the real agent function. Only its model calls are swapped for invoke."""
-    return app.run(entry, observer, call=invoke)
+def get_exhibit(name):
+    """Return the opening time and hall of one exhibit."""
+    return EXHIBITS.get(name.lower(), "No exhibit has that name.")
 
 
-lab = Experiment(app.PROMPTS, app.build_request, app.model, workflow)
-edit = Edit("answer", "instruction", "Today:")
-mode = sys.argv[1]
+def get_ticket_price(visitor):
+    """Return the ticket price for one visitor type: adult or child."""
+    return PRICES.get(visitor.lower(), "Use adult or child.")
 
-if mode == "observe":
-    with observer.run():
-        print(app.run(QUESTION, observer))
-    show.events(EVENTS)
-elif mode == "prompt":
-    show.report(lab.run("prompt", edit, snapshot={"step": "answer", "inputs": FACTS}, compare=True))
-else:
-    show.report(lab.run("workflow", edit, entry=QUESTION, compare=True))
-print("observation events:", len(EVENTS), "| tool runs:", ", ".join(app.TOOL_RUNS) or "none")
+
+def get_bag_rule(bag):
+    """Return the museum rule for one kind of bag, such as backpack."""
+    return BAGS.get(bag.lower(), "Small bags may stay with you.")
 ```
 
+Each function answers one kind of question.
+
+```python
+def describe(function, **arguments):
+    """Tell the model what a function is called, what it does and what it takes."""
+    schema = {"type": "object", "properties": arguments, "required": list(arguments)}
+    return {"name": function.__name__, "description": function.__doc__, "input_schema": schema}
+
+
+TEXT = {"type": "string"}
+TOOLS = [
+    describe(get_exhibit, name=TEXT),
+    describe(get_ticket_price, visitor=TEXT),
+    describe(get_bag_rule, bag=TEXT),
+]
+FUNCTIONS = {
+    "get_exhibit": get_exhibit,
+    "get_ticket_price": get_ticket_price,
+    "get_bag_rule": get_bag_rule,
+}
+
+
+def run_tool(call):
+    result = FUNCTIONS[call["name"]](**call["input"])
+    return {"type": "tool_result", "tool_use_id": call["id"], "content": result}
+```
+
+- `describe` turns a function into the dictionary Claude expects. The function's name and docstring become `name` and `description`. The other arguments become `input_schema`: `visitor=TEXT` says that `get_ticket_price` takes one text called `visitor`. The model reads the descriptions and picks.
+- `run_tool` runs the function the model picked and wraps the result for Claude.
+
+## 3. Write the instruction you want to change
+
+```python
+INSTRUCTION = "You plan museum visits. Look up every fact with a tool. Use at most three sentences."
+RELEASE = {"planner": {"instruction": INSTRUCTION}}
+```
+
+`RELEASE` tells ContextPlay which instruction it may change. The agent is one step, named `planner`.
+
+## 4. Connect ContextPlay
+
+```python
+client = anthropic.Anthropic()
+MODEL = os.environ.get("MODEL", "claude-opus-5-6")
+
+
+def render(step, recipe, inputs):
+    return {"system": recipe["instruction"], "tools": TOOLS, "messages": inputs}
+
+
+def infer(step, request):
+    response = client.messages.create(
+        model=MODEL, max_tokens=16000, output_config={"effort": "medium"}, **request
+    )
+    return [block.to_dict() for block in response.content]
+```
+
+- `render` builds the request: the instruction, the tools and the conversation so far. `recipe` holds the current instruction or the edited one.
+- `infer` sends the request. It is the only place in this file that calls the model.
+
+`client` reads your key from `ANTHROPIC_API_KEY`. The model reasons before it acts: it plans which tool to call, reads the result and plans again. `effort` sets how much. `high` reasons longer and costs more, and can lead to more tool calls. Both runs use the same level. `to_dict()` makes each block of the reply a plain dictionary, so you can save it and send it back unchanged.
+
+## 5. Build the agent
+
+```python
+def text_of(blocks):
+    return "".join(block["text"] for block in blocks if block["type"] == "text")
+
+
+def workflow(question, invoke):
+    messages = [{"role": "user", "content": question}]
+    while True:
+        reply = invoke("planner", messages)
+        messages.append({"role": "assistant", "content": reply})
+        calls = [block for block in reply if block["type"] == "tool_use"]
+        if not calls:
+            return text_of(reply)
+        messages.append({"role": "user", "content": [run_tool(call) for call in calls]})
+```
+
+The loop asks the model, runs the tools it asks for, sends all the results back in one turn and asks again. It ends when a reply asks for no tool. Each reply goes back exactly as it came, hidden reasoning included.
+
+One line belongs to ContextPlay: `invoke("planner", messages)`. `invoke` is the function ContextPlay gives to `workflow`. Every model call in the loop goes through it and is saved.
+
+## 6. Compare two whole runs
+
+```python
+question = "Two adults, one child, one backpack: when can we see Orbit, and what do we pay?"
+edit = Edit("planner", "instruction", INSTRUCTION + " Check the rule for any bag first.")
+experiment = Experiment(RELEASE, render, infer, workflow)
+for arm, run in experiment.run("workflow", edit, entry=question, compare=True).items():
+    blocks = [block for call in run["calls"] for block in call["response"]]
+    tools = [block["name"] for block in blocks if block["type"] == "tool_use"]
+    print(f"{arm}: {len(run['calls'])} model calls")
+    print("  tools ", ", ".join(tools))
+    print("  answer", run["result"])
+```
+
+`"workflow"` runs the whole agent from the question. With `compare=True` it does so twice: `baseline` with the current instruction, then `candidate` with the edited one. Each run saves its own calls, so you can list the tools each one asked for.
+
+Run the file:
+
 ```sh
-.venv-python/bin/python my-app/try_multi_tools.py observe
+.venv/bin/python many_tools.py
 ```
 
 ```text
-Visitor information: Orbit opens at 10:30 in Hall B. Hall B is on Level 1, past the cafe.
-#  kind   path                    status    parent
-1  model  desk/plan               complete  desk
-2  tool   desk/find_hours         complete  desk
-3  tool   desk/find_route         complete  desk
-4  model  desk/answer             complete  desk
-5  agent  desk                    complete  -
-observation events: 5 | tool runs: find_hours, find_route
+baseline: 3 model calls
+  tools  get_exhibit, get_ticket_price, get_ticket_price
+  answer Orbit opens at 10:30 in Hall B. You pay 29 euros.
+candidate: 4 model calls
+  tools  get_exhibit, get_ticket_price, get_ticket_price, get_bag_rule
+  answer Orbit opens at 10:30 in Hall B. You pay 29 euros. Backpacks go in a locker.
 ```
 
-What this shows:
+This output comes from a scripted test model, so your calls and wording will differ. **Check** the two `tools` lines: only `candidate` should list `get_bag_rule`. If both do, the agent looked the rule up anyway, and this time the extra sentence made no difference. A live model can pick other tools on the next run, so run the file a few times before you keep or drop the sentence.
 
-| Event | Meaning |
-| --- | --- |
-| 1 `model desk/plan` | The planning model call ran inside the agent `desk` |
-| 2 `tool desk/find_hours` | The first tool ran |
-| 3 `tool desk/find_route` | The second tool ran, because the plan included `route` |
-| 4 `model desk/answer` | The answering model call ran |
-| 5 `agent desk` | The agent block finished. It is last because it is the outer block. |
+## What happened
 
-The events show the order of calls and which agent owned each one. They show that two tools ran. They do not show the plan text, the hall name or the answer.
+Both runs went through the whole agent, tools included. That is workflow scope. In the output above, the extra sentence led to one more tool run and one more fact in the answer. To keep the edit, copy the sentence into `INSTRUCTION` and put your next idea in `Edit`.
 
-Ask a question that needs one tool only. The observation changes with the agent's choice.
+**Limit.** Every tool really runs, both times. Before you compare an agent that sends mail or takes payments, swap those tools for test versions.
 
-```sh
-.venv-python/bin/python my-app/try_multi_tools.py observe "When does Orbit open?"
-```
+## If it does not match
 
-```text
-Visitor information: Orbit opens at 10:30 in Hall B.
-#  kind   path                    status    parent
-1  model  desk/plan               complete  desk
-2  tool   desk/find_hours         complete  desk
-3  model  desk/answer             complete  desk
-4  agent  desk                    complete  -
-observation events: 4 | tool runs: find_hours
-```
+- **`Could not resolve authentication method`**: the key is not set in this terminal. Run the `export` line again.
+- **A `404` error that names a model**: `MODEL` is still set in this terminal from another framework's page, or your account cannot use that model. Run `unset MODEL`, or set it to a model you can use. **Not verified here.** This comes from the Claude API documentation, not from a run.
+- **An answer misses a fact, or says there is no such exhibit**: the model used another spelling, so the tool found nothing. Add `print([block["input"] for block in blocks if block["type"] == "tool_use"])` as the last line of the last loop to see what it asked for.
+- **The run does not end**: the model keeps asking for tools. Press `Ctrl+C`, then check the tables and docstrings against step 2.
 
-There is no `find_route` event. The plan was `hours`, so the agent skipped the second tool.
+## See the same edit in Studio
 
-## Try one edit
+![ContextPlay Studio with the planner workflow: the edited instruction, the calls of each run and both answers](screenshots/studio-museum-many-tools.png)
 
-The edit changes the `instruction` of the `answer` step from `Visitor information:` to `Today:`. The `plan` step is left alone.
-
-```sh
-.venv-python/bin/python my-app/try_multi_tools.py prompt
-```
-
-```text
-prompt    baseline   answer            Visitor information: Orbit opens at 10:30 in Hall B. Hall B is on Level 1, past the cafe.
-prompt    candidate  answer            Today: Orbit opens at 10:30 in Hall B. Hall B is on Level 1, past the cafe.
-observation events: 0 | tool runs: none
-```
-
-What this shows: only the `answer` call ran in each arm. No tool ran and no plan was made. The input was the joined tool results, which the driver supplies as `FACTS`.
-
-```sh
-.venv-python/bin/python my-app/try_multi_tools.py workflow
-```
-
-```text
-workflow  baseline   plan, answer      Visitor information: Orbit opens at 10:30 in Hall B. Hall B is on Level 1, past the cafe.
-workflow  candidate  plan, answer      Today: Orbit opens at 10:30 in Hall B. Hall B is on Level 1, past the cafe.
-observation events: 10 | tool runs: find_hours, find_route, find_hours, find_route
-```
-
-What this shows:
-
-- The steps column now reads `plan, answer`. Each arm made both model calls.
-- The edit named `answer`, so the `plan` call used the shipped instruction in both arms.
-- `tool runs` lists four runs: both tools in the baseline arm, then both tools in the candidate arm. The tools ran again in every arm.
-- The ten events are five for each arm, the same five as in the observe run.
-
-| Scope | Model calls in each arm | Tool runs in each arm |
-| --- | --- | --- |
-| Prompt | `answer` | None |
-| Workflow | `plan`, `answer` | `find_hours`, `find_route` |
-
-## If something went wrong
-
-| Symptom | Likely cause | Fix |
-| --- | --- | --- |
-| `ModuleNotFoundError: No module named 'contextplay'` | The command used `python3` or another environment | Use `.venv-python/bin/python` exactly as written |
-| `ModuleNotFoundError: No module named 'show'` | `my-app/show.py` is missing, or a driver file was saved outside `my-app` | Save every file under `my-app/` with the name the page gives |
-| `IndexError: list index out of range` from a `try_` file | The word after the file name is missing | Add `observe`, `prompt` or `workflow` |
-
-The setup rows are on the [Plain Python page](example-python.md#if-something-went-wrong). More cases are in [Troubleshooting](troubleshooting.md).
-
-## What you learned
-
-- Wrap each model call and each tool, and the events show the order of calls and which agent owned each one.
-- A tool that does not run reports no event, so the events change with the agent's choice.
-- An edit to one step leaves the other steps on their shipped wording.
-- Prompt scope runs the edited call alone. No plan is made and no tool runs.
-- Workflow scope runs the whole agent once in each arm. Every tool it chooses runs again each time.
-
-**Limit.** The model here is a stand-in function, so these comparisons prove that the edit reached the call and changed its request. They say nothing about the quality of a real model's answer. The SDK `Experiment` does not isolate tools: in workflow scope they run for real.
+Studio is ContextPlay's web interface, and it runs on your own machine. This is the same question and edit there, offline and with a scripted model. Studio runs its own copy of the workflow, not your Python file, so its call counts differ. Its scripted model cannot choose tools, so both runs list the same three. [Open the museum workflows in Studio](studio-museum.md) shows how to get this screen.
 
 ## Next
 
-- Previous: [One agent with one tool](example-python-one-tool.md)
-- Next: [Two agents with tools](example-python-multi-agent.md)
-- Back to the start: [Plain Python, end to end](example-python.md)
+- [Plain Python: a team of agents with tools and reasoning](example-python-multi-agent.md) splits this work between three agents.
+- [All five plain Python examples](example-python.md)
+- [Replay a whole workflow](replay-workflow.md)

@@ -37,6 +37,18 @@ Build with `cargo build --locked -p contextplay-plan`. The executable expects on
 
 The response contains the format, `ok: true`, `inferences: 1` and one `infer_one` action with the patch. A `workflow` input supplies `build` instead of `binding` and yields `run_root`. A `captured` input includes `binding` and a verified `complete` flag. A rejected decision contains the format, `ok: false` and a stable `code`. The [goldens](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/sdk/fixtures/planner.json) include failed admission, bad protocol version and duplicate keys.
 
+| Code | What is wrong in the document |
+| --- | --- |
+| `INVALID_INPUT` | It is incomplete, or it has a field the planner does not know |
+| `NOT_FOUND` | It lists no call with the name in the edit |
+| `AMBIGUOUS` | It lists the same call twice |
+| `STALE` | The edit expects another value than the current one |
+| `EFFECT_RISK` | It does not say that the call, or the whole script, is free of outside effects |
+| `MISSING_INPUT` | The saved input is not marked as complete |
+| `WRONG_TARGET` | The input belongs to another call than the edit |
+| `WRONG_BUILD` | A workflow run names another build |
+| `BUDGET_EXCEEDED` | The arms need more model calls than `max_inferences` |
+
 The protocol consumes verified facts inside a trusted host. Treat a request from a client as intent and resolve authorization, input proof, build and effect policy independently before calling the planner. The wire version uses opaque equality tokens for previous values and builds to avoid prescribing storage or authentication. The Slides host supplies its canonical SHA-256 slot hash and the registered Slides worker contract identifier. The Rust service remains responsible for plan confirmation, execution limits, release checks, artifact access and audit. The registered workflow routes retain their manifest-based contract and use a separate [typed Rust decision](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/crates/contextplay-plan/src/registered.rs). Prompt scope approves one binding and visit. Workflow scope approves a root entry with the static registered call occurrences. Agent and downstream retain their own scopes. The Python worker renders the preview without running inference. The host binds it to the approved entry and fixture data, candidate and optional baseline, worker and planner builds, budget, provider policy, and expiry. A single digest covers the plan, and successful arm evidence must match the decision before the service persists outputs. Matrix studies verify each ranking, selection and holdout arm before case-wise scoring. The worker returns compact digests of its known preview requests alongside execution evidence in the same batch process. [Registered workflow plans](platform-api.md).
 
 ## Optional SDK hosts

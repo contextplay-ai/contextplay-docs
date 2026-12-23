@@ -1,278 +1,257 @@
-# Node.js app 5: two agents with four tools
+# Node.js: a team of agents with tools and reasoning
 
-**Do** · Beginner · 10 minutes · Node.js 20 or later and `my-app/helpers.mjs` from app 2 · offline
+**Do** · Level 5 of 5 · 20 minutes · Node.js 20 or later, an Anthropic key · needs network
 
-A researcher agent gathers the facts. A writer agent turns them into a reply. You edit the researcher, and the final answer changes, even though the writer's instruction did not. How do you see why?
+"Two adults, one child, one backpack: when can we see Orbit, and what do we pay?" This time a team answers, and each agent reasons about its own part. A scout looks up the hall, the time and the bag rule. A cashier adds up the tickets. A host writes one reply from their notes.
 
-Everything on this page runs on your machine with synthetic data and a deterministic stand-in for the model. There is no server, no network and no model key.
+You want the reply to show how the price adds up: 12 + 12 + 5 = 29. The cashier works out the price, but the visitor only reads the host. If you change the cashier's instruction, does the change reach the visitor?
 
-## What you will do
+[![The scout and the cashier each read the question. The host reads the question and both answers, and writes one reply. The edited instruction goes to the cashier only](diagrams/example-agents-in-order.svg)](diagrams/example-agents-in-order.svg)
 
-- Write a team of two agents, each with its own two tools.
-- Replay an edit to the writer in prompt scope and in workflow scope.
-- Replay an edit to the researcher in workflow scope, and prove that the writer received a different request.
-- Record one observation event for each model call of both agents.
+You write two files. The run shown below made 14 model calls. The agents decide which tools to use, so yours can make more or fewer. Each call is billed to your own key.
 
-## Before you begin
+## 1. Set up
 
-Finish [Before you begin](example-node.md#before-you-begin) on the index page. You also need `my-app/helpers.mjs` from [app 2](example-node-rag.md#the-shared-helper-file). This page reuses the agent loop from [app 4](example-node-many-tools.md). Run every command from `museum-node`.
-
-## The app
-
-Two agents work in sequence. A researcher gathers facts with two lookup tools. A writer turns the research into a reply with two wording tools. What the researcher passes to the writer is the [handoff](glossary.md#core-ideas).
-
-Save this as `my-app/5-team.mjs`.
-
-```js
-// Example 5: two agents, each with its own tools. Synthetic data, deterministic stand-in model, offline.
-import { fileURLToPath } from "node:url";
-
-const catalog = { Orbit: { hours: "10:30 in Hall B", ticket: 12 }, Tides: { hours: "14:00 in Hall A", ticket: 8 } };
-
-export const toolLog = [];
-
-// Each agent owns a separate set of tools.
-export const tools = {
-  researcher: {
-    lookupHours(exhibit) {
-      toolLog.push(`researcher.lookupHours(${exhibit})`);
-      return `${exhibit} opens at ${catalog[exhibit].hours}.`;
-    },
-    lookupTicket(exhibit) {
-      toolLog.push(`researcher.lookupTicket(${exhibit})`);
-      return `A ticket for ${exhibit} costs ${catalog[exhibit].ticket} credits.`;
-    },
-  },
-  writer: {
-    greeting(audience) {
-      toolLog.push(`writer.greeting(${audience})`);
-      return `Hello, ${audience}.`;
-    },
-    signOff() {
-      toolLog.push("writer.signOff()");
-      return "Enjoy your visit.";
-    },
-  },
-};
-
-export const context = {
-  researcher: { instruction: "Call every tool the question needs, one per turn, then finish with the notes." },
-  writer: { instruction: "Greet the visitor, then give the research." },
-};
-
-export function buildRequest(step, recipe, input) {
-  return { instruction: recipe.instruction, task: input.task, notes: [...input.notes], tools: Object.keys(tools[step]) };
-}
-
-// The stand-in model. Each agent picks its next tool, or finishes with a text.
-export function callModel(step, request) {
-  if (step === "researcher") {
-    const wanted = [];
-    if (/open/.test(request.task)) wanted.push("lookupHours");
-    if (/cost/.test(request.task) && !/lookupHours only/.test(request.instruction)) wanted.push("lookupTicket");
-    const next = wanted[request.notes.length];
-    if (!next) return { tool: "finish", text: request.notes.join(" ") };
-    return { tool: next, argument: /Orbit|Tides/.exec(request.task)[0] };
-  }
-  const wanted = ["greeting"];
-  if (/sign-off/.test(request.instruction)) wanted.push("signOff");
-  const next = wanted[request.notes.length];
-  if (!next) return { tool: "finish", text: [request.notes[0], request.task, ...request.notes.slice(1)].join(" ") };
-  return { tool: next, argument: "visitor" };
-}
-
-// One agent: loop until the model finishes. The same loop serves both agents.
-function agent(name, task, call) {
-  const notes = [];
-  for (let turn = 1; turn <= 4; turn++) {
-    const action = call(name, { task, notes });
-    if (action.tool === "finish") return action.text;
-    notes.push(tools[name][action.tool](action.argument));
-  }
-  throw new Error(`${name} did not finish`);
-}
-
-// The team: the researcher's final text is the handoff. It becomes the writer's task.
-export function flow(entry, call) {
-  const handoff = agent("researcher", entry.question, call);
-  return agent("writer", handoff, call);
-}
-
-export function run(entry) {
-  return flow(entry, (step, input) => callModel(step, buildRequest(step, context[step], input)));
-}
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  console.log("answer:", run({ question: "When does Orbit open and what does a ticket cost?" }));
-  console.log("tool calls:", toolLog);
-}
-```
-
-## Step by step
-
-What is new:
-
-1. `tools` has one group for each agent. The researcher can call `lookupHours` and `lookupTicket`. The writer can call `greeting` and `signOff`. `tools[name]` selects the group, so an agent cannot call the other agent's tools.
-2. `context` has one step for each agent, `researcher` and `writer`. Each agent has its own instruction.
-3. `buildRequest` is the same for both agents. The request holds the instruction, the agent's `task`, its notes so far and the names of its own tools.
-4. `callModel` has one branch for each agent. The researcher branch is the `decide` logic from [app 4](example-node-many-tools.md). When it finishes, it returns its notes as `text`. The writer branch always wants `greeting`, and wants `signOff` too if its instruction mentions a `sign-off`. When it finishes, it returns the greeting, then the task, then any other notes.
-5. `agent(name, task, call)` is the loop from app 4, shared by both agents. It returns the finishing text.
-6. `flow` runs the researcher with the question as its task. The researcher's text is the handoff. `flow` then runs the writer with the handoff as its task.
-
-## Where ContextPlay comes in
-
-Save this as `my-app/5-team.contextplay.mjs`. `5-team.mjs` does not change.
-
-```js
-import { Experiment, digest } from "contextplay";
-import { observer, show } from "./helpers.mjs";
-import { buildRequest, callModel, context, flow, toolLog, tools } from "./5-team.mjs";
-
-const entry = { question: "When does Orbit open and what does a ticket cost?" };
-const experiment = new Experiment(context, buildRequest, callModel, flow);
-const handoff = "Orbit opens at 10:30 in Hall B. A ticket for Orbit costs 12 credits.";
-
-// Edit 1: the writer. Prompt scope uses the writer's last turn as the saved input.
-const writerEdit = { step: "writer", field: "instruction", value: "Greet the visitor, give the research, then add a sign-off." };
-const lastTurn = { step: "writer", inputs: { task: handoff, notes: ["Hello, visitor."] } };
-show("writer edit, prompt scope", experiment.run("prompt", writerEdit, { snapshot: lastTurn, compare: true }));
-console.log("  tool calls:", toolLog.length);
-
-const writerFull = experiment.run("workflow", writerEdit, { entry, compare: true });
-show("writer edit, workflow scope", writerFull);
-console.log("  tool calls:", toolLog.length, "last:", toolLog.at(-1));
-
-// Edit 2: the researcher. The handoff changes, so the writer's request changes too.
-toolLog.length = 0;
-const researcherEdit = { step: "researcher", field: "instruction", value: "Call lookupHours only, then finish with the notes." };
-const researcherFull = experiment.run("workflow", researcherEdit, { entry, compare: true });
-show("researcher edit, workflow scope", researcherFull);
-console.log("  tool calls:", toolLog.length);
-const firstWriter = arm => arm.calls.find(call => call.step === "writer").request;
-console.log("  writer received the same request:",
-  digest(firstWriter(researcherFull.baseline)) === digest(firstWriter(researcherFull.candidate)));
-
-// Observation: the same team with awaited model calls.
-toolLog.length = 0;
-const observed = observer(context, buildRequest, callModel);
-async function observedAgent(name, task) {
-  const notes = [];
-  for (let turn = 1; turn <= 4; turn++) {
-    const action = await observed.call(name, { task, notes }, turn);
-    if (action.tool === "finish") return action.text;
-    notes.push(tools[name][action.tool](action.argument));
-  }
-  throw new Error(`${name} did not finish`);
-}
-const answer = await observed.run("museum-5", async () =>
-  observedAgent("writer", await observedAgent("researcher", entry.question)));
-console.log("observation");
-console.log("  answer:", answer);
-await observed.print();
-```
-
-The lines added, and what each one does.
-
-| Line | What it does |
-| --- | --- |
-| `const handoff = "..."` | The researcher's finishing text from the run in [Run it](#run-it), used to build a saved input for the writer |
-| `const writerEdit = {...}` | Edit 1 tells the writer to add a sign-off |
-| `const lastTurn = {...}` | A saved input for the writer's second call: the handoff as its task, and the greeting already in its notes |
-| `const researcherEdit = {...}` | Edit 2 tells the researcher to use one tool. The writer's instruction is not edited |
-| `firstWriter(arm)` | Finds the writer's first call in an arm and returns its request |
-| `digest(...) === digest(...)` | Compares the writer's first request in the two arms without printing them |
-| `observedAgent` | The `agent` loop with `await`, for observation |
-
-## Run it
-
-Run the app first, without ContextPlay.
+If you did another Node.js level, keep its folder and terminal and go to step 3. After another framework, open a new terminal first.
 
 ```sh
-node my-app/5-team.mjs
+mkdir museum-node
+cd museum-node
+npm init -y
+npm install contextplay@0.1.0 @anthropic-ai/sdk@1.25.0
+export ANTHROPIC_API_KEY="paste-your-key-here"
+```
+
+This page uses Claude. The [LangChain examples](example-langchain.md) also run on OpenAI, but they use Python. To stay in Node.js, change `ask.mjs` in step 2 so that it turns the request, with its tools and tool results, into OpenAI's form and the reply back into Claude's.
+
+[Choose a model and set up your key](example-real-models.md) covers other models, cost and data retention.
+
+## 2. Write the script that asks Claude
+
+Create a file named `ask.mjs` with this content:
+
+```js
+import { json } from "node:stream/consumers";
+
+import Anthropic from "@anthropic-ai/sdk";
+
+const client = new Anthropic();
+const request = await json(process.stdin);
+const reply = await client.messages.create({
+  model: process.env.MODEL ?? "claude-opus-5-6",
+  max_tokens: 16000,
+  ...request,
+});
+console.log(JSON.stringify(reply.content));
+```
+
+The script reads one request, sends it to Claude and prints the content of the reply as JSON. It uses the key you exported, and Claude Opus 5.6 unless you set `MODEL`. `max_tokens` is the limit for one reply, hidden reasoning included.
+
+Why a separate script? ContextPlay calls your functions one after the other and refuses promises. Anthropic's Node.js client always returns one. So your app starts this script for each model call and waits until it has finished.
+
+## 3. Write the tools and hand them out
+
+Create a second file named `multi-agent.mjs`. Every other JavaScript block on this page goes into it, in order.
+
+```js
+import { execFileSync } from "node:child_process";
+
+import { Experiment } from "contextplay";
+
+const EXHIBITS = { orbit: "Orbit opens at 10:30 in Hall B." };
+const PRICES = { adult: "An adult ticket costs 12 euros.", child: "A child ticket costs 5 euros." };
+const BAGS = { backpack: "Backpacks go in the free lockers by the main entrance." };
+
+const FUNCTIONS = {
+  get_exhibit: ({ name }) => EXHIBITS[name.toLowerCase()] ?? "No exhibit has that name.",
+  get_bag_rule: ({ bag }) => BAGS[bag.toLowerCase()] ?? "Small bags may stay with you.",
+  get_ticket_price: ({ visitor }) => PRICES[visitor.toLowerCase()] ?? "Use adult or child.",
+  add_up: ({ prices }) => String(prices.reduce((sum, price) => sum + price, 0)),
+};
+
+/** The input of a tool that needs one value: text, unless you name another type. */
+function needs(name, type = { type: "string" }) {
+  return { type: "object", properties: { [name]: type }, required: [name] };
+}
+
+const TOOLS = {
+  scout: [
+    {
+      name: "get_exhibit",
+      description: "Return the opening time and hall of one exhibit.",
+      input_schema: needs("name"),
+    },
+    {
+      name: "get_bag_rule",
+      description: "Return the museum rule for one kind of bag, such as backpack.",
+      input_schema: needs("bag"),
+    },
+  ],
+  cashier: [
+    {
+      name: "get_ticket_price",
+      description: "Return the ticket price for one visitor type: adult or child.",
+      input_schema: needs("visitor"),
+    },
+    {
+      name: "add_up",
+      description: "Add a list of ticket prices in euros.",
+      input_schema: needs("prices", { type: "array", items: { type: "integer" } }),
+    },
+  ],
+};
+```
+
+`FUNCTIONS` holds the code of each tool. `TOOLS` describes the tools to the model and gives each agent its own. The host has none: it only writes.
+
+## 4. Write one instruction per agent
+
+```js
+const RELEASE = {
+  scout: { instruction: "Look up the time, the hall and the bag rule. Use two sentences." },
+  cashier: { instruction: "Look up each ticket price and add them up. Use one sentence." },
+  host: { instruction: "Write one friendly reply from the notes. Leave no fact out." },
+};
+```
+
+`RELEASE` tells ContextPlay which instructions it may change. With three entries, you can edit one agent and leave the other two alone.
+
+## 5. Connect ContextPlay
+
+```js
+function render(step, recipe, inputs) {
+  const request = {
+    system: recipe.instruction,
+    output_config: { effort: "medium" },
+    messages: inputs,
+  };
+  if (TOOLS[step]) request.tools = TOOLS[step];
+  return request;
+}
+
+function infer(step, request) {
+  const input = JSON.stringify(request);
+  return JSON.parse(execFileSync(process.execPath, ["ask.mjs"], { input, encoding: "utf8" }));
+}
+```
+
+- `render` puts that agent's instruction and tools in front of its conversation. `recipe` holds that agent's instruction, current or edited. `effort` sets how much each agent reasons before it calls a tool or answers.
+- `infer` runs `ask.mjs` with that request. It is the only place in this file that calls the model.
+
+Both receive `step`, the name of the agent that is asking.
+
+## 6. Build the agents
+
+```js
+const text = (reply) => reply.find((block) => block.type === "text").text;
+
+/** One agent is a small loop: the model asks for tools until it can answer. */
+function runAgent(step, question, invoke) {
+  const messages = [{ role: "user", content: question }];
+  for (let turn = 0; turn < 10; turn++) {
+    const reply = invoke(step, messages);
+    const uses = reply.filter((block) => block.type === "tool_use");
+    if (uses.length === 0) return text(reply);
+    const results = uses.map((use) => ({
+      type: "tool_result",
+      tool_use_id: use.id,
+      content: FUNCTIONS[use.name](use.input),
+    }));
+    messages.push({ role: "assistant", content: reply }, { role: "user", content: results });
+  }
+  throw new Error(`The ${step} did not finish in 10 turns.`);
+}
+```
+
+The scout and the cashier share this loop. Each turn asks the model. If the reply asks for tools, your code runs them, adds the reply and the results to the conversation and asks again. If not, the loop ends and `text` picks the answer out of the reply.
+
+`invoke(step, messages)` is the ContextPlay line. ContextPlay gives `invoke` to `workflow`, which you write next. It saves each call under the agent's own name. The limit of 10 turns stops an agent that keeps asking for tools, because every turn costs money.
+
+## 7. Connect the team
+
+```js
+function workflow(question, invoke) {
+  const facts = runAgent("scout", question, invoke);
+  const price = runAgent("cashier", question, invoke);
+  const notes = `Question: ${question}\nScout: ${facts}\nCashier: ${price}`;
+  return text(invoke("host", [{ role: "user", content: notes }]));
+}
+```
+
+The workflow runs the agents in order. The scout and the cashier each read the question. The host reads the question and their final texts, not their tool calls or their reasoning. This is the handoff: the host knows the price only through the cashier's sentence.
+
+## 8. Edit one agent and compare two whole runs
+
+```js
+const question =
+  "Two adults, one child, one backpack: when can we see Orbit, and what do we pay?";
+const value = RELEASE.cashier.instruction + " Show the sum.";
+const edit = { step: "cashier", field: "instruction", value };
+const experiment = new Experiment(RELEASE, render, infer, workflow);
+const arms = experiment.run("workflow", edit, { entry: question, compare: true });
+for (const [arm, run] of Object.entries(arms)) {
+  console.log(`${arm}: ${run.calls.length} model calls`);
+  for (const step of Object.keys(RELEASE)) {
+    const last = run.calls.findLast((call) => call.step === step);
+    console.log(`  ${step.padEnd(8)}${text(last.response)}`);
+  }
+}
+```
+
+`"workflow"` runs the whole team from the question, twice: `baseline` uses your three instructions, and `candidate` changes the cashier's only. The loop prints the last thing each agent said.
+
+Run the file:
+
+```sh
+node multi-agent.mjs
 ```
 
 ```text
-answer: Hello, visitor. Orbit opens at 10:30 in Hall B. A ticket for Orbit costs 12 credits.
-tool calls: [
-  'researcher.lookupHours(Orbit)',
-  'researcher.lookupTicket(Orbit)',
-  'writer.greeting(visitor)'
-]
+baseline: 7 model calls
+  scout   Orbit opens at 10:30 in Hall B. Backpacks go in a locker.
+  cashier You pay 29 euros.
+  host    Orbit opens at 10:30 in Hall B. You pay 29 euros. Backpacks go in a locker.
+candidate: 7 model calls
+  scout   Orbit opens at 10:30 in Hall B. Backpacks go in a locker.
+  cashier You pay 12 + 12 + 5 = 29 euros.
+  host    Orbit opens at 10:30 in Hall B. You pay 12 + 12 + 5 = 29 euros. Backpacks go in a locker.
 ```
 
-What this shows. The researcher called its two tools and finished. The writer called `greeting` and finished. The baseline writer instruction does not mention a sign-off, so `signOff` did not run.
+This output comes from a scripted test model, so your calls and wording will differ. **Check** the `cashier` lines first: only `candidate` shows the sum. Then read the `host` lines to see whether the sum reached the visitor.
 
-## Try one edit
+## What happened
 
-This file tries two edits, one at a time. Each comparison changes one instruction and leaves the other as it is.
+| Agent | Instruction in `candidate` | Its last message |
+| --- | --- | --- |
+| Scout | Unchanged | Unchanged |
+| Cashier | Edited | Now shows the sum |
+| Host | Unchanged | Now shows the sum, because it reads the cashier's note |
 
-| Edit | Step | Baseline instruction | Candidate instruction | Scopes run |
-| --- | --- | --- | --- | --- |
-| 1 | `writer` | `Greet the visitor, then give the research.` | `Greet the visitor, give the research, then add a sign-off.` | Prompt, then workflow |
-| 2 | `researcher` | `Call every tool the question needs, one per turn, then finish with the notes.` | `Call lookupHours only, then finish with the notes.` | Workflow |
+You edited one agent and saw the effect on another one.
 
-Run the ContextPlay file.
+If a live host drops the sum, test a second edit. One run tests one edit, so first write `Show the sum.` into the cashier's text in `RELEASE`. Then change both `cashier` names in step 8 to `host`, and `Show the sum.` to `Keep the sum.`
 
-```sh
-node my-app/5-team.contextplay.mjs
-```
+**Limit.** A live model can change the scout's words too, although nobody edited it. Compare the facts, not the exact words, and run the comparison a few times before you decide.
 
-```text
-writer edit, prompt scope
-  baseline:  {"tool":"finish","text":"Hello, visitor. Orbit opens at 10:30 in Hall B. A ticket for Orbit costs 12 credits."}
-  candidate: {"tool":"signOff","argument":"visitor"}
-  baseline steps:  writer
-  candidate steps: writer
-  edited step ran: true
-  tool calls: 0
-writer edit, workflow scope
-  baseline:  "Hello, visitor. Orbit opens at 10:30 in Hall B. A ticket for Orbit costs 12 credits."
-  candidate: "Hello, visitor. Orbit opens at 10:30 in Hall B. A ticket for Orbit costs 12 credits. Enjoy your visit."
-  baseline steps:  researcher > researcher > researcher > writer > writer
-  candidate steps: researcher > researcher > researcher > writer > writer > writer
-  edited step ran: true
-  tool calls: 7 last: writer.signOff()
-researcher edit, workflow scope
-  baseline:  "Hello, visitor. Orbit opens at 10:30 in Hall B. A ticket for Orbit costs 12 credits."
-  candidate: "Hello, visitor. Orbit opens at 10:30 in Hall B."
-  baseline steps:  researcher > researcher > researcher > writer > writer
-  candidate steps: researcher > researcher > writer > writer
-  edited step ran: true
-  tool calls: 5
-  writer received the same request: false
-observation
-  answer: Hello, visitor. Orbit opens at 10:30 in Hall B. A ticket for Orbit costs 12 credits.
-  researcher turn 1 complete metadata e2568b341992
-  researcher turn 2 complete metadata c361a45e07c7
-  researcher turn 3 complete metadata 9effd452b0a0
-  writer turn 1 complete metadata ac7f98f26aa7
-  writer turn 2 complete metadata 38130aee268c
-  events: 5 delivered: 5
-```
+Every tool really runs, both times. Before you compare a team that sends mail or takes payments, swap those tools for test versions.
 
-What this shows.
+## If it does not match
 
-- Writer edit, prompt scope. One writer call ran in each arm. The baseline finishes with the reply. The candidate asks for the `signOff` tool instead. Prompt scope stops there: it does not run the tool or the writer's next turn. No tool ran.
-- Writer edit, workflow scope. The candidate arm has one more `writer` call, and its final answer ends with **Enjoy your visit.** The researcher ran the same three calls in both arms. Seven tools ran: three in the baseline arm and four in the candidate arm, the last being `writer.signOff()`.
-- Researcher edit, workflow scope. The edit is on the researcher, but the final answer comes from the writer, and it changed. The candidate researcher made one call fewer, so its handoff is shorter. **writer received the same request: false** confirms it: the writer's instruction is the same in both arms, and its task is not. Five tools ran: three in the baseline arm and two in the candidate arm.
-- Observation. Five events for five model calls, three from the researcher and two from the writer. Three tools ran during this observed run and none has an event.
+- **`Command failed`** with `ask.mjs` in it: the script that asks Claude stopped. Read the first error in the output. The rest repeats it.
+- **`Could not resolve authentication method`**: the key is not set in this terminal. Run the `export` line again.
+- **`Cannot find module`** or **`Cannot find package`**: you are in another folder, a file has another name or the packages are missing. Go to `museum-node`, check both file names and run the `npm install` line again.
+- **A `404` error that names a model**: `MODEL` is still set in this terminal from another framework's page, or your account cannot use that model. Run `unset MODEL`, or set it to a model you can use. **Not verified here.** This comes from the Claude API documentation, not from a run.
+- **The host leaves out a fact**: print `run.calls.at(-1).request` and check that the notes contain it. If they do not, look at the agent before it.
+- **`unknown step or field`**: `step` and `field` in `edit` must be names from `RELEASE`, such as `cashier` and `instruction`.
 
-An edit to an early agent reaches a later agent through the handoff. Prompt scope on the writer cannot show that, because its saved input fixes the handoff. Workflow scope can.
+## See the same edit in Studio
 
-## If something went wrong
+![ContextPlay Studio with the three-agent museum workflow: the scout, cashier and host, and both replies](screenshots/studio-museum-multi-agent.png)
 
-If Node.js says it cannot find `helpers.mjs`, save the file from [app 2](example-node-rag.md#the-shared-helper-file) under that exact name in `my-app`. For every other error, see the [troubleshooting table on the index page](example-node.md#if-something-went-wrong).
-
-## What you learned
-
-- An edit to an early step can change later steps through what it passes on. Workflow scope shows that.
-- Prompt scope on a later agent fixes the handoff in its saved input, so it cannot show the effect of an earlier edit.
-- Comparing digests tells you whether two requests are equal without printing them.
-- Every model here is a stand-in. See [what the series proves and what it does not](example-node.md#what-the-series-proves-and-what-it-does-not).
+Studio is ContextPlay's web interface, and it runs on your own machine. This is the same question and edit there, offline and with a scripted model. Studio runs its own copy of the workflow, not your JavaScript file, so its call counts differ. [Open the museum workflows in Studio](studio-museum.md) shows how to get this screen.
 
 ## Next
 
-- Previous: [App 4: one agent with two tools](example-node-many-tools.md)
-- [Node.js index and setup](example-node.md)
-- [Examples index](examples-index.md)
-- [Create a workspace and replay from the command line](cli-workspace.md)
+- [Use ContextPlay in your own app](your-own-app.md) applies these steps to code you already have. The page uses Python.
+- [All five Node.js examples](example-node.md)
+- [Replay a whole workflow](replay-workflow.md). The page uses Python.

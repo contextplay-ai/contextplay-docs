@@ -1,393 +1,195 @@
-# LangGraph agent with one tool
+# LangGraph: one agent with one tool
 
-**Do** · Intermediate · 20 minutes · Python 3.13 through uv · offline
+**Do** · Level 3 of 5 · 15 minutes · Python 3.11 or later, an Anthropic or OpenAI key · needs network
 
-A surveyor types, "Check the tide at North Pier." The model cannot read the tide board itself. It asks for a tool, the app runs the tool, and the model phrases the result: **North Pier: low tide at 06:40.** When you compare an edit to this agent, does the tool run again?
+A visitor asks, "When does Orbit open today?" The model cannot know, so it asks for a tool. Your code looks up the time, and the model writes the answer. You want the answer to name the hall first. Can you test that without running the tool again?
 
-An [agent](glossary.md#framework-words) is a model call in a loop: the model may ask for a [tool](glossary.md#framework-words), the app runs the tool, and the model sees the result and answers. A tool is a function the app runs when the model asks for it. This page has one agent and one tool. The model and the tide board are offline stand-ins with synthetic data, so nothing needs a server or a model key.
+Yes. ContextPlay saves what each model call received, including the tool's result. You replay only the last call, the one that writes the answer.
 
-## What you will do
+[![The tool runs once. Its result goes to the current instruction and to the edited instruction, and gives a baseline answer and a candidate answer](diagrams/example-one-tool.svg)](diagrams/example-one-tool.svg)
 
-- Read the loop `survey`, `tools`, `survey`, and see the model called twice.
-- Observe **model=2, tool=1** with no code change.
-- Record the tool's name with a hook inside the tool.
-- Compare one edit and see **Survey team, North Pier: low tide at 06:40.**
-- Count what the comparison ran, tools included.
+You write one file. The run shown below made four model calls. The model decides when to use its tool, so yours can make more or fewer. Each call is billed to your own key.
 
-## Before you begin
+## 1. Set up
 
-Do the one-time setup in [Before you begin](example-langgraph.md#before-you-begin) on the LangGraph page. This page builds on [the simple prompt](example-langgraph-simple-prompt.md) and [RAG](example-langgraph-rag.md), where you met `capture_node`, `observer.observed` and saved inputs.
-
-## The app
-
-This is the whole file, `langgraph/standalone/tools.py`. You do not need to save anything.
-
-```python
-"""Check the North Pier tide board with a native function tool."""
-
-import logging
-from typing import Any
-
-from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
-from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
-from langchain_core.outputs import ChatGeneration, ChatResult
-from langchain_core.tools import tool
-from langgraph.graph import END, START, MessagesState, StateGraph
-from langgraph.prebuilt import ToolNode, tools_condition
-from langsmith import tracing_context
-
-
-@tool
-def read_tide_board(station: str) -> str:
-    """Read the locally supplied low-tide time for a survey station."""
-    return {"North Pier": "low tide at 06:40"}[station]
-
-
-class SurveyModel(FakeMessagesListChatModel):
-    """Request a native tool call, then phrase the reading returned by the tool."""
-
-    def bind_tools(self, tools: Any, **kwargs: Any) -> "SurveyModel":
-        """Accept the tool bindings for this fixed offline scenario."""
-        return self
-
-    def _generate(
-        self,
-        messages: list[BaseMessage],
-        stop: list[str] | None = None,
-        run_manager: Any = None,
-        **kwargs: Any,
-    ) -> ChatResult:
-        latest = messages[-1]
-        if isinstance(latest, ToolMessage):
-            answer = AIMessage(content=f"North Pier: {latest.text}.")
-        else:
-            answer = AIMessage(content="", tool_calls=[{
-                "name": "read_tide_board", "args": {"station": "North Pier"}, "id": "reading",
-            }])
-        return ChatResult(generations=[ChatGeneration(message=answer)])
-
-
-def run() -> str:
-    """Let the survey node request a tool and route its result through the graph."""
-    model = SurveyModel(responses=[]).bind_tools([read_tide_board])
-
-    def survey(state: MessagesState) -> MessagesState:
-        return {"messages": [model.invoke(state["messages"])]}
-
-    graph = StateGraph(MessagesState)
-    graph.add_node("survey", survey)
-    graph.add_node("tools", ToolNode([read_tide_board]))
-    graph.add_edge(START, "survey")
-    graph.add_conditional_edges("survey", tools_condition)
-    graph.add_edge("tools", "survey")
-    result = graph.compile().invoke({"messages": [("user", "Check the tide at North Pier.")]})
-    return result["messages"][-1].text
-
-
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-    with tracing_context(enabled=False):
-        logging.info("%s", run())
-```
-
-## Step by step
-
-1. `read_tide_board`. The `@tool` decorator turns a function into a LangChain tool. This one returns a synthetic reading for one station.
-2. `SurveyModel`. The stand-in model, built on a LangChain fake chat model class. `bind_tools` accepts the tool list and returns the model as it is.
-3. `_generate`. The model's behavior. It looks at the last message. If that message is a tool result (`ToolMessage`), it phrases the reading as the final answer. Otherwise it returns an empty message that carries a tool call: the name `read_tide_board` and the argument `North Pier`.
-4. `survey`. The agent node. It calls the model with all messages so far and adds the reply.
-5. `ToolNode([read_tide_board])`. LangGraph's prebuilt node that runs whichever tool the last model message asked for, and adds the result as a `ToolMessage`.
-6. `add_conditional_edges("survey", tools_condition)`. After `survey`, LangGraph calls `tools_condition`. If the last message asks for a tool, the graph goes to the `tools` node. Otherwise it ends.
-7. `add_edge("tools", "survey")`. After the tool runs, the graph goes back to `survey`.
-
-So the path is `survey`, `tools`, `survey`, then the end. The model is called twice. On the second call, the tool result is in its message list. A tool result is context for the model call that follows it.
-
-## Where ContextPlay comes in
-
-### With no code change: the launcher
+If you did another LangGraph level, keep its folder and terminal and go to step 2. After another framework, open a new terminal first.
 
 ```sh
-.venv-langgraph/bin/python langgraph/standalone/tools.py
-.venv-langgraph/bin/python scripts/observe.py langgraph langgraph/standalone/tools.py
+mkdir museum-langgraph
+cd museum-langgraph
+python3 -m venv .venv
+.venv/bin/python -m pip install contextplay==0.1.0 langgraph==1.3.3 langchain==1.7.0 \
+  langchain-anthropic==1.9.3 langchain-openai==1.8.11
+export ANTHROPIC_API_KEY="paste-your-key-here"
 ```
 
-```text
-North Pier: low tide at 06:40.
-North Pier: low tide at 06:40.
-ContextPlay langgraph · complete · graph=1, model=2, tool=1 · dropped=0 · run <run id>
+To use OpenAI, replace the last line with these two:
+
+```sh
+export OPENAI_API_KEY="paste-your-key-here"
+export MODEL="openai:gpt-6.3-astra"
 ```
 
-What this shows. `model=2` is the `survey` node running twice: once to ask for the tool, once to phrase its result. `tool=1` is the single run of `read_tide_board`. The launcher counts a tool call when Python enters LangChain's tool runner, with no change to the app.
+[Choose a model and set up your key](example-real-models.md) covers other models, cost and data retention.
 
-What observation records about a tool call is that a tool was entered, in which run, and in what order. It does not record the tool's name here, its argument `North Pier`, or its result `low tide at 06:40`.
+## 2. Write the tool
 
-### In the code: four changes
-
-Four places in the code change.
+Create a file named `one_tool.py`. Every Python block on this page goes into it, in order.
 
 ```python
-@tool
-def read_tide_board(station: str) -> str:
-    """Read the locally supplied low-tide time for a survey station."""
-    with observer.observed("langgraph", "tool", "read_tide_board"):
-        return {"North Pier": "low tide at 06:40"}[station]
-```
+import os
 
-```python
-        instruction, latest = messages[0].text, messages[-1]
-        if isinstance(latest, ToolMessage):
-            answer = AIMessage(content=f"{instruction} {latest.text}.")
-```
-
-```python
-    async def survey(state: MessagesState) -> MessagesState:
-        return {"messages": [invoke("survey", state["messages"])]}
-
-    graph.add_node("survey", capture_node(observer, "survey", survey))
-    graph.add_node("tools", capture_node(observer, "tools", ToolNode([read_tide_board]).ainvoke))
-```
-
-| Change | Why |
-| --- | --- |
-| `with observer.observed("langgraph", "tool", "read_tide_board"):` inside the tool | Records one `tool` event, with the tool's name, each time the tool runs. |
-| The stand-in reads `messages[0]` as its instruction | The original wrote `North Pier:` into the answer itself. Now that text comes from the instruction, so an edit can change it. |
-| `invoke("survey", state["messages"])` | The model call goes through `invoke`. Its input is the whole message list. |
-| `capture_node(observer, "survey", survey)` | One `task` event per run of the agent node. |
-| `capture_node(observer, "tools", ToolNode([...]).ainvoke)` | The prebuilt tool node can be wrapped too. Pass its `ainvoke` method as the function. |
-
-Compared with `tools.py`, the new file adds the `asyncio`, `sys` and `SimpleNamespace` imports and the three `contextplay` imports, drops `logging`, and no longer imports `END`. It adds `RELEASE`, `ENTRY`, `events` and `observer`, the `observed` block inside the tool, `render`, `infer` and `direct`. The stand-in reads its instruction from `messages[0]` and the model is built once at module level. `run()` becomes `workflow(entry, invoke)`, with the changes in the table above. `kinds` and the `compare` branch are new.
-
-Save this as `my-app/tool_cp.py`.
-
-```python
-"""The tide tool app from langgraph/standalone/tools.py, with ContextPlay added."""
-
-import asyncio
-import sys
-from types import SimpleNamespace
-from typing import Any
-
-from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
-from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
-from langchain_core.outputs import ChatGeneration, ChatResult
-from langchain_core.tools import tool
+from langchain.chat_models import init_chat_model
+from langchain.messages import AIMessage
+from langchain.tools import tool
 from langgraph.graph import START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
-from langsmith import tracing_context
 
 from contextplay import Edit, Experiment
-from contextplay.integrations import Observer
-from contextplay.integrations.langgraph import capture_node
 
-RELEASE = {"survey": {"instruction": "North Pier:"}}
-ENTRY = "Check the tide at North Pier."
-
-events = []
-observer = Observer(SimpleNamespace(offer=lambda event: events.append(event) or True))
+TIMES = {"orbit": "Orbit opens at 10:30 in Hall B."}
 
 
 @tool
-def read_tide_board(station: str) -> str:
-    """Read the locally supplied low-tide time for a survey station."""
-    with observer.observed("langgraph", "tool", "read_tide_board"):
-        return {"North Pier": "low tide at 06:40"}[station]
+def get_opening_time(exhibit: str) -> str:
+    """Return today's opening time and hall for one exhibit."""
+    print(f"  tool: get_opening_time({exhibit})")
+    return TIMES.get(exhibit.lower(), "No exhibit has that name.")
 
 
-class SurveyModel(FakeMessagesListChatModel):
-    """Request a native tool call, then phrase the reading as instructed."""
+TOOLS = [get_opening_time]
+```
 
-    def bind_tools(self, tools: Any, **kwargs: Any) -> "SurveyModel":
-        """Accept the tool bindings for this fixed offline scenario."""
-        return self
+A tool is a function the model may ask for. The model reads the docstring to decide when. The `print` line lets you see each time the tool really runs.
 
-    def _generate(
-        self,
-        messages: list[BaseMessage],
-        stop: list[str] | None = None,
-        run_manager: Any = None,
-        **kwargs: Any,
-    ) -> ChatResult:
-        instruction, latest = messages[0].text, messages[-1]
-        if isinstance(latest, ToolMessage):
-            answer = AIMessage(content=f"{instruction} {latest.text}.")
-        else:
-            answer = AIMessage(content="", tool_calls=[{
-                "name": "read_tide_board", "args": {"station": "North Pier"}, "id": "reading",
-            }])
-        return ChatResult(generations=[ChatGeneration(message=answer)])
+## 3. Write the instruction you want to change
 
+```python
+model = init_chat_model(os.environ.get("MODEL", "anthropic:claude-opus-5-6")).bind_tools(TOOLS)
 
-model = SurveyModel(responses=[]).bind_tools([read_tide_board])
+INSTRUCTION = "You run a museum help desk. Look up times with your tool. Reply in one sentence."
+RELEASE = {"desk": {"instruction": INSTRUCTION}}
+```
 
+`bind_tools` tells the model which tools exist. `RELEASE` tells ContextPlay which instruction it may change. The agent is one step, named `desk`.
 
+## 4. Connect ContextPlay
+
+```python
 def render(step, recipe, inputs):
-    """The request is the instruction plus every message so far, tool results included."""
-    return {"system": recipe["instruction"], "messages": inputs}
+    return [{"role": "system", "content": recipe["instruction"]}, *inputs]
 
 
 def infer(step, request):
-    return model.invoke([("system", request["system"]), *request["messages"]])
-
-
-def direct(step, inputs):
-    return infer(step, render(step, RELEASE[step], inputs))
-
-
-def workflow(entry, invoke):
-    """Let the survey node request a tool and route its result through the graph."""
-
-    async def survey(state: MessagesState) -> MessagesState:
-        return {"messages": [invoke("survey", state["messages"])]}
-
-    graph = StateGraph(MessagesState)
-    graph.add_node("survey", capture_node(observer, "survey", survey))
-    graph.add_node("tools", capture_node(observer, "tools", ToolNode([read_tide_board]).ainvoke))
-    graph.add_edge(START, "survey")
-    graph.add_conditional_edges("survey", tools_condition)
-    graph.add_edge("tools", "survey")
-    with observer.run("survey-run"):
-        result = asyncio.run(graph.compile().ainvoke({"messages": [("user", entry)]}))
-    return result["messages"][-1].text
-
-
-def kinds():
-    return ", ".join(f"{event['kind']}:{event['path'][-1]}" for event in events)
-
-
-if __name__ == "__main__":
-    with tracing_context(enabled=False):
-        if sys.argv[1:] == ["compare"]:
-            experiment = Experiment(RELEASE, render, infer, workflow)
-            edit = Edit("survey", "instruction", "Survey team, North Pier:")
-            full = experiment.run("workflow", edit, entry=ENTRY, compare=True)
-            for arm, data in full.items():
-                print("workflow", arm, [call["step"] for call in data["calls"]], "->", data["result"])
-            print("workflow events:", kinds())
-            events.clear()
-            saved = full["baseline"]["calls"][-1]["inputs"]
-            print("saved input:", [type(message).__name__ for message in saved])
-            alone = experiment.run("prompt", edit, snapshot={"step": "survey", "inputs": saved}, compare=True)
-            for arm, data in alone.items():
-                print("prompt", arm, [call["step"] for call in data["calls"]], "->", data["result"].text)
-            print("prompt events:", kinds() or "none")
-        else:
-            print(workflow(ENTRY, direct))
-            for event in events:
-                print(event["kind"], event["path"], event["status"])
+    return model.invoke(request)
 ```
 
-1. `RELEASE`. One step, `survey`, whose instruction is `North Pier:`. The stand-in puts its instruction in front of the tool result. A real model would interpret a fuller instruction.
-2. `events` and `observer`. Defined before the tool this time, because the tool body uses the observer.
-3. `render`. The request is the instruction plus every message so far. On the agent's second call, that list includes the tool result.
-4. `infer`. Sends the instruction as a system message, followed by the messages. It returns the model's reply as a message object, because the graph needs the tool call inside it.
-5. `workflow`. The same loop as the original app, with the hooks from the blocks above.
-6. `kinds`. A helper that formats the recorded events as `kind:name`.
-7. The `compare` branch. Runs workflow scope first, then takes a saved input from that run for prompt scope. You read it in [Try one edit](#try-one-edit).
+- `render` puts the instruction in front of the conversation so far. `recipe` holds the current instruction or the edited one.
+- `infer` sends the request. It is the only place in this file that calls the model. It returns the whole message, because the message may ask for a tool.
 
-## Run it
-
-```sh
-.venv-langgraph/bin/python my-app/tool_cp.py
-```
-
-```text
-North Pier: low tide at 06:40.
-task ['survey'] complete
-tool ['tools', 'read_tide_board'] complete
-task ['tools'] complete
-task ['survey'] complete
-```
-
-What this shows. The answer is the same as the original app's. Then four events.
-
-| Event | Kind | Path | What happened |
-| --- | --- | --- | --- |
-| 1 | `task` | `survey` | The agent node ran. The model asked for the tool. |
-| 2 | `tool` | `tools`, `read_tide_board` | The tool ran, inside the `tools` node. |
-| 3 | `task` | `tools` | The `tools` node finished. |
-| 4 | `task` | `survey` | The agent node ran again and phrased the result. |
-
-This is more than the launcher's `model=2, tool=1`. You now have the tool's name, the node it ran in, the order, and a `complete` status for each. You still do not have the argument or the result. Observation records that a tool ran, not what it returned.
-
-## Try one edit
-
-The edit changes the agent's instruction from `North Pier:` to `Survey team, North Pier:`.
-
-The agent makes two model calls with the same step name, `survey`. Workflow scope runs both, with the tool between them. For prompt scope you must choose one call and give it a saved input. The file takes that input from the workflow run it has already made:
+## 5. Build the agent
 
 ```python
-saved = full["baseline"]["calls"][-1]["inputs"]
-alone = experiment.run("prompt", edit, snapshot={"step": "survey", "inputs": saved}, compare=True)
+def workflow(question, invoke):
+    def desk(state):
+        return {"messages": [invoke("desk", state["messages"])]}
+
+    graph = StateGraph(MessagesState)
+    graph.add_node("desk", desk)
+    graph.add_node("tools", ToolNode(TOOLS))
+    graph.add_edge(START, "desk")
+    graph.add_conditional_edges("desk", tools_condition)
+    graph.add_edge("tools", "desk")
+    state = graph.compile().invoke({"messages": [{"role": "user", "content": question}]})
+    return state["messages"][-1].text
 ```
 
-`full["baseline"]["calls"][-1]` is the last model call of the baseline arm. Its `inputs` are the messages that call received, including the tool result. That is a saved input captured from a real run.
+This is LangGraph's usual agent loop. The `desk` node calls the model. If the model asks for a tool, the `tools` node runs it and the graph goes back to `desk`. If not, the graph ends.
+
+One line belongs to ContextPlay: `invoke("desk", state["messages"])`. `invoke` is the function ContextPlay gives to `workflow`. Each pass through it saves one call.
+
+## 6. Run the agent once
+
+```python
+experiment = Experiment(RELEASE, render, infer, workflow)
+first = experiment.run("workflow", entry="When does Orbit open today?")["candidate"]
+print("app       ", first["result"])
+```
+
+A single run is always named `candidate`, even without an edit. `first["calls"]` now holds every model call the agent made. In the first one the model asked for the tool. In the last one it read the tool's result and wrote the answer.
+
+## 7. Replay only the last call
+
+The saved turns can hold the model's hidden reasoning, even if you never asked for it. That reasoning belongs to the instruction it was written under. Under another one, Claude can refuse it with an error and OpenAI drops it without one. So take it out first:
+
+```python
+def plain(messages):
+    """Keep what each turn said and which tools it called. Drop the hidden reasoning."""
+    return [
+        AIMessage(turn.text, tool_calls=turn.tool_calls) if isinstance(turn, AIMessage) else turn
+        for turn in messages
+    ]
+```
+
+Then replay the call:
+
+```python
+last_call = first["calls"][-1]
+saved = {"step": "desk", "inputs": plain(last_call["inputs"])}
+edit = Edit("desk", "instruction", INSTRUCTION + " Name the hall before the time.")
+for arm, run in experiment.run("prompt", edit, snapshot=saved, compare=True).items():
+    print(f"{arm:10} {run['result'].text}")
+```
+
+`saved` is the conversation right before the final answer: the question, the tool request and the tool's result. `"prompt"` sends it to the model twice: `baseline` uses the current instruction and `candidate` uses the edited one.
+
+`saved` holds only the step and its input. ContextPlay accepts a whole saved call, as on levels 1 and 2, only if its request is plain text, lists and dictionaries. This request holds LangChain's message objects. `infer` returned a whole message, so the code prints its `.text`.
+
+Run the file:
 
 ```sh
-.venv-langgraph/bin/python my-app/tool_cp.py compare
+.venv/bin/python one_tool.py
 ```
 
 ```text
-workflow baseline ['survey', 'survey'] -> North Pier: low tide at 06:40.
-workflow candidate ['survey', 'survey'] -> Survey team, North Pier: low tide at 06:40.
-workflow events: task:survey, tool:read_tide_board, task:tools, task:survey, task:survey, tool:read_tide_board, task:tools, task:survey
-saved input: ['HumanMessage', 'AIMessage', 'ToolMessage']
-prompt baseline ['survey'] -> North Pier: low tide at 06:40.
-prompt candidate ['survey'] -> Survey team, North Pier: low tide at 06:40.
-prompt events: none
+  tool: get_opening_time(Orbit)
+app        Orbit opens at 10:30 in Hall B.
+baseline   Orbit opens at 10:30 in Hall B.
+candidate  Go to Hall B: Orbit opens at 10:30.
 ```
 
-What this shows.
+The answers come from a scripted test model, so your wording will differ. **Check** two things: the `tool:` line appears above `app` and never below it, and `candidate` names the hall first.
 
-- The two `workflow` lines: each arm made two model calls, and the candidate's answer starts with the edited instruction.
-- `workflow events`: eight events, the four from [Run it](#run-it) twice. `tool:read_tide_board` appears twice. The tool ran once in the baseline arm and once again in the candidate arm.
-- `saved input`: the three messages the last call received: the user's question, the model's tool request and the tool result.
-- The two `prompt` lines: each arm made one model call from the saved input, and the answers match workflow scope.
-- `prompt events: none`: no node ran and no tool ran.
+## What happened
 
-So, plainly: does a workflow-scope comparison run tools again? Yes. `Experiment` calls your `workflow` function once per arm, and your graph does everything it normally does, tool calls included. Prompt scope does not run tools. It reuses the tool result that is already in the saved input.
+| Line | Scope | Model calls | Tool runs |
+| --- | --- | ---: | ---: |
+| `app` | `"workflow"` | 2 | 1 |
+| `baseline` | `"prompt"` | 1 | 0 |
+| `candidate` | `"prompt"` | 1 | 0 |
 
-| | Prompt scope | Workflow scope |
-| --- | --- | --- |
-| Model calls per arm | 1 | 2 |
-| Tool runs per arm | 0 | 1 |
-| Tool result comes from | The saved input | A fresh tool call |
+The replay did not touch your tool. That matters when a tool is slow, costs money or sends something. To keep the edit, copy the new sentence into `INSTRUCTION` and put your next idea in `Edit`.
 
-**Limit.** A tool that sends a message, writes a record or charges an account does so once per arm in workflow scope. Give such tools stand-in versions before you compare.
+**Limit.** This tests how the agent writes its answer. It does not test whether the edited instruction would still make the agent ask for the tool. Level 4 tests that.
 
-### Count what the comparison ran
+A live model can word an answer differently each time, so run the comparison a few times before you decide.
 
-Run the same comparison under the observation launcher.
+## If it does not match
 
-```sh
-.venv-langgraph/bin/python scripts/observe.py langgraph my-app/tool_cp.py compare > /dev/null
-```
+- **`Anthropic authentication failed: no API key or authorization credentials were provided`**, or **`Missing credentials`** with OpenAI: the key is not set in this terminal. Run the `export` lines again.
+- **A `400` error that mentions `thinking` blocks**: the saved turns still hold hidden reasoning. Check that `saved` uses `plain(...)`.
+- **`CanonicalizationError`**: `saved` holds more than the step and its input. Copy its line from step 7 again.
+- **`baseline` or `candidate` shows no answer**: the model asked for the tool again. A prompt replay makes one call and runs no tool. Run the file again.
+- **No `tool:` line appears**: the model answered without looking. Check the docstring and the instruction against steps 2 and 3.
 
-```text
-ContextPlay langgraph · complete · graph=2, model=6, tool=2 · dropped=0 · run <run id>
-```
+## See the same edit in Studio
 
-Work the numbers out from the comparison output in [Try one edit](#try-one-edit). Workflow scope ran two graphs, each with two model calls and one tool call. Prompt scope added two model calls and nothing else. That is two graphs, six model calls and two tool calls.
+![ContextPlay Studio with the one-tool museum workflow: the saved tool result, the edited instruction and both answers](screenshots/studio-museum-one-tool.png)
 
-## If something went wrong
-
-| Symptom | Likely cause | Fix |
-| --- | --- | --- |
-| `ModuleNotFoundError: No module named 'contextplay'` | The command used `python3`, not the environment | Start the command with `.venv-langgraph/bin/python` |
-| `ModuleNotFoundError: No module named 'langgraph.graph'` | Your script is in the examples root, or you ran `python -c` from there, so Python found the local `langgraph/` folder first | Save your script in `my-app/` and run it as `my-app/<name>.py` |
-| `TypeError: object dict can't be used in 'await' expression` | A node wrapped with `capture_node` is a plain `def` | Declare the node with `async def` |
-| `TypeError: No synchronous function provided to "<node>"` | A graph with `async` nodes was started with `invoke` | Start it with `ainvoke` inside `asyncio.run` |
-| `ValueError: wrong selected step` | In prompt scope, the snapshot's `step` differs from the edit's step | Give the snapshot the same step the edit changes |
-
-The full table is in [If something went wrong](example-langgraph.md#if-something-went-wrong) on the LangGraph page.
-
-## What you learned
-
-- A tool result is context for the model call that follows it.
-- `observer.observed` inside a tool records the tool's name and order. It records neither the argument nor the result.
-- Workflow scope calls your `workflow` once per arm, so tools run again in every arm. Prompt scope runs no tools. It reuses the tool result already in the saved input.
+Studio is ContextPlay's web interface, and it runs on your own machine. This is the same question and edit there, offline and with a scripted model. Studio runs its own copy of the workflow, not your Python file, so its call counts differ. [Open the museum workflows in Studio](studio-museum.md) shows how to get this screen.
 
 ## Next
 
-- Next: [One agent with three tools](example-langgraph-many-tools.md)
-- Previous: [RAG: retrieve notes, then answer](example-langgraph-rag.md)
-- All LangGraph pages: [LangGraph in five examples](example-langgraph.md)
+- [LangGraph: one agent with several tools and reasoning](example-langgraph-many-tools.md) compares whole runs, tool choices included.
+- [All five LangGraph examples](example-langgraph.md)
+- [Replay one call](replay-one-call.md)

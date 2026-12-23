@@ -1,309 +1,237 @@
-# Plain Python: two agents with tools
+# Plain Python: a team of agents with tools and reasoning
 
-**Do** · Intermediate · 15 minutes · Python 3.13 through uv · offline
+**Do** · Level 5 of 5 · 20 minutes · Python 3.11 or later, an Anthropic key · needs network
 
-The guide is now a team. A researcher reads the catalog and a writer drafts the answer, which lands in an outbox. You change the writer's wording and replay the whole team. How many answers are in the outbox afterwards?
+"Two adults, one child, one backpack: when can we see Orbit, and what do we pay?" This time a team answers, and each agent reasons about its own part. A scout looks up the hall, the time and the bag rule. A cashier adds up the tickets. A host writes one reply from their notes.
 
-The catalog and the outbox are synthetic and live in memory. Nothing is sent. Everything runs offline, with no server and no model key. The model is a stand-in function.
+You want the reply to show how the price adds up: 12 + 12 + 5 = 29. The cashier works out the price, but the visitor only reads the host. If you change the cashier's instruction, does the change reach the visitor?
 
-## What you will do
+[![The scout and the cashier each read the question. The host reads the question and both answers, and writes one reply. The edited instruction goes to the cashier only](diagrams/example-agents-in-order.svg)](diagrams/example-agents-in-order.svg)
 
-- Read `python/team.py`, two agents that share the work.
-- See the three lines ContextPlay adds, and read which agent used which tool.
-- Compare one edit to the writer and see `staged: 2` in workflow scope.
+You write one file. The run shown below made 14 model calls. The agents decide which tools to use, so yours can make more or fewer. Each call is billed to your own key.
 
-## Before you begin
+## 1. Set up
 
-Finish [Before you begin](example-python.md#before-you-begin) on the Plain Python page. Read the [one-tool page](example-python-one-tool.md) first. This page reuses its tool and driver.
-
-## The app
-
-The largest app splits the work between two agents. A researcher reads the catalog. A writer turns what the researcher found into an answer. The answer is then staged in an outbox. Passing the researcher's result to the writer is a [handoff](glossary.md#core-ideas): the value one step or agent passes to the next.
-
-This is the full source of `python/team.py`.
-
-```python
-"""Explicit local orchestration, with an in-memory outbox as the final consumer."""
-
-from __future__ import annotations
-
-import logging
-from collections.abc import Callable
-from types import SimpleNamespace
-from typing import Protocol
-
-from contextplay.integrations import Observer
-
-
-class Inputs(Protocol):
-    """Values and callbacks supplied for one run."""
-
-    observer: Observer
-    invoke: Callable[[str, str], str]
-    exhibit: str
-    lookup: Callable[[str], str]
-    stage: Callable[[str], str]
-
-
-def research(lesson: Inputs, exhibit: str) -> str:
-    """Restrict catalog access to the research role."""
-    with lesson.observer.observed("python", "agent", "researcher"):
-        with lesson.observer.observed("python", "tool", "lookup"):
-            found = lesson.lookup(exhibit)
-        return lesson.invoke("research", found)
-
-
-def run(lesson: Inputs) -> str:
-    """Give the writer only the returned evidence and preview its message."""
-    evidence = research(lesson, lesson.exhibit)
-    with lesson.observer.observed("python", "agent", "writer"):
-        answer = lesson.invoke("answer", evidence)
-    return lesson.stage(answer)
-
-
-def main() -> None:
-    """Run the native workflow and report locally observed event kinds."""
-    events: list[dict[str, object]] = []
-
-    def offer(event: dict[str, object]) -> bool:
-        events.append(event)
-        return True
-
-    observer = Observer(SimpleNamespace(offer=offer))
-    exhibit = "Orbit"
-    fact = "Orbit opens at 10:30 in Hall B."
-
-    def lookup(name: str) -> str:
-        if name != exhibit:
-            raise ValueError("Unknown exhibit")
-        return fact
-
-    staged: list[str] = []
-
-    def stage(answer: str) -> str:
-        staged.append(answer)
-        return answer
-
-    def invoke(step: str, text: str) -> str:
-        return "Visitor information: " + text if step == "answer" else text
-
-    with observer.run():
-        result = run(SimpleNamespace(
-            observer=observer,
-            invoke=invoke,
-            exhibit=exhibit,
-            lookup=lookup,
-            stage=stage,
-        ))
-    logging.info("%s", result)
-    logging.info("ContextPlay events: %s", ", ".join(str(event["kind"]) for event in events))
-
-
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-    main()
-```
-
-## Step by step
-
-Read it in this order.
-
-1. `Inputs` gains `stage`, a second tool. In `main`, `stage` appends a finished answer to the list `staged`. Nothing is sent anywhere.
-2. `research` is the first agent. It calls the `lookup` tool, then makes a model call for the step `research` with what the tool returned.
-3. `run` calls `research` and keeps its return value in `evidence`. This is the handoff: the writer receives `evidence` and nothing else from the researcher.
-4. The writer is the second agent. It makes a model call for the step `answer` with the evidence.
-5. `run` ends by calling `lesson.stage(answer)`, which stores the answer in the outbox.
-6. The app now makes two model calls, `research` and `answer`, and two tool calls, `lookup` and `stage`. Only the researcher can reach the catalog.
-
-## Where ContextPlay comes in
-
-Three `with` lines add observation.
-
-```python
-    with lesson.observer.observed("python", "agent", "researcher"):    # 1
-        with lesson.observer.observed("python", "tool", "lookup"):     # 2
-            found = lesson.lookup(exhibit)
-        return lesson.invoke("research", found)
-
-    with lesson.observer.observed("python", "agent", "writer"):        # 3
-        answer = lesson.invoke("answer", evidence)
-    return lesson.stage(answer)                                        # not wrapped
-```
-
-| Line | What it does |
-| --- | --- |
-| 1 | Wraps the researcher agent |
-| 2 | Wraps the researcher's tool call, inside the researcher block |
-| 3 | Wraps the writer agent |
-
-Two things are left unwrapped: both model calls and the `stage` tool. They run, and no event is reported for them. If you want an event for `stage`, wrap it the same way as `lookup`.
-
-## Run it
+If you did another plain Python level, keep its folder and terminal and go to step 2. After another framework, open a new terminal first.
 
 ```sh
-.venv-python/bin/python python/team.py
+mkdir museum-python
+cd museum-python
+python3 -m venv .venv
+.venv/bin/python -m pip install contextplay==0.1.0 anthropic==2.25.0
+export ANTHROPIC_API_KEY="paste-your-key-here"
 ```
 
-```text
-Visitor information: Orbit opens at 10:30 in Hall B.
-ContextPlay events: tool, agent, agent
-```
+These pages use Claude. To use OpenAI, start from the [LangChain examples](example-langchain.md), which take either provider.
 
-Save this as `my-app/try_team.py`.
+[Choose a model and set up your key](example-real-models.md) covers other models, cost and data retention.
+
+## 2. Write the tools and hand them out
+
+Create a file named `multi_agent.py`. Every Python block on this page goes into it, in order.
 
 ```python
-"""Observe python/team.py, then compare one edit to the writer's answer step."""
+import os
 
-import sys
-from pathlib import Path
-from types import SimpleNamespace
+import anthropic
 
 from contextplay import Edit, Experiment
-from contextplay.integrations import Observer
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
-import show  # my-app/show.py
-import team  # python/team.py, unchanged
-
-FACT = "Orbit opens at 10:30 in Hall B."
-RELEASE = {"research": {"prefix": ""}, "answer": {"prefix": "Visitor information: "}}
-EVENTS = []
-LOOKUPS = []
-STAGED = []
-observer = Observer(SimpleNamespace(offer=lambda event: EVENTS.append(event) or True))
+EXHIBITS = {"orbit": "Orbit opens at 10:30 in Hall B."}
+PRICES = {"adult": "An adult ticket costs 12 euros.", "child": "A child ticket costs 5 euros."}
+BAGS = {"backpack": "Backpacks go in the free lockers by the main entrance."}
 
 
-def lookup(name):
-    """The researcher's tool: read one fact from an in-memory catalog."""
-    LOOKUPS.append(name)
-    return {"Orbit": FACT}[name]
+def get_exhibit(name):
+    """Return the opening time and hall of one exhibit."""
+    return EXHIBITS.get(name.lower(), "No exhibit has that name.")
 
 
-def stage(answer):
-    """The writer's tool: put the answer in an in-memory outbox. Nothing is sent."""
-    STAGED.append(answer)
-    return answer
+def get_bag_rule(bag):
+    """Return the museum rule for one kind of bag, such as backpack."""
+    return BAGS.get(bag.lower(), "Small bags may stay with you.")
 
 
-def render(step, recipe, text):
-    """Build the request the model call receives."""
-    return {"instruction": recipe["prefix"], "text": text}
+def get_ticket_price(visitor):
+    """Return the ticket price for one visitor type: adult or child."""
+    return PRICES.get(visitor.lower(), "Use adult or child.")
+
+
+def add_up(prices):
+    """Add a list of ticket prices in euros."""
+    return str(sum(prices))
+```
+
+Each function answers one kind of question. Next, decide which agent gets which one.
+
+```python
+def describe(function, **arguments):
+    """Tell the model what a function is called, what it does and what it takes."""
+    schema = {"type": "object", "properties": arguments, "required": list(arguments)}
+    return {"name": function.__name__, "description": function.__doc__, "input_schema": schema}
+
+
+TEXT = {"type": "string"}
+NUMBERS = {"type": "array", "items": {"type": "integer"}}
+TOOLS = {
+    "scout": [describe(get_exhibit, name=TEXT), describe(get_bag_rule, bag=TEXT)],
+    "cashier": [describe(get_ticket_price, visitor=TEXT), describe(add_up, prices=NUMBERS)],
+}
+FUNCTIONS = {
+    "get_exhibit": get_exhibit,
+    "get_bag_rule": get_bag_rule,
+    "get_ticket_price": get_ticket_price,
+    "add_up": add_up,
+}
+
+
+def run_tool(call):
+    result = FUNCTIONS[call["name"]](**call["input"])
+    return {"type": "tool_result", "tool_use_id": call["id"], "content": result}
+```
+
+- `describe` turns a function into the dictionary Claude expects. The function's name and docstring become `name` and `description`. The other arguments become `input_schema`: `prices=NUMBERS` says that `add_up` takes a list of whole numbers called `prices`.
+- `TOOLS` gives each agent its own tools. The host has none: it only writes.
+- `run_tool` runs the function an agent picked and wraps the result for Claude.
+
+## 3. Write one instruction per agent
+
+```python
+RELEASE = {
+    "scout": {"instruction": "Look up the time, the hall and the bag rule. Use two sentences."},
+    "cashier": {"instruction": "Look up each ticket price and add them up. Use one sentence."},
+    "host": {"instruction": "Write one friendly reply from the notes. Leave no fact out."},
+}
+```
+
+`RELEASE` tells ContextPlay which instructions it may change. With three entries, you can edit one agent and leave the other two alone.
+
+## 4. Connect ContextPlay
+
+```python
+client = anthropic.Anthropic()
+MODEL = os.environ.get("MODEL", "claude-opus-5-6")
+
+
+def render(step, recipe, inputs):
+    request = {"system": recipe["instruction"], "messages": inputs}
+    if step in TOOLS:
+        request["tools"] = TOOLS[step]
+    return request
 
 
 def infer(step, request):
-    """Stand-in model: put the instruction in front of the text."""
-    return request["instruction"] + request["text"]
-
-
-def direct(step, text):
-    """A normal model call with the released wording. No ContextPlay involved."""
-    return infer(step, render(step, RELEASE[step], text))
-
-
-def workflow(entry, invoke):
-    """Run the real team function. Only its model calls are swapped for invoke."""
-    return team.run(SimpleNamespace(
-        observer=observer, invoke=invoke, exhibit=entry, lookup=lookup, stage=stage,
-    ))
-
-
-lab = Experiment(RELEASE, render, infer, workflow)
-edit = Edit("answer", "prefix", "Today: ")
-mode = sys.argv[1]
-
-if mode == "observe":
-    with observer.run():
-        print(workflow("Orbit", direct))
-    show.events(EVENTS)
-elif mode == "prompt":
-    show.report(lab.run("prompt", edit, snapshot={"step": "answer", "inputs": FACT}, compare=True))
-else:
-    show.report(lab.run("workflow", edit, entry="Orbit", compare=True))
-print("observation events:", len(EVENTS), "| lookup ran:", len(LOOKUPS), "| staged:", len(STAGED))
+    response = client.messages.create(
+        model=MODEL, max_tokens=16000, output_config={"effort": "medium"}, **request
+    )
+    return [block.to_dict() for block in response.content]
 ```
 
-`RELEASE` now has two steps. `research` has an empty prefix, so the stand-in model returns its input unchanged. `answer` has the prefix you edit. Both tools count their runs.
+- `render` builds the request: that agent's instruction, its conversation and its tools, if it has any. `recipe` holds that agent's instruction, current or edited.
+- `infer` sends the request. It is the only place in this file that calls the model.
+
+Both receive `step`, the name of the agent that is asking. `client` reads your key from `ANTHROPIC_API_KEY`. `effort` sets how much each agent reasons before it calls a tool or answers. `to_dict()` makes each block of the reply a plain dictionary, so you can save it and send it back unchanged.
+
+## 5. Build the agents
+
+```python
+def text_of(blocks):
+    return "".join(block["text"] for block in blocks if block["type"] == "text")
+
+
+def run_agent(step, text, invoke):
+    """One agent is a loop: the model asks for tools until it can answer."""
+    messages = [{"role": "user", "content": text}]
+    while True:
+        reply = invoke(step, messages)
+        messages.append({"role": "assistant", "content": reply})
+        calls = [block for block in reply if block["type"] == "tool_use"]
+        if not calls:
+            return text_of(reply)
+        messages.append({"role": "user", "content": [run_tool(call) for call in calls]})
+```
+
+The three agents share this loop. It asks the model, runs the tools it asks for, sends all the results back in one turn and asks again. It ends when a reply asks for no tool. The host has no tools, so it is done after one call.
+
+`invoke(step, messages)` is the ContextPlay line. ContextPlay gives `invoke` to `workflow`, which you write next. It saves each call under the agent's own name.
+
+## 6. Connect the team
+
+```python
+def workflow(question, invoke):
+    facts = run_agent("scout", question, invoke)
+    price = run_agent("cashier", question, invoke)
+    notes = f"Question: {question}\nScout: {facts}\nCashier: {price}"
+    return run_agent("host", notes, invoke)
+```
+
+The agents run in order. The scout and the cashier each read the question. The host reads the question and their final texts, not their tool calls or their reasoning. This is the handoff: the host knows the price only through the cashier's sentence.
+
+## 7. Edit one agent and compare two whole runs
+
+```python
+question = "Two adults, one child, one backpack: when can we see Orbit, and what do we pay?"
+edit = Edit("cashier", "instruction", RELEASE["cashier"]["instruction"] + " Show the sum.")
+experiment = Experiment(RELEASE, render, infer, workflow)
+for arm, run in experiment.run("workflow", edit, entry=question, compare=True).items():
+    print(f"{arm}: {len(run['calls'])} model calls")
+    for step in RELEASE:
+        last = [call for call in run["calls"] if call["step"] == step][-1]
+        print(f"  {step:8}{text_of(last['response'])}")
+```
+
+`"workflow"` runs the whole team from the question, twice: `baseline` uses your three instructions, and `candidate` changes the cashier's only. The loop prints the last thing each agent said.
+
+Run the file:
 
 ```sh
-.venv-python/bin/python my-app/try_team.py observe
+.venv/bin/python multi_agent.py
 ```
 
 ```text
-Visitor information: Orbit opens at 10:30 in Hall B.
-#  kind   path                    status    parent
-1  tool   researcher/lookup       complete  researcher
-2  agent  researcher              complete  -
-3  agent  writer                  complete  -
-observation events: 3 | lookup ran: 1 | staged: 1
+baseline: 7 model calls
+  scout   Orbit opens at 10:30 in Hall B. Backpacks go in a locker.
+  cashier You pay 29 euros.
+  host    Orbit opens at 10:30 in Hall B. You pay 29 euros. Backpacks go in a locker.
+candidate: 7 model calls
+  scout   Orbit opens at 10:30 in Hall B. Backpacks go in a locker.
+  cashier You pay 12 + 12 + 5 = 29 euros.
+  host    Orbit opens at 10:30 in Hall B. You pay 12 + 12 + 5 = 29 euros. Backpacks go in a locker.
 ```
 
-What this shows:
+This output comes from a scripted test model, so your calls and wording will differ. **Check** the `cashier` lines first: only `candidate` shows the sum. Then read the `host` lines to see whether the sum reached the visitor.
 
-| Event | Meaning |
-| --- | --- |
-| 1 `tool researcher/lookup` | The catalog lookup ran inside the researcher. Its parent is `researcher`, not `writer`. |
-| 2 `agent researcher` | The researcher finished |
-| 3 `agent writer` | The writer ran after the researcher and finished |
+## What happened
 
-The path column answers a question that matters in a team: which agent used which tool. Here only the researcher touched the catalog.
-
-The last line says `staged: 1`, yet there is no `stage` event. The tool ran and observation did not report it, because it is not wrapped. An empty spot in the events does not prove that nothing ran there.
-
-## Try one edit
-
-The edit targets the writer: the `prefix` of `answer` becomes `Today: `.
-
-```sh
-.venv-python/bin/python my-app/try_team.py prompt
-```
-
-```text
-prompt    baseline   answer            Visitor information: Orbit opens at 10:30 in Hall B.
-prompt    candidate  answer            Today: Orbit opens at 10:30 in Hall B.
-observation events: 0 | lookup ran: 0 | staged: 0
-```
-
-What this shows: the writer's model call ran alone in each arm. The researcher did not run, the catalog was not read and nothing was staged. The input stands in for the handoff. You supplied the evidence the researcher would have passed on.
-
-```sh
-.venv-python/bin/python my-app/try_team.py workflow
-```
-
-```text
-workflow  baseline   research, answer  Visitor information: Orbit opens at 10:30 in Hall B.
-workflow  candidate  research, answer  Today: Orbit opens at 10:30 in Hall B.
-observation events: 6 | lookup ran: 2 | staged: 2
-```
-
-What this shows:
-
-- Each arm made both model calls, `research` then `answer`. The writer received its input through the real handoff.
-- `lookup ran: 2`: the catalog was read once in each arm.
-- `staged: 2`: an answer was staged once in each arm. The baseline answer and the candidate answer are both in the outbox now.
-
-That last point is the one to remember. A workflow-scope comparison runs your whole workflow function twice. A [side effect](glossary.md#core-ideas) is anything a workflow does besides returning an answer, such as sending or writing. Tools with side effects run twice too. Here the outbox is a list in memory. With a real mail or payment tool, pass a harmless replacement into `workflow`, the same way this driver passes its own `lookup` and `stage`.
-
-## If something went wrong
-
-| Symptom | Likely cause | Fix |
+| Agent | Instruction in `candidate` | Its last message |
 | --- | --- | --- |
-| `ModuleNotFoundError: No module named 'contextplay'` | The command used `python3` or another environment | Use `.venv-python/bin/python` exactly as written |
-| `ModuleNotFoundError: No module named 'show'` | `my-app/show.py` is missing, or a driver file was saved outside `my-app` | Save every file under `my-app/` with the name the page gives |
-| `IndexError: list index out of range` from a `try_` file | The word after the file name is missing | Add `observe`, `prompt` or `workflow` |
+| Scout | Unchanged | Unchanged |
+| Cashier | Edited | Now shows the sum |
+| Host | Unchanged | Now shows the sum, because it reads the cashier's note |
 
-The setup rows are on the [Plain Python page](example-python.md#if-something-went-wrong). More cases are in [Troubleshooting](troubleshooting.md).
+You edited one agent and saw the effect on another one.
 
-## What you learned
+If a live host drops the sum, test a second edit. One run tests one edit, so first write `Show the sum.` into the cashier's text in `RELEASE`. Then change both `"cashier"` names in the `Edit` line to `"host"`, and `Show the sum.` to `Keep the sum.`
 
-- The path of a tool event names the agent that called it, so you can see which agent used which tool.
-- Calls you do not wrap produce no event. An empty spot in the events does not prove that nothing ran there.
-- In prompt scope your input stands in for the handoff. The researcher does not run.
-- Workflow scope runs the whole team once in each arm. The writer receives its input through the real handoff, and every tool runs again.
+**Limit.** A live model can change the scout's words too, although nobody edited it. Compare the facts, not the exact words, and run the comparison a few times before you decide.
 
-**Limit.** The model here is a stand-in function, so these comparisons prove that the edit reached the call and changed its request. They say nothing about the quality of a real model's answer. The SDK `Experiment` does not isolate tools: in workflow scope they run for real, side effects included.
+Every tool really runs, both times. Before you compare a team that sends mail or takes payments, swap those tools for test versions.
+
+## If it does not match
+
+- **`Could not resolve authentication method`**: the key is not set in this terminal. Run the `export` line again.
+- **A `404` error that names a model**: `MODEL` is still set in this terminal from another framework's page, or your account cannot use that model. Run `unset MODEL`, or set it to a model you can use. **Not verified here.** This comes from the Claude API documentation, not from a run.
+- **The host leaves out a fact**: print `run["calls"][-1]["request"]` and check that the notes contain it. If they do not, look at the agent before it.
+- **`unknown step or field`**: the first two arguments of `Edit` must be names from `RELEASE`, such as `"cashier"` and `"instruction"`.
+
+## See the same edit in Studio
+
+![ContextPlay Studio with the three-agent museum workflow: the scout, cashier and host, and both replies](screenshots/studio-museum-multi-agent.png)
+
+Studio is ContextPlay's web interface, and it runs on your own machine. This is the same question and edit there, offline and with a scripted model. Studio runs its own copy of the workflow, not your Python file, so its call counts differ. [Open the museum workflows in Studio](studio-museum.md) shows how to get this screen.
 
 ## Next
 
-- Previous: [One agent with two tools](example-python-many-tools.md)
-- Next: [Replay a registered chain through the planner](example-python-launcher.md)
-- Back to the start: [Plain Python, end to end](example-python.md)
+- [Use ContextPlay in your own app](your-own-app.md) applies these steps to code you already have.
+- [All five plain Python examples](example-python.md)
+- [Replay a whole workflow](replay-workflow.md)

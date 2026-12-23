@@ -92,6 +92,25 @@ bin/contextplay replay --mode workflow --compare
 
 The first trace should contain only `title`. The second should include `outline`, `title` and `layout`. Start the studio with `bin/contextplay serve` from this same directory.
 
+## Install from a checkout or wheel
+
+The ordinary SDK works with Python 3.11+ for capture, rendering, release verification and synchronous experiments. A source install uses the current checkout. A wheel install works outside the project. Choose one.
+
+```sh
+uv venv --python 3.13 .venv-app
+uv pip install --python .venv-app/bin/python .
+# Or install the base wheel from the unpacked release
+uv pip install --python .venv-app/bin/python /path/to/contextplay-0.1.0-py3-none-any.whl
+```
+
+To add an extra from the checkout, run `uv pip install --python .venv-app/bin/python '.[langgraph]'`. [The integration table](python-install.md) lists the extras. Observation profiles check exact installed versions, so a package can install successfully yet fall outside a profile's tested range. See the [standalone instructions](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/standalone.md) for tested pins.
+
+Run `scripts/test-packages.sh` after the checkout setup to test an installed, framework-free wheel and npm package. Run `bash scripts/ci/frameworks.sh` to test the adapters with their native dependencies.
+
+## Upgrade a worker
+
+If you previously installed only the base wheel and import `contextplay.worker` or `contextplay.runtime.graph`, add the worker extra. In a source checkout, `uv sync --locked` includes the development graph dependency. In a worker-only environment use `uv sync --locked --no-dev --extra worker`. For a packaged application, install the [release requirements](#test-an-extracted-application) together with its wheel. The private Compose build selects the same worker extra. A new worker build or lockfile requires a fresh review where [admission](worker-supply.md) is enabled.
+
 ## Check compatibility
 
 `release-compatibility.json` identifies all nine payloads by role, target, runtime, supported wire formats and SHA-256. It also pins the build locks and shared fixture files. `client-compatibility.json` describes the Go and JVM client methods separately. Verify the package directory from the matching source on its build platform with `.venv/bin/python scripts/ci/compatibility.py /path/to/packages --check`. Keep this directory free of extracted files.

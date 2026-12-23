@@ -1,286 +1,203 @@
-# Node.js app 2: retrieval before the answer
+# Node.js: answer from your documents (RAG)
 
-**Do** · Beginner · 10 minutes · Node.js 20 or later and the `museum-node` folder from setup · offline
+**Do** · Level 2 of 5 · 10 minutes · Node.js 20 or later, an Anthropic key · needs network
 
-The app no longer receives the fact. It has to find it among four short documents first. If you change the instruction, does the model see different sources, or does it use the same sources differently?
+A visitor asks, "Can I take my backpack into Orbit?" Your app searches the museum guide, picks two pages and answers from them. You want each answer to name the page it used. Will a new instruction do that, given exactly the same pages?
 
-Everything on this page runs on your machine with synthetic data and a deterministic stand-in for the model. There is no server, no network and no model key.
+This pattern is called retrieval-augmented generation, or RAG. ContextPlay saves the pages the search found, so you can change the instruction and keep the pages fixed.
 
-## What you will do
+[![The search runs once. The two pages it finds go to the current instruction and to the edited instruction, and give a baseline answer and a candidate answer](diagrams/example-rag.svg)](diagrams/example-rag.svg)
 
-- Write the helper file that apps 2 to 5 share.
-- Write an app that retrieves text, then answers from it.
-- Replay one edit in prompt scope and in workflow scope, and count how often the retriever runs in each.
-- See the retrieved text inside the request the model received.
+You write two small files. Each run of the app makes three short model calls, billed to your own key.
 
-## Before you begin
+## 1. Set up
 
-Finish [Before you begin](example-node.md#before-you-begin) on the index page and [app 1](example-node-simple-prompt.md). This page uses the four-part shape and the report fields from app 1. Run every command from `museum-node`.
+If you did another Node.js level, keep its folder and terminal and go to step 3. After another framework, open a new terminal first.
 
-## The app
+```sh
+mkdir museum-node
+cd museum-node
+npm init -y
+npm install contextplay@0.1.0 @anthropic-ai/sdk@1.25.0
+export ANTHROPIC_API_KEY="paste-your-key-here"
+```
 
-The app no longer receives the fact. It finds it. This pattern is called retrieval-augmented generation, or [RAG](glossary.md#framework-words): retrieve text first, then give that text to the model. A retriever is the code that does the finding. RAG and retriever are the two new words on this page.
+This page uses Claude. The [LangChain examples](example-langchain.md) also run on OpenAI, but they use Python. To stay in Node.js, change `ask.mjs` in step 2 so that it turns the request into OpenAI's form and the reply back into Claude's.
 
-The retriever here is a keyword matcher over four synthetic documents. There is no vector database, no embedding model and no network.
+[Choose a model and set up your key](example-real-models.md) covers other models, cost and data retention.
 
-Save this as `my-app/2-rag.mjs`.
+## 2. Write the script that asks Claude
+
+Create a file named `ask.mjs` with this content:
 
 ```js
-// Example 2: retrieve, then answer. Synthetic documents, keyword retriever, offline.
-import { fileURLToPath } from "node:url";
+import { json } from "node:stream/consumers";
 
-export const documents = [
-  { id: "orbit-hours", text: "Orbit opens at 10:30 in Hall B." },
-  { id: "orbit-close", text: "Orbit closes at 17:00 on weekdays." },
-  { id: "cafe-hours", text: "The cafe opens at 09:00." },
-  { id: "tides-talk", text: "Tide pool talks start at 14:00 in Hall A." },
-];
+import Anthropic from "@anthropic-ai/sdk";
 
-// Count how often the retriever runs, so you can see when replay calls it.
-export const counters = { retrieve: 0 };
+const client = new Anthropic();
+const request = await json(process.stdin);
+const reply = await client.messages.create({
+  model: process.env.MODEL ?? "claude-opus-5-6",
+  max_tokens: 16000,
+  ...request,
+});
+console.log(JSON.stringify(reply.content));
+```
 
-// The retriever: score each document by the question words it contains. Keep the top two.
-export function retrieve(question) {
-  counters.retrieve++;
-  const words = question.toLowerCase().match(/[a-z]{4,}/g) ?? [];
-  return documents
-    .map(document => ({
-      document,
-      score: words.filter(word => document.text.toLowerCase().includes(word)).length,
-    }))
-    .filter(scored => scored.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 2)
-    .map(scored => scored.document.text);
-}
+The script reads one request, sends it to Claude and prints the content of the reply as JSON. It uses the key you exported, and Claude Opus 5.6 unless you set `MODEL`. `max_tokens` is the limit for one reply, hidden reasoning included.
 
-export const context = {
-  answer: { instruction: "Answer from the first source only." },
+Why a separate script? ContextPlay calls your functions one after the other and refuses promises. Anthropic's Node.js client always returns one. So your app starts this script for each model call and waits until it has finished.
+
+## 3. Add a small guide and a search
+
+Create a second file named `rag.mjs`. Every other JavaScript block on this page goes into it, in order.
+
+```js
+import { execFileSync } from "node:child_process";
+
+import { Experiment } from "contextplay";
+
+const GUIDE = {
+  hours: "The museum opens at 10:00 and closes at 17:00. Orbit opens at 10:30 in Hall B.",
+  bags: "Backpacks go in the free lockers by the main entrance. Handbags may stay with you.",
+  tickets: "An adult ticket costs 12 euros. A child ticket costs 5 euros.",
+  food: "The cafe in Hall A serves lunch from 12:00. No food in the exhibit halls.",
+  access: "Every hall has a step-free entrance. The help desk lends wheelchairs for free.",
 };
 
-// The retrieved text goes into the request, next to the instruction.
-export function buildRequest(step, recipe, input) {
-  return { instruction: recipe.instruction, question: input.question, sources: input.sources };
+function words(text) {
+  const found = text.toLowerCase().match(/[a-z]+/g) ?? [];
+  return new Set(found.map((word) => word.replace(/s+$/, "")));
 }
 
-// The stand-in model. It follows one rule: use all sources, or only the first.
-export function callModel(step, request) {
-  if (/all sources/.test(request.instruction)) return request.sources.join(" ");
-  return request.sources[0];
-}
-
-export function flow(entry, call) {
-  const sources = retrieve(entry.question);
-  return call("answer", { question: entry.question, sources });
-}
-
-export function run(entry) {
-  return flow(entry, (step, input) => callModel(step, buildRequest(step, context[step], input)));
-}
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const question = "When does Orbit open?";
-  console.log("retrieved:", retrieve(question));
-  console.log("answer:", run({ question }));
+/** Return the two pages that share the most words with the question. */
+function search(question) {
+  const asked = words(question);
+  const shared = (name) => [...words(GUIDE[name])].filter((word) => asked.has(word)).length;
+  const best = Object.keys(GUIDE).sort((a, b) => shared(b) - shared(a));
+  return best.slice(0, 2).map((name) => `[${name}] ${GUIDE[name]}`);
 }
 ```
 
-## Step by step
+`GUIDE` is a five-page document. `search` counts shared words and returns the two best pages. For real documents, let `search` ask your vector store. Keep what it returns: a list of texts, each with its page name in front. If your store's client returns a promise, move the call into a small script and run it the way step 5 runs `ask.mjs`.
 
-What is new compared with [app 1](example-node-simple-prompt.md):
-
-1. `documents` is the knowledge base: four short synthetic texts held in memory.
-2. `retrieve(question)` takes the words of four letters or more from the question. It scores each document by how many of those words it contains, drops documents that score zero, and returns the text of the top two.
-3. `counters.retrieve` goes up by one each time the retriever runs. The app does not need it. It is there so you can see what replay does.
-4. `buildRequest` puts the retrieved texts into the request as `sources`. The model receives two kinds of context in one request: the instruction, which you wrote, and the sources, which the retriever found.
-5. `callModel` follows one rule again. If the instruction says `all sources`, it joins every source. Otherwise it returns the first source.
-6. `flow` now has two parts: retrieve, then the `answer` step. Retrieval is ordinary code. It is not a step, because it is not a model call.
-
-## Where ContextPlay comes in
-
-You add two files. The first is a helper that the next pages import too. The second hands this app to ContextPlay.
-
-### The shared helper file
-
-Apps 2 to 5 print comparisons and events the same way, so that code lives in one helper file. Save this as `my-app/helpers.mjs`.
+## 4. Write the instruction you want to change
 
 ```js
-// Shared by examples 2 to 5: print a comparison, and record observation events.
-import { Delivery, Lab } from "contextplay";
-
-// Print both arms of one comparison in a few lines.
-export function show(label, report) {
-  const { baseline, candidate } = report;
-  console.log(label);
-  console.log("  baseline: ", JSON.stringify(baseline.result));
-  console.log("  candidate:", JSON.stringify(candidate.result));
-  console.log("  baseline steps: ", baseline.calls.map(call => call.step).join(" > "));
-  console.log("  candidate steps:", candidate.calls.map(call => call.step).join(" > "));
-  console.log("  edited step ran:", candidate.visited);
-}
-
-// Build an observed model call from the app's own request builder and model.
-export function observer(context, buildRequest, callModel) {
-  const events = [];
-  const delivery = new Delivery(async batch => { events.push(...batch); });
-  const lab = new Lab(delivery);
-  return {
-    // Run one whole app run under one run ID.
-    run: (id, callback) => lab.run(callback, id),
-    // One model call: same request, same model, behind an async client.
-    call(step, input, turn = 1) {
-      const client = lab.wrap({ generate: async request => callModel(step, request) });
-      return lab.observe({ path: `museum/${step}`, turn }, () =>
-        client.generate(buildRequest(step, context[step], input)));
-    },
-    // Wait for delivery, then print one line per event.
-    async print() {
-      await delivery.close();
-      for (const { invocation } of events) {
-        console.log(`  ${invocation.step} turn ${invocation.turn} ${invocation.status}`,
-          invocation.fidelity, invocation.request_hash.slice(0, 12));
-      }
-      console.log("  events:", events.length, "delivered:", delivery.metrics().delivered);
-    },
-  };
-}
+const INSTRUCTION =
+  "You run a museum help desk. Answer from the guide pages only. Reply in one sentence.";
+const RELEASE = { answer: { instruction: INSTRUCTION } };
 ```
 
-There is nothing new in it. `show` prints the `result`, the `calls` and `visited` from a report, the fields you read in [app 1](example-node-simple-prompt.md#read-the-replay-report). `observer` is the `Delivery`, `Lab`, `wrap`, `run` and `observe` code from app 1, packaged so each app can write `observed.call(step, input)`. `delivery.metrics()` returns counters, and `delivered` is the number of events your function received.
+`INSTRUCTION` is your prompt. `RELEASE` tells ContextPlay which instruction it may change. This app has one model step, named `answer`.
 
-### The ContextPlay file
-
-Save this as `my-app/2-rag.contextplay.mjs`. `2-rag.mjs` does not change.
+## 5. Connect ContextPlay
 
 ```js
-import { Experiment } from "contextplay";
-import { observer, show } from "./helpers.mjs";
-import { buildRequest, callModel, context, counters, flow, retrieve } from "./2-rag.mjs";
+function render(step, recipe, inputs) {
+  const pages = inputs.pages.join("\n");
+  const content = `Guide pages:\n${pages}\n\nQuestion: ${inputs.question}`;
+  return { system: recipe.instruction, messages: [{ role: "user", content }] };
+}
 
-const entry = { question: "When does Orbit open?" };
-const experiment = new Experiment(context, buildRequest, callModel, flow);
-const edit = { step: "answer", field: "instruction", value: "Answer from all sources." };
-
-// Prompt scope: the saved input already holds the retrieved text.
-const saved = { step: "answer", inputs: { question: entry.question, sources: retrieve(entry.question) } };
-counters.retrieve = 0;
-const single = experiment.run("prompt", edit, { snapshot: saved, compare: true });
-show("prompt scope", single);
-console.log("  retriever runs:", counters.retrieve);
-console.log("  candidate request:", JSON.stringify(single.candidate.calls[0].request));
-
-// Workflow scope: each arm starts from the question, so each arm retrieves.
-counters.retrieve = 0;
-const full = experiment.run("workflow", edit, { entry, compare: true });
-show("workflow scope", full);
-console.log("  retriever runs:", counters.retrieve);
-
-// Observation: one event per model call. The retriever is not a model call.
-const observed = observer(context, buildRequest, callModel);
-const answer = await observed.run("museum-2", () =>
-  observed.call("answer", { question: entry.question, sources: retrieve(entry.question) }));
-console.log("observation");
-console.log("  answer:", answer);
-await observed.print();
+function infer(step, request) {
+  const input = JSON.stringify(request);
+  const reply = execFileSync(process.execPath, ["ask.mjs"], { input, encoding: "utf8" });
+  return JSON.parse(reply).find((block) => block.type === "text").text;
+}
 ```
 
-The lines added, and what each one does.
+- `render` builds the request from an instruction, the pages and the question. `recipe` holds the current instruction or the edited one.
+- `infer` runs `ask.mjs` with that request. It is the only place in this file that calls the model. Claude replies with a list of blocks, and some hold its hidden reasoning, so `infer` returns the text block only.
 
-| Line | What it does |
-| --- | --- |
-| `new Experiment(context, buildRequest, callModel, flow)` | The same single line as app 1. The app file is not changed |
-| `const edit = {...}` | Changes the `answer` instruction from the first source to all sources. The retrieved text stays the same. The edit changes how the model uses it |
-| `const saved = {...}` | The saved input for prompt scope. It includes `sources`, so the retrieved text is fixed before the comparison starts |
-| `experiment.run("prompt", edit, { snapshot: saved, compare: true })` | Runs the `answer` call alone, twice |
-| `experiment.run("workflow", edit, { entry, compare: true })` | Runs `flow` from the question, twice. `entry` is the starting input |
-| `counters.retrieve = 0` | Resets the counter before each comparison so the printed number belongs to that comparison |
-| `observed.call("answer", {...})` | One observed model call. The retriever runs as ordinary code in the argument |
+## 6. Write the workflow
 
-## Run it
+```js
+function workflow(question, invoke) {
+  const pages = search(question);
+  return invoke("answer", { question, pages });
+}
+```
 
-Run the app first, without ContextPlay.
+The workflow is your app: search first, then answer. ContextPlay calls `workflow` for you and passes in `invoke`. Only the answer needs a model, so only that line goes through `invoke`. ContextPlay saves what you pass to it: the question and the pages together.
+
+## 7. Run the app and look at what was saved
+
+```js
+const experiment = new Experiment(RELEASE, render, infer, workflow);
+const question = "Can I take my backpack into Orbit?";
+const first = experiment.run("workflow", undefined, { entry: question }).candidate;
+const saved = first.calls[0];
+console.log(["pages", ...saved.inputs.pages].join("\n  "));
+console.log("app       ", first.result);
+```
+
+`"workflow"` runs the whole app. `undefined` stands where the edit will go. A single run is always named `candidate`, even without an edit.
+
+`saved.inputs` is exactly what the model step received. When an answer is wrong, look here first: did the search find the right page?
+
+## 8. Change the instruction and compare
+
+```js
+const value = INSTRUCTION + " End with the name of the page you used.";
+const edit = { step: "answer", field: "instruction", value };
+const arms = experiment.run("prompt", edit, { snapshot: saved, compare: true });
+for (const [arm, run] of Object.entries(arms)) {
+  console.log(arm.padEnd(10), run.result);
+}
+```
+
+`"prompt"` repeats the model step from the saved input. The search does not run again. `baseline` uses the current instruction and `candidate` uses the edited one.
+
+Run the file:
 
 ```sh
-node my-app/2-rag.mjs
+node rag.mjs
 ```
 
 ```text
-retrieved: [
-  'Orbit opens at 10:30 in Hall B.',
-  'Orbit closes at 17:00 on weekdays.'
-]
-answer: Orbit opens at 10:30 in Hall B.
+pages
+  [hours] The museum opens at 10:00 and closes at 17:00. Orbit opens at 10:30 in Hall B.
+  [bags] Backpacks go in the free lockers by the main entrance. Handbags may stay with you.
+app        No. Backpacks go in the free lockers by the main entrance.
+baseline   No. Backpacks go in the free lockers by the main entrance.
+candidate  No. Backpacks go in the free lockers by the main entrance (guide page: bags).
 ```
 
-What this shows. The question words of four letters or more are `when`, `does`, `orbit` and `open`. The first document contains two of them, so it ranks first. The second document contains one. The model was told to use the first source only, so the answer is the opening time.
+The answers come from a scripted test model, so your wording will differ. The two pages are always the same. **Check** that only `candidate` names a page.
 
-## Try one edit
+## What happened
 
-The edit is on the `answer` step. The file runs it twice: once in prompt scope and once in workflow scope.
+| Line | Scope | Searches | Model calls |
+| --- | --- | ---: | ---: |
+| `app` | `"workflow"` | 1 | 1 |
+| `baseline` | `"prompt"` | 0 | 1 |
+| `candidate` | `"prompt"` | 0 | 1 |
 
-| Arm | `answer` instruction | Scopes run |
-| --- | --- | --- |
-| Baseline | `Answer from the first source only.` | Prompt, then workflow |
-| Candidate | `Answer from all sources.` | Prompt, then workflow |
+`baseline` and `candidate` read the same two pages, so the search cannot explain a difference between them. To keep the edit, copy the new sentence into `INSTRUCTION` and put your next idea in `value`.
 
-Run the ContextPlay file.
+**Limit.** This comparison tests the instruction, not the search. An edit cannot change your own code. To test a change to `search`, run this file before and after it, and compare the pages and the `app` lines.
 
-```sh
-node my-app/2-rag.contextplay.mjs
-```
+A live model can word an answer differently each time, so run the comparison a few times before you decide.
 
-```text
-prompt scope
-  baseline:  "Orbit opens at 10:30 in Hall B."
-  candidate: "Orbit opens at 10:30 in Hall B. Orbit closes at 17:00 on weekdays."
-  baseline steps:  answer
-  candidate steps: answer
-  edited step ran: true
-  retriever runs: 0
-  candidate request: {"instruction":"Answer from all sources.","question":"When does Orbit open?","sources":["Orbit opens at 10:30 in Hall B.","Orbit closes at 17:00 on weekdays."]}
-workflow scope
-  baseline:  "Orbit opens at 10:30 in Hall B."
-  candidate: "Orbit opens at 10:30 in Hall B. Orbit closes at 17:00 on weekdays."
-  baseline steps:  answer
-  candidate steps: answer
-  edited step ran: true
-  retriever runs: 2
-observation
-  answer: Orbit opens at 10:30 in Hall B.
-  answer turn 1 complete metadata 939e166f3897
-  events: 1 delivered: 1
-```
+## If it does not match
 
-What this shows.
+- **`Command failed`** with `ask.mjs` in it: the script that asks Claude stopped. Read the first error in the output. The rest repeats it.
+- **`Could not resolve authentication method`**: the key is not set in this terminal. Run the `export` line again.
+- **`Cannot find module`** or **`Cannot find package`**: you are in another folder, a file has another name or the packages are missing. Go to `museum-node`, check both file names and run the `npm install` line again.
+- **A `404` error that names a model**: `MODEL` is still set in this terminal from another framework's page, or your account cannot use that model. Run `unset MODEL`, or set it to a model you can use. **Not verified here.** This comes from the Claude API documentation, not from a run.
+- **The `[bags]` page is missing from `pages`**: check the text of `GUIDE` and `search` against step 3.
+- **The candidate names no page**: print `run.calls[0].request` in the loop, and check that the last one contains your new sentence.
 
-- `candidate request` is the proof that retrieved text is context. Both documents are inside the request the model received, next to the instruction.
-- The edit did not change the sources. It changed the instruction, and the candidate answer now uses the second source too. Whether a closing time belongs in this answer is your judgment. The comparison shows you both answers side by side.
-- In prompt scope, `retriever runs` is **0**. The call ran alone with the sources from the saved input.
-- In workflow scope, `retriever runs` is **2**. Each arm ran `flow` from the question, so each arm retrieved once.
-- `baseline steps` lists `answer` and nothing else in both scopes. Steps are model calls. The retriever ran in workflow scope, but it is not in `calls`.
-- Observation recorded one event, for the one model call. The last value on the event line is the first 12 characters of `request_hash`.
+## See the same edit in Studio
 
-| Scope | What ran in each arm | When to use it |
-| --- | --- | --- |
-| Prompt | The `answer` call, with saved sources | You want to test wording against fixed retrieved text |
-| Workflow | The retriever, then the `answer` call | You want the retrieval that happens today to feed the call |
+![ContextPlay Studio with the museum guide workflow: the two retrieved pages, the edited instruction and both answers](screenshots/studio-museum-rag.png)
 
-**Limit.** `Experiment` does not record the retriever in a replay report, and `Lab` does not record it in observation. If you need to know what was retrieved, log it yourself, as `counters` does here.
-
-## If something went wrong
-
-If Node.js says it cannot find `helpers.mjs`, save the file from [The shared helper file](#the-shared-helper-file) under that exact name in `my-app`. For every other error, see the [troubleshooting table on the index page](example-node.md#if-something-went-wrong).
-
-## What you learned
-
-- Retrieved text is context: it is inside the request the model receives.
-- Prompt scope runs one model call with a saved input. No retriever runs.
-- Workflow scope runs the whole flow in each arm. The retriever runs for real, once in each arm.
-- Neither replay nor observation records the retriever. Log it yourself if you need it.
-- Every model here is a stand-in. See [what the series proves and what it does not](example-node.md#what-the-series-proves-and-what-it-does-not).
+Studio is ContextPlay's web interface, and it runs on your own machine. This is the same question and edit there, offline and with a scripted model. Studio runs its own copy of the workflow, not your JavaScript file, so its call counts differ. [Open the museum workflows in Studio](studio-museum.md) shows how to get this screen.
 
 ## Next
 
-- Previous: [App 1: a single prompt](example-node-simple-prompt.md)
-- Next: [App 3: one agent with one tool](example-node-one-tool.md)
-- [Node.js index and setup](example-node.md)
+- [Node.js: one agent with one tool](example-node-one-tool.md) lets the model decide when to look something up.
+- [All five Node.js examples](example-node.md)
+- [Save a call and replay it later](saved-inputs.md). The page uses Python.

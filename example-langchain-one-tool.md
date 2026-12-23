@@ -1,389 +1,197 @@
-# LangChain agent with one tool
+# LangChain: one agent with one tool
 
-**Do** · Intermediate · 25 minutes · Python 3.13 through uv · offline
+**Do** · Level 3 of 5 · 15 minutes · Python 3.11 or later, an Anthropic or OpenAI key · needs network
 
-The app asks the tide board for North Pier and reports **Tide report: North Pier low tide at 06:40.** The team wants the report to open with **Survey notice**. If you compare the two wordings, does the tide board get read again?
+A visitor asks, "When does Orbit open today?" The model cannot know, so it asks for a tool. Your code looks up the time, and the model writes the answer. You want the answer to name the hall first. Can you test that without running the tool again?
 
-This page answers that. Everything runs on your machine with a synthetic tide board and an offline stand-in model. No server, no model key and no network call is needed.
+Yes. ContextPlay saves what each model call received, including the tool's result. You replay only the last call, the one that writes the answer.
 
-## What you will do
+[![The tool runs once. Its result goes to the current instruction and to the edited instruction, and gives a baseline answer and a candidate answer](diagrams/example-one-tool.svg)](diagrams/example-one-tool.svg)
 
-- Write an agent that reads the tide board with one tool and reports the time.
-- Add the hook as one argument and read three events: a model turn, the tool, a model turn.
-- Compare one edit to the system prompt, and see that workflow scope runs the tool again and prompt scope does not.
+You write one file. The run shown below made four model calls. The model decides when to use its tool, so yours can make more or fewer. Each call is billed to your own key.
 
-## Before you begin
+## 1. Set up
 
-Finish [Before you begin](example-langchain.md#before-you-begin) on the LangChain index page once, and read [2. RAG](example-langchain-rag.md) first.
-
-## The app
-
-An [agent](glossary.md#framework-words) is a loop. The model may ask for a [tool](glossary.md#framework-words), a function the app runs when the model asks for it. LangChain runs the tool and adds the result to the conversation. The model then sees the result and either asks for another tool or answers.
-
-### The repository's tool file
-
-The repository's single-tool agent is `langchain/standalone/tools.py`. This is the whole file.
-
-```python
-"""Check the North Pier tide board with a native function tool."""
-
-import logging
-from typing import Any
-
-from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
-from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
-from langchain_core.outputs import ChatGeneration, ChatResult
-from langchain_core.tools import tool
-from langchain.agents import create_agent
-from langsmith import tracing_context
-
-
-@tool
-def read_tide_board(station: str) -> str:
-    """Read the locally supplied low-tide time for a survey station."""
-    return {"North Pier": "low tide at 06:40"}[station]
-
-
-class SurveyModel(FakeMessagesListChatModel):
-    """Request a native tool call, then phrase the reading returned by the tool."""
-
-    def bind_tools(self, tools: Any, **kwargs: Any) -> "SurveyModel":
-        """Accept the tool bindings for this fixed offline scenario."""
-        return self
-
-    def _generate(
-        self,
-        messages: list[BaseMessage],
-        stop: list[str] | None = None,
-        run_manager: Any = None,
-        **kwargs: Any,
-    ) -> ChatResult:
-        latest = messages[-1]
-        if isinstance(latest, ToolMessage):
-            answer = AIMessage(content=f"North Pier: {latest.text}.")
-        else:
-            answer = AIMessage(content="", tool_calls=[{
-                "name": "read_tide_board", "args": {"station": "North Pier"}, "id": "reading",
-            }])
-        return ChatResult(generations=[ChatGeneration(message=answer)])
-
-
-def run() -> str:
-    """Run the survey agent with its native tool loop."""
-    survey = create_agent(model=SurveyModel(responses=[]), tools=[read_tide_board])
-    result = survey.invoke({"messages": [("user", "Check the tide at North Pier.")]})
-    return result["messages"][-1].text
-
-
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-    with tracing_context(enabled=False):
-        logging.info("%s", run())
-```
-
-1. `@tool` turns `read_tide_board` into a LangChain tool. The function's docstring becomes the tool's description. The data is a fixed dictionary.
-2. `SurveyModel` is the offline model. `bind_tools` is the method LangChain calls to tell a model which tools exist. This model ignores the list and returns itself.
-3. `_generate` is the model's whole policy. If the last message is a tool result, a `ToolMessage`, it writes the final answer from it. Otherwise it asks for `read_tide_board`.
-4. `tool_calls=[{...}]` is how a model asks for a tool: a name, the arguments and an identifier.
-5. `create_agent(model=..., tools=[...])` builds the agent loop from a model and a list of tools.
-6. `survey.invoke(...)` runs the loop. The result holds every message of the conversation, and the last one is the answer.
+If you did another LangChain level, keep its folder and terminal and go to step 2. After another framework, open a new terminal first.
 
 ```sh
-.venv-langchain/bin/python langchain/standalone/tools.py
+mkdir museum-langchain
+cd museum-langchain
+python3 -m venv .venv
+.venv/bin/python -m pip install contextplay==0.1.0 langchain==1.7.0 \
+  langchain-anthropic==1.9.3 langchain-openai==1.8.11
+export ANTHROPIC_API_KEY="paste-your-key-here"
 ```
 
-```text
-North Pier: low tide at 06:40.
-```
-
-The model ran twice. On the first turn it asked for the tool. LangChain ran `read_tide_board("North Pier")` and added `low tide at 06:40` to the conversation. On the second turn the model put `North Pier:` in front of that result.
-
-### The lesson file with the hook in place
-
-The lesson file `langchain/tools.py` is the same kind of agent with the hook in place. This is its `run` function.
-
-```python
-def run(lesson: Inputs) -> str:
-    """LangChain runs lookup and sends its ToolMessage back to the model."""
-    agent = create_agent(
-        model=use_tool(lesson, "lookup", {"exhibit": lesson.exhibit}),
-        tools=[catalog_tool(lesson)],
-        middleware=[CaptureMiddleware(lesson.observer, name="guide")],
-    )
-    result = agent.invoke({"messages": [{"role": "user", "content": lesson.exhibit}]})
-    return result["messages"][-1].text
-```
-
-`use_tool` builds a stand-in with the same two-turn policy, and `catalog_tool` builds a `lookup` tool. The hook is again one `middleware=[...]` argument, here named `guide`.
+To use OpenAI, replace the last line with these two:
 
 ```sh
-.venv-langchain/bin/python langchain/tools.py
+export OPENAI_API_KEY="paste-your-key-here"
+export MODEL="openai:gpt-6.3-astra"
 ```
 
-```text
-Visitor information: Orbit opens at 10:30 in Hall B.
-ContextPlay events: model, tool, model
-```
+[Choose a model and set up your key](example-real-models.md) covers other models, cost and data retention.
 
-Three events in the order the calls ended: the model turn that asked for `lookup`, the tool, and the model turn that wrote the answer.
+## 2. Write the tool
 
-The standalone agent has no system prompt, and its stand-in writes the same answer every time. The version you write next is the same agent with a system prompt that the stand-in follows, so there is context to edit.
-
-### The tide agent you write
-
-Save this as `my-app/tide_agent.py`.
+Create a file named `one_tool.py`. Every Python block on this page goes into it, in order.
 
 ```python
-"""Example 3: one agent with one tool."""
+import os
 
-from kit import StandInModel, call, rule, tool_results
 from langchain.agents import create_agent
-from langchain_core.tools import tool
-from langsmith import tracing_context
-
-SYSTEM_PROMPT = "You report tide readings to the survey team. Start every answer with: Tide report"
-QUESTION = "When is low tide at North Pier?"
-
-
-@tool
-def read_tide_board(station: str) -> str:
-    """Read the low-tide time for a survey station."""
-    return {"North Pier": "06:40"}[station]
-
-
-def brain(request: list[dict]) -> dict:
-    """Stand-in for the model: ask for the tide board, then report what it returned."""
-    results = tool_results(request)
-    if "read_tide_board" not in results:
-        return {"content": "", "tool_calls": [call("read_tide_board", station="North Pier")]}
-    opening = rule(request, "Start every answer with")
-    return {"content": f"{opening}: North Pier low tide at {results['read_tide_board']}."}
-
-
-def run(question: str = QUESTION) -> str:
-    """Build the agent and ask it one question."""
-    agent = create_agent(
-        model=StandInModel(responses=[], brain=brain),
-        tools=[read_tide_board],
-        system_prompt=SYSTEM_PROMPT,
-    )
-    result = agent.invoke({"messages": [("user", question)]})
-    return result["messages"][-1].text
-
-
-if __name__ == "__main__":
-    with tracing_context(enabled=False):
-        print(run())
-```
-
-## Step by step
-
-1. `SYSTEM_PROMPT` is the agent's standing instruction. LangChain sends it as the first message of every model call.
-2. `read_tide_board` is the repository's tool. It returns the time alone.
-3. `brain` is the two-turn policy from `SurveyModel._generate`, written against `kit.py`. If the request holds no result from `read_tide_board`, it asks for the tool: an empty `content` and one entry in `tool_calls`. If the result is there, it writes the answer from it.
-4. `create_agent(model=..., tools=[...], system_prompt=...)` builds the agent loop, now with the system prompt.
-
-## Where ContextPlay comes in
-
-The app already uses `create_agent`, so the hook is one argument. Save this as `my-app/tide_agent_observed.py`.
-
-```python
-"""Example 3 with observation: one middleware entry covers the model and the tool."""
-
-from kit import StandInModel, observer, print_events                      # changed
-from langchain.agents import create_agent
-from langsmith import tracing_context
-from tide_agent import QUESTION, SYSTEM_PROMPT, brain, read_tide_board
-
-from contextplay.integrations.langchain import CaptureMiddleware          # added
-
-
-def run(question: str = QUESTION) -> str:
-    """Same agent as tide_agent.py, plus the hook."""
-    agent = create_agent(
-        model=StandInModel(responses=[], brain=brain),
-        tools=[read_tide_board],
-        system_prompt=SYSTEM_PROMPT,
-        middleware=[CaptureMiddleware(observer, name="tide-assistant")],  # added
-    )
-    with observer.run():                                                  # added
-        result = agent.invoke({"messages": [("user", question)]})
-    return result["messages"][-1].text
-
-
-if __name__ == "__main__":
-    with tracing_context(enabled=False):
-        print(run())
-    print_events()                                                        # added
-```
-
-| Marked line | What it does |
-| --- | --- |
-| `from kit import ... observer, print_events` | The observer and the printer. |
-| `from contextplay.integrations.langchain import CaptureMiddleware` | The hook. |
-| `middleware=[CaptureMiddleware(observer, name="tide-assistant")]` | Attaches the hook. One hook covers the agent's model calls and its tool calls. |
-| `with observer.run():` | One run identifier. The hook also needs it to link a tool event to its model call. |
-| `print_events()` | Prints what the sink received. |
-
-## Run it
-
-Run the agent as you wrote it.
-
-```sh
-.venv-langchain/bin/python my-app/tide_agent.py
-```
-
-```text
-Tide report: North Pier low tide at 06:40.
-```
-
-The opening words come from the system prompt and the time comes from the tool. Both are context for the second model call.
-
-Now run the observed version.
-
-```sh
-.venv-langchain/bin/python my-app/tide_agent_observed.py
-```
-
-```text
-Tide report: North Pier low tide at 06:40.
-event 1: model path=['tide-assistant'] status=complete parent=none messages_digest=yes
-event 2: tool  path=['read_tide_board'] status=complete parent=1 messages_digest=no
-event 3: model path=['tide-assistant'] status=complete parent=none messages_digest=yes
-```
-
-| Event | Meaning |
-| --- | --- |
-| `event 1: model` | The first model turn, which asked for the tool. |
-| `event 2: tool path=['read_tide_board'] ... parent=1` | The tool call. Its path is the tool's name. Its parent is event 1: the model turn that requested it. |
-| `event 3: model` | The second model turn, which wrote the answer. |
-
-What observation records about a tool call: that it ran, which tool it was, how it ended, how long it took, and which model call asked for it. It does not record the arguments (`North Pier`) or the result (`06:40`).
-
-## Try one edit
-
-Save this as `my-app/tide_agent_compare.py`. The edit changes the opening words from `Tide report` to `Survey notice`.
-
-```python
-"""Example 3 with a comparison: edit the system prompt of an agent that uses a tool."""
-
-from typing import Any
-
-from kit import StandInModel, events, observer, print_arms
-from langchain.agents import create_agent
-from langsmith import tracing_context
-from tide_agent import QUESTION, SYSTEM_PROMPT, brain, read_tide_board
+from langchain.agents.middleware import wrap_model_call
+from langchain.chat_models import init_chat_model
+from langchain.messages import AIMessage
+from langchain.tools import tool
 
 from contextplay import Edit, Experiment
-from contextplay.integrations.langchain import CaptureMiddleware
 
-RELEASE = {"assistant": {"system_prompt": SYSTEM_PROMPT}}
-EDIT = Edit(
-    "assistant",
-    "system_prompt",
-    "You report tide readings to the survey team. Start every answer with: Survey notice",
-)
+TIMES = {"orbit": "Orbit opens at 10:30 in Hall B."}
 
 
-def render(step: str, recipe: dict[str, Any], inputs: list[dict]) -> list[dict]:
-    """Build the request for one model call: the system prompt first, then the messages."""
-    return [{"role": "system", "content": recipe["system_prompt"]}, *inputs]
+@tool
+def get_opening_time(exhibit: str) -> str:
+    """Return today's opening time and hall for one exhibit."""
+    print(f"  tool: get_opening_time({exhibit})")
+    return TIMES.get(exhibit.lower(), "No exhibit has that name.")
 
 
-def infer(step: str, request: list[dict]) -> dict:
-    """Send one request to the model. Here the model is the stand-in brain."""
-    return brain(request)
-
-
-def workflow(entry: str, invoke: Any) -> str:
-    """The agent from tide_agent_observed.py. Every model call goes through invoke."""
-    agent = create_agent(
-        model=StandInModel(responses=[], brain=lambda messages: invoke("assistant", messages)),
-        tools=[read_tide_board],
-        middleware=[CaptureMiddleware(observer, name="tide-assistant")],
-    )
-    with observer.run():
-        result = agent.invoke({"messages": [("user", entry)]})
-    return result["messages"][-1].text
-
-
-if __name__ == "__main__":
-    experiment = Experiment(RELEASE, render, infer, workflow)
-    with tracing_context(enabled=False):
-        full = experiment.run("workflow", EDIT, entry=QUESTION, compare=True)
-        print_arms("workflow", full)
-        print("events after workflow scope:", ", ".join(event["kind"] for event in events))
-
-        # The saved input: the messages the second model call received in the baseline arm.
-        saved = {"step": "assistant", "inputs": full["baseline"]["calls"][1]["inputs"]}
-        single = experiment.run("prompt", EDIT, snapshot=saved, compare=True)
-        print_arms("prompt", single)
-        print("events after prompt scope:", len(events))
-
-    print("saved input roles:", [message["role"] for message in saved["inputs"]])
-    same = single["candidate"]["calls"][0]["request"] == full["candidate"]["calls"][1]["request"]
-    print("same request in both scopes:", same)
+TOOLS = [get_opening_time]
 ```
 
-1. `RELEASE` has one step, `assistant`. The agent makes two model calls, and both are this step: both receive the same system prompt.
-2. `render` puts the system prompt in front of the conversation so far. It runs before every model call.
-3. `workflow` is `tide_agent_observed.py` with the model routed through `invoke` and without `system_prompt=`. The tool list is unchanged.
-4. `full["baseline"]["calls"][1]["inputs"]` is the input of the second model call in the baseline arm: the user message, the model's tool request and the tool result. That is the saved input for prompt scope.
+A tool is a function the model may ask for. The model reads the docstring to decide when. The `print` line lets you see each time the tool really runs.
+
+## 3. Write the instruction you want to change
+
+```python
+model = init_chat_model(os.environ.get("MODEL", "anthropic:claude-opus-5-6"))
+
+INSTRUCTION = "You run a museum help desk. Look up times with your tool. Reply in one sentence."
+RELEASE = {"desk": {"instruction": INSTRUCTION}}
+```
+
+`RELEASE` tells ContextPlay which instruction it may change. The agent is one step, named `desk`.
+
+## 4. Connect ContextPlay
+
+```python
+def render(step, recipe, inputs):
+    return [{"role": "system", "content": recipe["instruction"]}, *inputs]
+
+
+def infer(step, request):
+    return model.bind_tools(TOOLS).invoke(request)
+```
+
+- `render` puts the instruction in front of the conversation so far. `recipe` holds the current instruction or the edited one.
+- `infer` tells the model which tools exist and sends the request. It is the only place in this file that calls the model. It returns the whole message, because the message may ask for a tool.
+
+## 5. Build the agent
+
+```python
+def workflow(question, invoke):
+    @wrap_model_call
+    def through_contextplay(request, handler):
+        return invoke("desk", request.messages)
+
+    agent = create_agent(model, TOOLS, middleware=[through_contextplay])
+    state = agent.invoke({"messages": [{"role": "user", "content": question}]})
+    return state["messages"][-1].text
+```
+
+`create_agent` is LangChain's usual agent loop. It calls the model. If the model asks for a tool, the agent runs it and calls the model again. If not, the agent is done.
+
+The agent makes the model calls, so you have no `model.invoke` line to change. You add a middleware instead: a function that sits between the agent and the model. `@wrap_model_call` hands every model call to `through_contextplay`, and that function passes the conversation to `invoke`, which ContextPlay gives to `workflow`. This is the one place where ContextPlay joins in. Each pass through it saves one call.
+
+Two details follow from this:
+
+- The agent gets no `system_prompt`. `render` adds the instruction, so ContextPlay can change it.
+- `handler` would call the model directly. `infer` does that here, so `handler` stays unused.
+
+## 6. Run the agent once
+
+```python
+experiment = Experiment(RELEASE, render, infer, workflow)
+first = experiment.run("workflow", entry="When does Orbit open today?")["candidate"]
+print("app       ", first["result"])
+```
+
+A single run is always named `candidate`, even without an edit. `first["calls"]` now holds every model call the agent made. In the first one the model asked for the tool. In the last one it read the tool's result and wrote the answer.
+
+## 7. Replay only the last call
+
+The saved turns can hold the model's hidden reasoning, even if you never asked for it. That reasoning belongs to the instruction it was written under. Under another one, Claude can refuse it with an error and OpenAI drops it without one. So take it out first:
+
+```python
+def plain(messages):
+    """Keep what each turn said and which tools it called. Drop the hidden reasoning."""
+    return [
+        AIMessage(turn.text, tool_calls=turn.tool_calls) if isinstance(turn, AIMessage) else turn
+        for turn in messages
+    ]
+```
+
+Then replay the call:
+
+```python
+last_call = first["calls"][-1]
+saved = {"step": "desk", "inputs": plain(last_call["inputs"])}
+edit = Edit("desk", "instruction", INSTRUCTION + " Name the hall before the time.")
+for arm, run in experiment.run("prompt", edit, snapshot=saved, compare=True).items():
+    print(f"{arm:10} {run['result'].text}")
+```
+
+`saved` is the conversation right before the final answer: the question, the tool request and the tool's result. `"prompt"` sends it to the model twice: `baseline` uses the current instruction and `candidate` uses the edited one.
+
+`saved` holds only the step and its input. ContextPlay accepts a whole saved call, as on levels 1 and 2, only if its request is plain text, lists and dictionaries. This request holds LangChain's message objects. `infer` returned a whole message, so the code prints its `.text`.
+
+Run the file:
 
 ```sh
-.venv-langchain/bin/python my-app/tide_agent_compare.py
+.venv/bin/python one_tool.py
 ```
 
 ```text
-workflow baseline  calls=['assistant', 'assistant'] visited=True -> Tide report: North Pier low tide at 06:40.
-workflow candidate calls=['assistant', 'assistant'] visited=True -> Survey notice: North Pier low tide at 06:40.
-events after workflow scope: model, tool, model, model, tool, model
-prompt   baseline  calls=['assistant'] visited=True -> Tide report: North Pier low tide at 06:40.
-prompt   candidate calls=['assistant'] visited=True -> Survey notice: North Pier low tide at 06:40.
-events after prompt scope: 6
-saved input roles: ['user', 'assistant', 'tool']
-same request in both scopes: True
+  tool: get_opening_time(Orbit)
+app        Orbit opens at 10:30 in Hall B.
+baseline   Orbit opens at 10:30 in Hall B.
+candidate  Go to Hall B: Orbit opens at 10:30.
 ```
 
-| Line | Meaning |
-| --- | --- |
-| `workflow baseline` | The whole agent ran with the release. Two model calls went through `invoke`. |
-| `workflow candidate` | The whole agent ran again with the edit. The answer opens with **Survey notice**. |
-| `events after workflow scope: model, tool, model, model, tool, model` | Three events for each arm. The tool event appears twice: the real tool ran in both arms. |
-| `prompt baseline`, `prompt candidate` | One model call for each arm, from the saved input. |
-| `events after prompt scope: 6` | Still six. In prompt scope no agent ran and no tool ran. |
-| `saved input roles: ['user', 'assistant', 'tool']` | The saved input holds the tool result as a message. Prompt scope reads the result from there. |
-| `same request in both scopes: True` | The candidate's answer call received an identical request in prompt scope and in workflow scope. |
+The answers come from a scripted test model, so your wording will differ. **Check** two things: the `tool:` line appears above `app` and never below it, and `candidate` names the hall first.
 
-So, do tools run again? In workflow scope, yes: once in each arm. `Experiment` reruns your workflow, and your workflow calls the tool. In prompt scope, no: the tool result is part of the saved input.
+## What happened
 
-**Limit.** A workflow-scope comparison runs every tool twice. Use stand-ins for any tool that sends, writes or charges.
+| Line | Scope | Model calls | Tool runs |
+| --- | --- | ---: | ---: |
+| `app` | `"workflow"` | 2 | 1 |
+| `baseline` | `"prompt"` | 1 | 0 |
+| `candidate` | `"prompt"` | 1 | 0 |
 
-### Change the edit yourself
+The replay did not touch your tool. That matters when a tool is slow, costs money or sends something. To keep the edit, copy the new sentence into `INSTRUCTION` and put your next idea in `Edit`.
 
-Open `my-app/tide_agent_compare.py` and change `Survey notice` in `EDIT` to words of your own. Run the file again. The candidate lines open with your words, and the baseline lines do not change.
+**Limit.** This tests how the agent writes its answer. It does not test whether the edited instruction would still make the agent ask for the tool. Level 4 tests that.
 
-## If something went wrong
+A live model can word an answer differently each time, so run the comparison a few times before you decide.
 
-| Symptom | Likely cause | Fix |
-| --- | --- | --- |
-| `ModuleNotFoundError: No module named 'langchain.agents'` | Your script is in the repository root, so Python imported the local `langchain/` directory | Move the script into `my-app/` |
-| `ModuleNotFoundError: No module named 'kit'` | `kit.py` is not in the same folder as the script | Save `kit.py` in `my-app/`, beside the example |
-| `ModuleNotFoundError: No module named 'contextplay'` | The command used `python3`, not the environment | Start the command with `.venv-langchain/bin/python` |
-| `ValueError: unknown step or field` | The `Edit` names a step or field that is not in `RELEASE` | Make the first two arguments of `Edit` match a step and a field in `RELEASE` |
+## If it does not match
 
-The [troubleshooting table on the index page](example-langchain.md#if-something-went-wrong) has every case for these pages.
+- **`Anthropic authentication failed: no API key or authorization credentials were provided`**, or **`Missing credentials`** with OpenAI: the key is not set in this terminal. Run the `export` lines again.
+- **`IndexError: list index out of range`**: ContextPlay saved no call. Check that `create_agent` has `middleware=[through_contextplay]`.
+- **A `400` error that mentions `thinking` blocks**: the saved turns still hold hidden reasoning. Check that `saved` uses `plain(...)`.
+- **`CanonicalizationError`**: `saved` holds more than the step and its input. Copy its line from step 7 again.
+- **`baseline` or `candidate` shows no answer**: the model asked for the tool again. A prompt replay makes one call and runs no tool. Run the file again.
+- **No `tool:` line appears**: the model answered without looking. Check the docstring and the instruction against steps 2 and 3.
 
-## What you learned
+## See the same edit in Studio
 
-- An agent built with `create_agent` already has a place for middleware, so the hook is one argument.
-- One `CaptureMiddleware` records each model call and each tool call, with a link from the tool to the model call that requested it.
-- Observation records no prompts, tool arguments, tool results or answers.
-- Tool results are context. They appear in the request the model receives.
-- Prompt scope reads the tool result from the saved input, so the tool does not run. Workflow scope runs the tool again in each arm.
+![ContextPlay Studio with the one-tool museum workflow: the saved tool result, the edited instruction and both answers](screenshots/studio-museum-one-tool.png)
+
+Studio is ContextPlay's web interface, and it runs on your own machine. This is the same question and edit there, offline and with a scripted model. Studio runs its own copy of the workflow, not your Python file, so its call counts differ. [Open the museum workflows in Studio](studio-museum.md) shows how to get this screen.
 
 ## Next
 
-- Previous: [2. RAG: answer from retrieved notes](example-langchain-rag.md)
-- Next: [4. One agent with two tools](example-langchain-many-tools.md)
-- All LangChain pages: [LangChain index](example-langchain.md#the-five-workflows)
+- [LangChain: one agent with several tools and reasoning](example-langchain-many-tools.md) compares whole runs, tool choices included.
+- [All five LangChain examples](example-langchain.md)
+- [Replay one call](replay-one-call.md)

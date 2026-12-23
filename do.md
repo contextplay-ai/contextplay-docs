@@ -1,65 +1,63 @@
 # Do
 
-**Do** · index · one task per page
+**Do** · Index · one task per page
 
-You have a task. Find it below and open one page. Every page names what you need at the top and gives a command to run and the output to expect. The examples use synthetic data and run offline unless the page says otherwise.
+You have a task. Find it below and open one page. Each page starts with what you need, gives you the commands, and shows the output to expect.
 
-New to ContextPlay? Start with [lesson 1](start-here.md) first.
+New to ContextPlay? Take [lesson 1](https://contextplay-ai.github.io/contextplay/docs/) first. It runs in your browser, takes five minutes and needs no key.
 
-Most pages here start from the same one-time install: [Set up once](setup.md).
+## Build an example
+
+| Task | Page |
+| --- | --- |
+| Build a small app and compare two instructions, in LangGraph, LangChain, Deep Agents, Google ADK, CrewAI, plain Python or Node.js | [Examples](examples-index.md) |
+| Set up a Claude or OpenAI key and choose a model | [Choose a model and set up your key](example-real-models.md) |
 
 ## Add it to your app
 
 | Task | Page |
 | --- | --- |
-| Add ContextPlay to the app you already have | [Your own app](your-own-app.md) |
-| Describe your app in `replay.yaml` so the tools can replay it | [Write a replay profile](profiles.md) |
+| Add ContextPlay to the app you already have | [Use ContextPlay in your own app](your-own-app.md) |
+| Try a new instruction on one saved call | [Replay one call](replay-one-call.md) |
+| Run the whole app with the old and the new instruction | [Replay a whole workflow](replay-workflow.md) |
+| Keep a saved call in a file and replay it another day | [Save a call and replay it later](saved-inputs.md) |
+| Add ContextPlay to a four-agent LangGraph research app on OpenAI or Claude | [Research agents](example-langgraph-research-agents.md) |
 
-## Observe and replay
-
-| Task | Page |
-| --- | --- |
-| Count the model and tool calls an app makes, without recording its text | [Observe an app](observe.md) |
-| Change the wording of one call and compare the answers | [Replay one call](replay-one-call.md) |
-| Run the same edit through the whole app | [Replay a whole workflow](replay-workflow.md) |
-| Capture what one step passed to the next and replay from that point | [Save a handoff and replay from it](saved-inputs.md) |
-
-## Build the five workflows in your framework
-
-Each framework has the same five workflows, one page each: a simple prompt, RAG, one agent with one tool, one agent with several tools, and several agents with several tools. Every page shows the full source, explains it step by step and marks the lines ContextPlay adds.
-
-| Framework | Start at |
-| --- | --- |
-| Plain Python | [Plain Python](example-python.md) |
-| LangGraph | [LangGraph](example-langgraph.md) |
-| LangChain | [LangChain](example-langchain.md) |
-| Deep Agents | [Deep Agents](example-deepagents.md) |
-| Google ADK | [Google ADK](example-adk.md) |
-| CrewAI | [CrewAI](example-crewai.md) |
-| Node.js | [Node.js](example-node.md) |
-
-The [examples index](examples-index.md) links every workflow page in one table.
-
-| Other cases | Page |
-| --- | --- |
-| Observe a Go app | [Go](example-go.md) |
-| Observe a Java app | [Java](example-java.md) |
-| Follow a model stream chunk by chunk | [Streaming capture](example-streaming.md) |
-| Use a real model with your own OpenAI or Claude key | [Real models](example-real-models.md) |
-
-## Use the command line and the Studio
+## Work in the browser
 
 | Task | Page |
 | --- | --- |
-| Create a workspace and replay from the command line | [CLI workspace](cli-workspace.md) |
-| Score an edit over a set of cases | [Evaluate an edit](cli-evaluate.md) |
-| Release an approved edit, then roll it back | [Release and roll back](cli-release.md) |
-| Do the same work in the browser | [Studio tour](studio.md) |
-| Register, test and release your own workflow | [Your own workflow on the platform](platform-workflows.md) |
+| Open the five museum apps in Studio, without a key | [Open the museum workflows in Studio](studio-museum.md) |
+| Learn your way around Studio | [Tour Studio](studio.md) |
+| Bring your own workflow into Studio | [Register your own workflow](platform-workflows.md) |
+| Change a sentence that several calls share | [Share one sentence between calls](shared-text.md) |
+
+## Work on the command line
+
+| Task | Page |
+| --- | --- |
+| Create a workspace and replay a call | [Create a workspace and replay from the command line](cli-workspace.md) |
+| Score an edit on a set of cases | [Evaluate an edit from the command line](cli-evaluate.md) |
+| Release an edit, then roll it back | [Release and roll back from the command line](cli-release.md) |
+| Replay a small offline script that a colleague approved | [Replay a reviewed app with the launcher](replay-launcher.md) |
+| Approve an offline script for replay | [Write a replay profile](profiles.md) |
+
+## See what an app did
+
+| Task | Page |
+| --- | --- |
+| Count the model and tool calls an app makes, without saving their text | [Record which calls ran](observe.md) |
+| Record an answer that arrives in pieces | [Follow a streamed answer](example-streaming.md) |
+| Record calls from a Go or Java app | [Go](example-go.md), [Java](example-java.md) |
 
 ## Work as a team
 
 | Task | Page |
 | --- | --- |
-| Run a shared service on one machine | [Team service](team-service.md) |
-| Report your app's calls to that service | [Send observations](send-observations.md) |
+| Run one shared service for a team | [Run a shared team service](team-service.md) |
+| Report your app's calls to that service | [Send observations to a service](send-observations.md) |
+
+## Next
+
+- [Start here](start-here.md) puts the first steps in order.
+- [Look up](look-up.md) has words, options, fields and error messages.

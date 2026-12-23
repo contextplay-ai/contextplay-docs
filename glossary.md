@@ -2,125 +2,124 @@
 
 **Look up** · Reference · nothing to install
 
-Every page uses these words in the same way. Each entry says what the word means and names a page that shows it in a real run.
+You met a word on another page and want to know what it means here. Each word has a short meaning and a page that shows it in use. New to ContextPlay? The first table is all you need.
 
 ## Core ideas
 
 | Word | Meaning | See it in |
 | --- | --- | --- |
-| Context | Everything a model call receives: an instruction, a system prompt, retrieved text, a tool result | [Replay one call with an edit](replay-one-call.md#1-read-the-app) |
-| Model call | One request to a model. Also called an inference | [Plain Python: a simple prompt](example-python-simple-prompt.md#step-by-step) |
-| Step | One named model call in an app | [Plain Python: a simple prompt](example-python-simple-prompt.md#step-by-step) |
-| Request | The exact object one model call receives | [Replay one call with an edit](replay-one-call.md) |
-| Observation | A record of which calls ran. It holds metadata, never prompt text, tool results or answers. It does not make a call replayable by itself | [Observe an app](observe.md) |
-| Edit | One change to one field of one step | [Replay one call with an edit](replay-one-call.md) |
-| Replay | Run a call, or the whole app, again with an edit applied | [Replay one call with an edit](replay-one-call.md) |
-| Arm | One run inside a comparison | [Replay one call with an edit](replay-one-call.md#what-this-shows-field-by-field) |
-| Baseline | The arm that uses the approved context as it is | [Zero to first replay](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/first-replay.md#2-what-ran) |
-| Candidate | The arm that uses your edit | [Zero to first replay](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/first-replay.md#2-what-ran) |
-| Scope | How much of the app a replay runs | [Replay a whole workflow](replay-workflow.md) |
-| Prompt scope | Run one model call alone, from an input you supply. No other step, retriever or tool runs | [Replay one call with an edit](replay-one-call.md) |
-| Workflow scope | Run the whole app from its entry, once per arm. Retrievers and tools run again in every arm | [Replay a whole workflow](replay-workflow.md) |
-| Digest | A SHA-256 fingerprint of some content. Equal digests mean equal content | [Replay a whole workflow](replay-workflow.md) |
-| Release | The approved context, one entry per step. An edit never changes it | [Zero to first replay](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/first-replay.md#2-what-ran) |
-| Draft | A change you are trying that is not approved yet | [Evaluate an edit](cli-evaluate.md) |
-| Handoff | The value one step or agent passes to the next | [Save a handoff](saved-inputs.md) |
-| Saved input | A handoff captured from a workflow run, so a later prompt-scope replay can start from it | [Save a handoff](saved-inputs.md) |
-| Receipt | The digest of a saved input file. Keep it apart from the file | [Save a handoff](saved-inputs.md) |
-| First divergence | The first step, in order, where the baseline and the candidate differ | [Replay a whole workflow](replay-workflow.md) |
-| Side effect | Anything a workflow does besides returning an answer, such as sending or writing | [Replay a whole workflow](replay-workflow.md) |
-| Stand-in model | A plain function that returns the same text for the same request. The examples use one so nothing needs a model key | [Zero to first replay](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/first-replay.md#2-what-ran) |
-
-## Observation and the example runner
-
-| Word | Meaning | See it in |
-| --- | --- | --- |
-| Track | One framework's set of examples with its own Python environment, such as `.venv-langgraph` | [Set up once](setup.md) |
-| Event | One observation record | [Observe an app](observe.md) |
-| Kind | The label on an event: `graph`, `agent`, `task`, `model`, `tool` or `read` | [Observe an app](observe.md) |
-| Run id | A random identifier shared by every event of one run | [Observe an app](observe.md) |
-| Hook | A small call in your own code that reports events with names you choose. Each framework has its own | [Examples index](examples-index.md) |
-| Sink | The object that receives events from an observer | [Send observations to a service](send-observations.md) |
-| Launcher | The scripts `scripts/observe.py` and `scripts/replay.py` in the examples repository. They run an example without changing its source | [Observe an app](observe.md) |
-| Trace | The list of steps an arm ran, in order | [Replay a whole workflow](replay-workflow.md) |
-| Planner | The program `contextplay-plan`. The launcher asks it to approve a replay before any model call runs. It runs nothing itself | [Write a replay profile](profiles.md) |
-| Budget | The most model calls one command may make, all arms together | [Write a replay profile](profiles.md) |
-| Binding | The name of the one call that may be edited, such as `langgraph/writer` | [Write a replay profile](profiles.md) |
-| Build | A digest of the profile, the Python version and the SDK version. It differs between machines | [Write a replay profile](profiles.md) |
-
-**Limit.** The word profile has three meanings. Each page says which one it uses.
-
-| Where | Profile means |
-| --- | --- |
-| Replay with the launcher | The reviewed YAML file `replay.yaml` that registers one app for replay. See [Write a replay profile](profiles.md) |
-| Observation with the launcher | One framework's section of `scripts/observe.yaml`, the list of functions to watch. See [Observe an app](observe.md) |
-| CLI workspace | Which model answers. `offline` is the stand-in. See [Create a workspace](cli-workspace.md) |
-
-## CLI workspace, evaluation and release
-
-| Word | Meaning | See it in |
-| --- | --- | --- |
-| Workspace | One directory that holds a configuration file, a workflow and its history | [Create a workspace](cli-workspace.md) |
-| Worker | A small Python program in the workspace's `.venv` that runs workflow steps when a replay needs them | [Create a workspace](cli-workspace.md) |
-| Call, invocation | One recorded model call, with its saved inputs, request and response | [Create a workspace](cli-workspace.md) |
-| Run | One execution of the workflow | [Create a workspace](cli-workspace.md) |
-| Path, slot, target | The name of one call, the editable part of its context, and the two together | [Create a workspace](cli-workspace.md) |
-| Visit, attempt | How many times a run reached a step, and how many times that visit was retried | [Create a workspace](cli-workspace.md) |
-| Entry | The input to the whole workflow | [Create a workspace](cli-workspace.md) |
-| Plan | What a replay would do, shown before any model call | [Create a workspace](cli-workspace.md) |
-| Bundle, revision | The full set of instructions the workflow uses, and the digest that names it | [Evaluate an edit](cli-evaluate.md) |
-| Version | A locked bundle that never changes | [Evaluate an edit](cli-evaluate.md) |
-| Dataset, case, label | A list of test inputs, one input, and the exact title expected for it | [Evaluate an edit](cli-evaluate.md) |
-| Development dataset | Cases you choose an edit on | [Evaluate an edit](cli-evaluate.md) |
-| Holdout dataset | Fixed cases that played no part in the choice | [Evaluate an edit](cli-evaluate.md) |
-| Search, trial | Scoring a fixed grid of candidates, and one candidate run on every case | [Evaluate an edit](cli-evaluate.md) |
-| Grader | The rule set that decides pass or fail. The starter uses a synthetic one | [Evaluate an edit](cli-evaluate.md) |
-| Evidence | A stored evaluation that ties one revision to one dataset and one outcome | [Evaluate an edit](cli-evaluate.md) |
-| Channel | A named pointer to one version. The starter has `production` | [Release and roll back](cli-release.md) |
-| Generation | A counter that goes up by one on every change to a channel. It refuses a change made against an old state | [Release and roll back](cli-release.md) |
-| Promote, rollback | Move the channel to a version with evidence, and move it back to the revision before | [Release and roll back](cli-release.md) |
-| Audit trail | The list of every change to the channel | [Release and roll back](cli-release.md) |
-| Fidelity | How much of a call was recorded. Exact means the request was stored as sent. Metadata means facts about the call without its content | [Tour the Studio](studio.md) |
-| Provenance | Where each message in a request came from | [Tour the Studio](studio.md) |
-
-## Your own workflow on the platform commands
-
-| Word | Meaning | See it in |
-| --- | --- | --- |
-| Workflow manifest | A YAML file that declares a workflow as data: its input, agents, model calls and the context each call receives | [Register your own workflow](platform-workflows.md) |
-| Catalog | The list of workflows registered in a workspace | [Register your own workflow](platform-workflows.md) |
-| Fragment, component | A named, reusable piece of context, and a fragment with a project-wide ID | [Register your own workflow](platform-workflows.md) |
-| Override | A new value for one part of one call. The form an edit takes in a version | [Register your own workflow](platform-workflows.md) |
-| Branch | A named pointer to a version that moves forward when you save on it | [Register your own workflow](platform-workflows.md) |
-| Dataset split | The role a dataset plays: development, selection or holdout | [Register your own workflow](platform-workflows.md) |
-| Experiment matrix | A list of candidate values, each run against a dataset beside the baseline | [Register your own workflow](platform-workflows.md) |
-| Release evidence | A sealed record that the winner ran against the holdout cases and passed | [Register your own workflow](platform-workflows.md) |
-| Review, environment, transition | A recorded decision on evidence, a named place a version is released to, and a request that changes it | [Register your own workflow](platform-workflows.md) |
-
-## Team service
-
-| Word | Meaning | See it in |
-| --- | --- | --- |
-| Team service | A shared ContextPlay service that stores state in PostgreSQL and requires a token on every request | [Run a shared team service](team-service.md) |
-| Team file | The YAML file that names tenants, members and roles | [Run a shared team service](team-service.md) |
-| Tenant | A group with its own separate copy of the project | [Run a shared team service](team-service.md) |
-| Actor, role, token | A named member, a permission word, and the secret a client sends to say which actor it is | [Run a shared team service](team-service.md) |
-| Queue, job | The list of experiments waiting to run, and one of them | [Run a shared team service](team-service.md) |
-| Collector | A second listener of the team service that accepts only observation batches | [Send observations to a service](send-observations.md) |
-| Delivery | The SDK's background queue between an app and the sink | [Send observations to a service](send-observations.md) |
+| Context | Everything the model receives in one call: the instruction, the question, documents and tool results | [Replay one call](replay-one-call.md) |
+| Instruction | The part of the context that tells the model what to do. Some libraries call it the system prompt | [Use ContextPlay in your own app](your-own-app.md) |
+| Step | A place in your app that calls the model, under a name you choose. An agent with tools calls it several times | [Use ContextPlay in your own app](your-own-app.md) |
+| Release | The instructions your app uses today, one entry per step | [Use ContextPlay in your own app](your-own-app.md) |
+| Recipe | The entry of one step in the release. `render` receives it, with your edit in it for the candidate | [Use ContextPlay in your own app](your-own-app.md) |
+| Entry | The input to the whole app | [Replay a whole workflow](replay-workflow.md) |
+| Edit | A new value for one field of one step, such as its instruction. It never changes the release | [Replay one call](replay-one-call.md) |
+| Replay | Running one call, or the whole app, again with an edit | [Replay one call](replay-one-call.md) |
+| Baseline | The run with the instructions you have now | [Replay one call](replay-one-call.md) |
+| Candidate | The run with your edit | [Replay one call](replay-one-call.md) |
+| Arm | One of these two runs | [Replay one call](replay-one-call.md) |
+| Scope | How much of your app a replay runs: one call or everything | [Which scope to use](replay-workflow.md#which-scope-to-use) |
+| Prompt scope | One model call runs alone, on its saved input. No other step and no tool runs | [Replay one call](replay-one-call.md) |
+| Workflow scope | The whole app runs from the start, once per arm. Its tools run again too | [Replay a whole workflow](replay-workflow.md) |
+| Saved call | One model call as ContextPlay keeps it: the step, its input, the request and the answer | [Replay one call](replay-one-call.md) |
+| Saved input | What a step received before it called the model. A prompt-scope replay starts from it | [Save a call and replay it later](saved-inputs.md) |
+| Snapshot | The saved call or input that you pass to a prompt-scope replay, as in `snapshot=saved` | [Replay one call](replay-one-call.md) |
+| Visited | Whether a run used the step you edited | [Replay a whole workflow](replay-workflow.md#6-read-the-result) |
+| Request | The exact object your app sends to the model | [Replay one call](replay-one-call.md) |
+| Handoff | What one step or agent passes to the next | [A team of agents](example-langgraph-multi-agent.md) |
+| Side effect | Anything an app does besides returning an answer, such as sending an email | [Replay a whole workflow](replay-workflow.md) |
+| Digest | A fingerprint of some content. The same content always gives the same digest | [Workspace reference](cli-workspace-reference.md) |
+| Revision | The digest of a full set of instructions. The two arms have different revisions | [Replay one call](replay-one-call.md) |
+| Observation | A record of which calls ran, without their text. You cannot replay from it | [Record which calls ran](observe.md) |
+| Studio | ContextPlay's web page. It runs on your own machine | [Tour Studio](studio.md) |
+| Stand-in | A script that plays the model, so you need no key. The command line, Studio and launcher guides use one. The output shown on the example pages comes from one too | [Create a workspace](cli-workspace.md) |
 
 ## Framework words
 
 | Word | Meaning | See it in |
 | --- | --- | --- |
-| Agent | A model call in a loop that may ask for a tool and then sees its result | [Examples index](examples-index.md) |
-| Tool | A function the app runs when the model asks for it | [Examples index](examples-index.md) |
-| RAG | Retrieve text that matches the question, then give it to the model as context | [Examples index](examples-index.md) |
-| Middleware | LangChain's name for code that wraps each model call and tool call of an agent | [LangChain](example-langchain.md) |
-| Deep agent | A main agent with middleware, a virtual file system and subagents | [Deep Agents](example-deepagents.md) |
-| Streaming capture | Observation for an answer that arrives in pieces. The pieces pass through unchanged | [Streaming capture](example-streaming.md) |
+| Tool | A function your app runs when the model asks for it | [One agent, one tool](example-langgraph-one-tool.md) |
+| Agent | A model in a loop. It may ask for a tool, reads the result and goes on until it can answer | [One agent, one tool](example-langgraph-one-tool.md) |
+| Subagent | An agent that another agent asks for help with one part of a task | [Deep Agents: a team](example-deepagents-multi-agent.md) |
+| Deep agent | An agent from the Deep Agents library. It brings its own tools for files and for asking subagents | [Deep Agents examples](example-deepagents.md) |
+| RAG | Retrieval-augmented generation: your app finds the documents that match a question and gives them to the model | [Answer from your documents](example-langgraph-rag.md) |
+| Middleware | The name in LangChain and Deep Agents for code that sits between the agent and the model | [LangChain examples](example-langchain.md) |
+| Callback | The name in Google ADK for a function of yours that ADK calls at a set moment, such as before each model call | [Google ADK examples](example-adk.md) |
+| Hook | Any place where a framework runs your code. Middleware and callbacks are hooks | [Integration notes](integrations.md) |
+| Streaming | The answer arrives in pieces while the model is still writing | [Follow a streamed answer](example-streaming.md) |
+
+## Observation and the example runner
+
+| Word | Meaning | See it in |
+| --- | --- | --- |
+| Event | One record in an observation: the kind of call, its name, how it ended and how long it took | [Record which calls ran](observe.md) |
+| Kind | The sort of call an event is about, such as `model`, `tool` or `agent` | [Observation reference](observe-reference.md#kinds) |
+| Run id | A random id that all events of one run share | [Record which calls ran](observe.md) |
+| Sink | The function that receives your events | [Observation reference](observe-reference.md) |
+| Delivery | The part of the SDK that passes events to the sink in the background | [Record which calls ran](observe.md) |
+| Launcher | Two scripts in the ContextPlay examples repository, `observe.py` and `replay.py`. They run an app without a change to its file | [Replay a reviewed app](replay-launcher.md) |
+| Rules | The file that says which functions `observe.py` counts. Some error messages call it a profile | [Observation reference](observe-reference.md#launcher-rules) |
+| Profile | The reviewed file `replay.yaml`. It says which script may run, what may change and how many model calls a command may make | [Write a replay profile](profiles.md) |
+| Planner | The program `contextplay-plan`. It has to approve every launcher replay before anything runs | [Replay a reviewed app](replay-launcher.md) |
+| Budget | The most model calls one command may make, both arms together | [Replay a reviewed app](replay-launcher.md) |
+| Trace | The steps an arm ran, in order | [Replay a reviewed app](replay-launcher.md) |
+| Receipt | The digest of a saved input file. A changed file no longer fits its receipt | [Replay a reviewed app](replay-launcher.md) |
+| Binding | The name of the one call a launcher replay may change, such as `python/writer` | [Write a replay profile](profiles.md) |
+
+## Command line workspace
+
+These words come from [Create a workspace](cli-workspace.md), [Evaluate an edit](cli-evaluate.md) and [Release and roll back](cli-release.md). The [Workspace reference](cli-workspace-reference.md) has every field.
+
+| Word | Meaning |
+| --- | --- |
+| Workspace | A folder with the settings, the workflow and the history of one app |
+| Worker | The Python program that runs the app's steps |
+| Inference | One model call |
+| Model profile | Which model answers. `offline` is the stand-in |
+| Plan | What a replay would do, shown before it calls a model |
+| Draft | The new value of an edit. In a workspace it is saved under an id. Your app does not use it yet |
+| Version | A locked copy of all instructions. It never changes, and its revision is its name |
+| Case, dataset | One test input, and a set of them |
+| Label | The exact answer you expect for a case |
+| Development, holdout | The dataset you choose an edit on, and the one you keep aside for the final test |
+| Evidence | A saved test result for one version |
+| Channel | A pointer to the version your app should use, such as `production` |
+| Generation | A number that goes up by one with every change of the channel. A new workspace starts at 1. ContextPlay refuses a change based on an old number |
+| Promote, roll back | Point the channel at a tested version, or back at the one before |
+| Audit trail | The history of the channel, newest change first |
+
+## Your own workflow
+
+These words come from [Register your own workflow](platform-workflows.md) and its [reference](platform-workflows-reference.md).
+
+| Word | Meaning |
+| --- | --- |
+| Manifest | A YAML file that describes your workflow: its input, its agents, its model calls and the context of each call |
+| Catalog | The list of workflows a workspace knows |
+| Fragment | A named piece of context that several calls can reuse |
+| Component | A fragment with an id for the whole project, so you can find every call that uses it |
+| Override | A new value for one part of one call. A version stores its edits this way |
+| Branch | A named pointer to a version. It moves forward when you save on it |
+| Experiment matrix | A list of candidates, each run on a dataset beside the baseline |
+| Review | A recorded decision about a test result |
+| Environment | A named place you release a version to, such as `staging` |
+
+## Team service
+
+These words come from [Run a shared team service](team-service.md) and [Send observations to a service](send-observations.md). The [Team service reference](team-service-reference.md) explains the roles and messages.
+
+| Word | Meaning |
+| --- | --- |
+| Team service | One shared ContextPlay service for several people. It asks for a token on every request |
+| Tenant | One team with its own copy of the project |
+| Actor, role | A member of the team, and what this member may do |
+| Token | The secret a client sends to say which member it is |
+| Queue, job | The slow replays that wait for a worker, and one of them |
+| Collector | The part of the service that accepts observations and nothing else |
 
 ## Next
 
-- [Troubleshooting](troubleshooting.md)
-- [All pages](README.md)
+- [Look up](look-up.md) lists all reference pages.
+- [Troubleshooting](troubleshooting.md) explains error messages.
+- [Start here](start-here.md)

@@ -1,333 +1,165 @@
-# Node.js app 1: a single prompt
+# Node.js: one prompt
 
-**Do** · Beginner · 10 minutes · Node.js 20 or later and the `museum-node` folder from setup · offline
+**Do** · Level 1 of 5 · 10 minutes · Node.js 20 or later, an Anthropic key · needs network
 
-A visitor asks when Orbit opens. Your app makes one model call and answers **Orbit opens at 10:30 in Hall B.** You want the answer to start with **Today:**. Can you get that by editing one instruction and leaving the code alone?
+A visitor asks the museum help desk, "When does Orbit open?" Your Node.js app answers in one sentence. Now you want every answer to start with "Today:". Does one extra sentence in the instruction do that, and does anything else change?
 
-Everything on this page runs on your machine with synthetic data and a deterministic stand-in for the model. There is no server, no network and no model key.
+Find out by asking the same saved question twice: once with the current instruction, once with the edited one.
 
-## What you will do
+[![One saved question goes to the current instruction and to the edited instruction, and gives a baseline answer and a candidate answer](diagrams/example-simple-prompt.svg)](diagrams/example-simple-prompt.svg)
 
-- Write a one-call app in plain JavaScript.
-- Add ContextPlay in a second file, without changing the app file.
-- Replay the call in prompt scope with one edit, and read both arms of the report.
-- Record one observation event and read every field.
-- Make the SDK reject five kinds of bad input.
+You write two small files. Each run of the app makes three short model calls, billed to your own key.
 
-## Before you begin
+## 1. Set up
 
-Finish [Before you begin](example-node.md#before-you-begin) on the index page. You need the `museum-node` folder with `contextplay@0.1.0` installed and an empty `my-app` folder. Run every command from `museum-node`.
+If you did another Node.js level, keep its folder and terminal and go to step 3. After another framework, open a new terminal first.
 
-## The app
-
-One model call. The app gets a question and a fact, and the model writes the answer.
-
-Save this as `my-app/1-prompt.mjs`. The `.mjs` extension tells Node.js the file is an ES module, so `import` and `export` work.
-
-```js
-// Example 1: one model call. Synthetic data, deterministic stand-in model, offline.
-import { fileURLToPath } from "node:url";
-
-// The context: what each model call is told, kept apart from the code.
-export const context = {
-  answer: { instruction: "Answer with the fact." },
-};
-
-// Build the request the model receives for one step.
-export function buildRequest(step, recipe, input) {
-  return { instruction: recipe.instruction, question: input.question, fact: input.fact };
-}
-
-// The stand-in model. It follows one rule: Begin with "...".
-export function callModel(step, request) {
-  const opening = /Begin with "([^"]*)"/.exec(request.instruction);
-  return (opening ? opening[1] + " " : "") + request.fact;
-}
-
-// The flow: which steps run, in which order. Here, one step.
-export function flow(entry, call) {
-  return call("answer", entry);
-}
-
-// Run the flow with the context above.
-export function run(entry) {
-  return flow(entry, (step, input) => callModel(step, buildRequest(step, context[step], input)));
-}
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  console.log(run({ question: "When does Orbit open?", fact: "Orbit opens at 10:30 in Hall B." }));
-}
+```sh
+mkdir museum-node
+cd museum-node
+npm init -y
+npm install contextplay@0.1.0 @anthropic-ai/sdk@1.25.0
+export ANTHROPIC_API_KEY="paste-your-key-here"
 ```
 
-## Step by step
+This page uses Claude. The [LangChain examples](example-langchain.md) also run on OpenAI, but they use Python. To stay in Node.js, change `ask.mjs` in step 2 so that it turns the request into OpenAI's form and the reply back into Claude's.
 
-Read it from the top.
+[Choose a model and set up your key](example-real-models.md) covers other models, cost and data retention.
 
-1. `context` is an object keyed by step name. A step is one named model call. This app has one step, `answer`. The value, `{ instruction: "Answer with the fact." }`, is the step's recipe: the fields of context that step uses. Recipe is the one new word on this page. It is the name this series gives one step's entry in `context`.
-2. `buildRequest(step, recipe, input)` builds the request: the exact object the model receives. It combines the recipe's instruction with the input, which is the question and the fact.
-3. `callModel(step, request)` is the model call. A real app would call a model provider here. This stand-in is deterministic: the same request always gives the same answer. It returns the fact. If the instruction contains `Begin with "..."`, it puts the quoted text first. That one rule lets you see an instruction change an answer.
-4. `flow(entry, call)` says which steps run and in which order. `entry` is the starting input. `call(step, input)` runs one step. This flow runs `answer` once.
-5. `run(entry)` connects the parts. Its `call` looks up the step's recipe in `context`, builds the request and calls the model.
-6. The last three lines run the app when you start this file with `node`. They do nothing when another file imports it.
+## 2. Write the script that asks Claude
 
-Every app in this series keeps this shape: `context`, `buildRequest`, `callModel`, `flow`. That shape is the whole integration cost. If your prompts are written inside your functions, move them into one object first.
-
-## Where ContextPlay comes in
-
-You do not change `1-prompt.mjs`. You add a second file that imports the app's four parts. Save this as `my-app/1-prompt.contextplay.mjs`.
+Create a file named `ask.mjs` with this content:
 
 ```js
-import { Delivery, Experiment, Lab, digest } from "contextplay";
-import { buildRequest, callModel, context, flow } from "./1-prompt.mjs";
+import { json } from "node:stream/consumers";
 
-const entry = { question: "When does Orbit open?", fact: "Orbit opens at 10:30 in Hall B." };
+import Anthropic from "@anthropic-ai/sdk";
 
-// Replay: hand the app's four parts to an Experiment.
-const experiment = new Experiment(context, buildRequest, callModel, flow);
-const edit = { step: "answer", field: "instruction", value: 'Answer with the fact. Begin with "Today:".' };
-const report = experiment.run("prompt", edit, {
-  snapshot: { step: "answer", inputs: entry },
-  compare: true,
+const client = new Anthropic();
+const request = await json(process.stdin);
+const reply = await client.messages.create({
+  model: process.env.MODEL ?? "claude-opus-5-6",
+  max_tokens: 16000,
+  ...request,
 });
-console.log(JSON.stringify(report, null, 2));
-
-// Observation: wrap the model behind an async client and record metadata.
-const events = [];
-const delivery = new Delivery(async batch => { events.push(...batch); });
-const lab = new Lab(delivery);
-const client = lab.wrap({ generate: async request => callModel("answer", request) });
-const answer = await lab.run(
-  () => lab.observe({ path: "museum/answer" }, () =>
-    client.generate(buildRequest("answer", context.answer, entry))),
-  "museum-1",
-);
-await delivery.close();
-console.log("observed answer:", answer);
-console.log(JSON.stringify(events, null, 2));
-console.log("same request as the baseline call:",
-  events[0].invocation.request_hash === digest(report.baseline.calls[0].request));
+console.log(JSON.stringify(reply.content));
 ```
 
-The whole file is new, and the app file stays as it was. These are the lines added, and what each one does.
+The script reads one request, sends it to Claude and prints the content of the reply as JSON. It uses the key you exported, and Claude Opus 5.6 unless you set `MODEL`. `max_tokens` is the limit for one reply, hidden reasoning included.
 
-| Line | What it does |
-| --- | --- |
-| `import { Delivery, Experiment, Lab, digest } from "contextplay"` | Loads the SDK. `Experiment` does replay. `Lab` and `Delivery` do observation. `digest` computes a SHA-256 fingerprint of a JSON value |
-| `new Experiment(context, buildRequest, callModel, flow)` | Gives the SDK your four parts. The SDK calls them the release, `render`, `infer` and `workflow`. A release is the approved context. The SDK copies it and never changes yours |
-| `const edit = { step, field, value }` | Names one field of one step and its new value. The step and field must exist in the release, and the value must have the same type |
-| `experiment.run("prompt", edit, {...})` | Runs the `answer` step alone. `snapshot` is the saved input: the step name and the input that step receives. `compare: true` asks for a baseline arm as well as the candidate arm |
-| `new Delivery(async batch => {...})` | A queue that hands batches of events to your function. Here the function appends them to an array, so nothing leaves the process |
-| `new Lab(delivery)` | The observation recorder |
-| `lab.wrap({ generate })` | Wraps a model client. The client is any object with an `async generate(request)` method. The wrapped client records one event for each call |
-| `lab.run(callback, "museum-1")` | Groups the calls inside `callback` under one run ID |
-| `lab.observe({ path: "museum/answer" }, callback)` | Labels the calls inside `callback`. The last part of the path becomes the event's `step` |
-| `await delivery.close()` | Waits until queued events have reached your function |
+Why a separate script? ContextPlay calls your functions one after the other and refuses promises. Anthropic's Node.js client always returns one. So your app starts this script for each model call and waits until it has finished.
 
-The replay half and the observation half are separate. Replay needs synchronous functions. Observation wraps an asynchronous client. That is why the observation half calls `buildRequest` and `callModel` itself instead of going through `flow`.
+## 3. Write the instruction you want to change
 
-## Run it
-
-Run the app first, with no ContextPlay code in it.
-
-```sh
-node my-app/1-prompt.mjs
-```
-
-```text
-Orbit opens at 10:30 in Hall B.
-```
-
-What this shows. The app works with no ContextPlay code in it. The instruction did not ask for an opening, so the answer is the fact.
-
-## Try one edit
-
-The edit changes one field of one step. The comparison runs in prompt scope: the `answer` call alone, from the saved input in `snapshot`.
-
-| Arm | `answer` instruction | Scope |
-| --- | --- | --- |
-| Baseline | `Answer with the fact.` | Prompt |
-| Candidate | `Answer with the fact. Begin with "Today:".` | Prompt |
-
-Run the ContextPlay file. It prints the replay report, then the observed answer and the observation event.
-
-```sh
-node my-app/1-prompt.contextplay.mjs
-```
-
-```text
-{
-  "baseline": {
-    "scope": "prompt",
-    "revision": "e3d7f74ecb8502645c70fdea266de76e25950c7d9df16d86fc4f3d7811d24654",
-    "calls": [
-      {
-        "step": "answer",
-        "inputs": {
-          "question": "When does Orbit open?",
-          "fact": "Orbit opens at 10:30 in Hall B."
-        },
-        "request": {
-          "instruction": "Answer with the fact.",
-          "question": "When does Orbit open?",
-          "fact": "Orbit opens at 10:30 in Hall B."
-        },
-        "response": "Orbit opens at 10:30 in Hall B.",
-        "release": "e3d7f74ecb8502645c70fdea266de76e25950c7d9df16d86fc4f3d7811d24654"
-      }
-    ],
-    "result": "Orbit opens at 10:30 in Hall B.",
-    "visited": true
-  },
-  "candidate": {
-    "scope": "prompt",
-    "revision": "dbeabe3dc6664c5c432e51ee4b7ad1c1160348bb350204f8973f36df74504709",
-    "calls": [
-      {
-        "step": "answer",
-        "inputs": {
-          "question": "When does Orbit open?",
-          "fact": "Orbit opens at 10:30 in Hall B."
-        },
-        "request": {
-          "instruction": "Answer with the fact. Begin with \"Today:\".",
-          "question": "When does Orbit open?",
-          "fact": "Orbit opens at 10:30 in Hall B."
-        },
-        "response": "Today: Orbit opens at 10:30 in Hall B.",
-        "release": "dbeabe3dc6664c5c432e51ee4b7ad1c1160348bb350204f8973f36df74504709"
-      }
-    ],
-    "result": "Today: Orbit opens at 10:30 in Hall B.",
-    "visited": true
-  }
-}
-observed answer: Orbit opens at 10:30 in Hall B.
-[
-  {
-    "id": "<event id>",
-    "invocation": {
-      "run_id": "museum-1",
-      "path": "museum/answer",
-      "step": "answer",
-      "turn": 1,
-      "attempt": 1,
-      "release": "",
-      "fidelity": "metadata",
-      "boundary": "client_request",
-      "format": 1,
-      "request_hash": "5beda1cc84850010a64d63b70dbe4a44d876443bbf8dcc263880f0729fdeba6f",
-      "status": "complete"
-    }
-  }
-]
-same request as the baseline call: true
-```
-
-### Read the replay report
-
-The first JSON object is the replay report. It has two arms, `baseline` and `candidate`. Each arm has the same fields.
-
-| Field | Meaning | In this run |
-| --- | --- | --- |
-| `scope` | How much ran | `prompt`: one model call |
-| `revision` | The digest of the context this arm used. A digest is a SHA-256 fingerprint: equal digests mean equal content | The two arms differ, because the candidate context holds the edit |
-| `calls` | One entry for each model call in the arm, in order | One call |
-| `calls[].step` | Which step ran | `answer` |
-| `calls[].inputs` | What the step received | The question and the fact, the same in both arms |
-| `calls[].request` | What `buildRequest` returned, and so what the model received | The `instruction` line is the single difference between the arms |
-| `calls[].response` | What `callModel` returned | The candidate starts with `Today:` |
-| `calls[].release` | The digest of the context that call used | Equal to the arm's `revision` |
-| `result` | The arm's final answer. In prompt scope it is the one call's response | **Orbit opens at 10:30 in Hall B.** and **Today: Orbit opens at 10:30 in Hall B.** |
-| `visited` | Whether the edited step ran in this arm | `true` |
-
-The edit changed the answer. `1-prompt.mjs` did not change, and `context` in that file still holds the old instruction.
-
-This app has one step, so workflow scope would run the same single call. [App 2](example-node-rag.md) is the first app where the two scopes differ.
-
-### Read the observation event
-
-Observation records metadata about model calls as they happen. The second JSON block in the output above is the list of events: one event for the one `generate` call.
-
-| Field | Meaning |
-| --- | --- |
-| `id` | A random ID for this event. It changes on every run |
-| `run_id` | The ID you passed to `lab.run` |
-| `path`, `step` | The label you passed to `lab.observe`, and its last part |
-| `turn`, `attempt` | Counters you can set in `lab.observe`. Both default to 1 |
-| `release` | The digest of a signed release, when the `Lab` is given one. This `Lab` has none, so it is empty |
-| `fidelity` | `metadata` means the event holds no request text and no answer |
-| `boundary` | `client_request`: the event was recorded where the app calls the model client |
-| `format` | The event format version |
-| `request_hash` | The digest of the request. It identifies the request without storing it |
-| `status` | `complete`. A call that throws records `error`, or `cancelled` for an abort |
-
-The last output line compares that `request_hash` with the digest of the baseline call's request in the replay report. It prints **same request as the baseline call: true**. The observed call and the replayed baseline call sent the same request.
-
-**Limit.** This event does not contain the question, the fact or the answer, so you cannot replay from it. Observation never enables replay by itself. Replay needs a saved input that you provide and approve, which is what `snapshot` is.
-
-## If something went wrong
-
-Find your error in the [troubleshooting table on the index page](example-node.md#if-something-went-wrong). To see those errors on purpose, run the file below.
-
-### Make the SDK reject bad input
-
-Each line below is a mistake the SDK catches before it runs anything. Save this as `my-app/try-mistakes.mjs`.
+Create a second file named `simple-prompt.mjs`. Every other JavaScript block on this page goes into it, in order.
 
 ```js
+import { execFileSync } from "node:child_process";
+
 import { Experiment } from "contextplay";
-import { buildRequest, callModel, context, flow } from "./1-prompt.mjs";
 
-const experiment = new Experiment(context, buildRequest, callModel, flow);
-const entry = { question: "When does Orbit open?", fact: "Orbit opens at 10:30 in Hall B." };
-const saved = { snapshot: { step: "answer", inputs: entry } };
-const good = { step: "answer", field: "instruction", value: "Answer with the fact." };
+const INSTRUCTION =
+  "You run a museum help desk. Orbit opens at 10:30 in Hall B. Reply in one sentence.";
+const RELEASE = { reply: { instruction: INSTRUCTION } };
+```
 
-const attempts = {
-  "a field that is not in the context": () =>
-    experiment.run("prompt", { step: "answer", field: "tone", value: "warm" }, saved),
-  "a number for a text field": () =>
-    experiment.run("prompt", { step: "answer", field: "instruction", value: 7 }, saved),
-  "prompt scope without a saved input": () => experiment.run("prompt", good, {}),
-  "workflow scope without an entry": () => experiment.run("workflow", good, {}),
-  "an async model function": () =>
-    new Experiment(context, buildRequest, async (step, request) => callModel(step, request), flow)
-      .run("prompt", good, saved),
-};
+`INSTRUCTION` is the text you may know as the system prompt. `RELEASE` tells ContextPlay which instruction it may change. It has one entry for each model step, and this app has one step, named `reply`.
 
-for (const [label, attempt] of Object.entries(attempts)) {
-  try {
-    attempt();
-  } catch (error) {
-    console.log(`${label}: ${error.message}`);
-  }
+## 4. Connect ContextPlay
+
+ContextPlay needs three small functions from you: `render`, `infer` and, in the next step, `workflow`.
+
+```js
+function render(step, recipe, inputs) {
+  return { system: recipe.instruction, messages: [{ role: "user", content: inputs }] };
+}
+
+function infer(step, request) {
+  const input = JSON.stringify(request);
+  const reply = execFileSync(process.execPath, ["ask.mjs"], { input, encoding: "utf8" });
+  return JSON.parse(reply).find((block) => block.type === "text").text;
 }
 ```
 
+- `render` builds the request from an instruction and an input. `recipe` holds the current instruction or the edited one.
+- `infer` runs `ask.mjs` with that request. It is the only place in this file that calls the model. Claude replies with a list of blocks, and some hold its hidden reasoning, so `infer` returns the text block only.
+
+## 5. Write the workflow
+
+```js
+function workflow(question, invoke) {
+  return invoke("reply", question);
+}
+```
+
+`workflow` is your app: what happens between a question and its answer. This one is a single model call. ContextPlay calls `workflow` for you and passes in `invoke`, which stands where a direct model call would be. ContextPlay then saves the question, calls your `render` and `infer`, saves the answer and returns it.
+
+## 6. Run the app once
+
+```js
+const experiment = new Experiment(RELEASE, render, infer, workflow);
+const question = "When does Orbit open?";
+const first = experiment.run("workflow", undefined, { entry: question }).candidate;
+console.log("app       ", first.result);
+```
+
+`"workflow"` runs the whole app. `undefined` stands where the edit will go. A single run is always named `candidate`, even without an edit. Afterwards `first.calls` holds the one saved call: its step, input, request and response. It stays in memory. ContextPlay writes no file.
+
+## 7. Change the instruction and compare
+
+```js
+const value = INSTRUCTION + " Start with 'Today:'.";
+const edit = { step: "reply", field: "instruction", value };
+const saved = first.calls[0];
+const arms = experiment.run("prompt", edit, { snapshot: saved, compare: true });
+for (const [arm, run] of Object.entries(arms)) {
+  console.log(arm.padEnd(10), run.result);
+}
+```
+
+`edit` names the step, the field and its new value. `"prompt"` asks the model the saved question again without running the workflow. `compare: true` asks twice: `baseline` uses the current instruction and `candidate` uses the edited one. Each of the two is called an arm.
+
+Run the file:
+
 ```sh
-node my-app/try-mistakes.mjs
+node simple-prompt.mjs
 ```
 
 ```text
-a field that is not in the context: unknown step or field
-a number for a text field: incompatible field type
-prompt scope without a saved input: prompt invocation inputs required
-workflow scope without an entry: workflow entry required
-an async model function: infer must be a synchronous callback
+app        Orbit opens at 10:30 in Hall B.
+baseline   Orbit opens at 10:30 in Hall B.
+candidate  Today: Orbit opens at 10:30 in Hall B.
 ```
 
-The last line is the limit that matters most. Most Node.js model clients are asynchronous, and `Experiment` does not accept an asynchronous model function. Inside a replay, use a deterministic or recorded stand-in, as every app in this series does.
+These lines come from a scripted test model, so your wording will differ. **Check** that only `candidate` starts with `Today:`, and that the time and the hall are the same in all three.
 
-## What you learned
+## What happened
 
-- An app is ready for ContextPlay when it has four parts: a context object, a function that builds a request, a function that calls the model, and a flow that receives `call`.
-- Adding replay is one line, `new Experiment(context, buildRequest, callModel, flow)`. The app file does not change.
-- An edit names one step, one field and a new value. The app's own context is never modified.
-- Prompt scope runs one model call with a saved input.
-- Observation records one metadata event for each wrapped model call, with a digest of the request and no content.
-- Every model here is a stand-in. See [what the series proves and what it does not](example-node.md#what-the-series-proves-and-what-it-does-not).
+`app` ran the whole app. That is workflow scope. `baseline` and `candidate` each repeated the one saved call, and nothing else ran. That is prompt scope.
+
+In the output above, the extra sentence changed the start of the answer and nothing else. It is the only difference between the last two requests. To keep the edit, copy the new sentence into `INSTRUCTION` and put your next idea in `value`. ContextPlay never changes your file.
+
+With one prompt, you could also call the model twice yourself. ContextPlay helps most when a search, a tool or another agent comes before the call. It has the input saved, so none of that runs again.
+
+**Limit.** A live model can word the same answer differently each time. Run the comparison a few times before you decide.
+
+## If it does not match
+
+- **`Command failed`** with `ask.mjs` in it: the script that asks Claude stopped. Read the first error in the output. The rest repeats it.
+- **`Could not resolve authentication method`**: the key is not set in this terminal. Run the `export` line again.
+- **`Cannot find module`** or **`Cannot find package`**: you are in another folder, a file has another name or the packages are missing. Go to `museum-node`, check both file names and run the `npm install` line again.
+- **A `404` error that names a model**: `MODEL` is still set in this terminal from another framework's page, or your account cannot use that model. Run `unset MODEL`, or set it to a model you can use. **Not verified here.** This comes from the Claude API documentation, not from a run.
+- **`ReferenceError`**: a JavaScript block is missing or out of order.
+- **Every answer starts with `Today:`**: the new sentence is already in `INSTRUCTION`. Take it out there, or put another idea in `value`.
+
+## See the same edit in Studio
+
+![ContextPlay Studio with the one-step museum workflow: the edited instruction and the baseline and candidate answers](screenshots/studio-museum-simple-prompt.png)
+
+Studio is ContextPlay's web interface, and it runs on your own machine. This is the same question and edit there, offline and with a scripted model. Studio runs its own copy of the workflow, not your JavaScript file, so its call counts differ. [Open the museum workflows in Studio](studio-museum.md) shows how to get this screen.
 
 ## Next
 
-- Previous: [Node.js index and setup](example-node.md)
-- Next: [App 2: retrieval before the answer](example-node-rag.md)
-- [All five Node.js apps](example-node.md#the-five-apps)
+- [Node.js: answer from your documents](example-node-rag.md) adds a search before the model call.
+- [All five Node.js examples](example-node.md)
+- [Use ContextPlay in your own app](your-own-app.md). The page uses Python.

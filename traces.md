@@ -32,6 +32,20 @@ contextplay platform trace research example/1 --fragments --limit 2
 
 Revision 1 retains the missing range `[[2,2]]`. Revision 2 lists `start`, `middle`, `end` in sequence order. The first page of arrival records still lists `end` then `start`. The opaque response has `response_complete: false` even after every event arrives. Repeating either batch with the exact same metadata leaves the revision unchanged.
 
+## Fields of a record
+
+| Field of a record | What it holds |
+| --- | --- |
+| `protocol` | Always `1.0` |
+| `id`, `run`, `invocation` | The names of the record, the run and the call. You choose them |
+| `attempt`, `seq` | Which try of the call, and which record in it. Both count from 1 |
+| `parents` | The calls that this one follows |
+| `kind` | `request` first, then any number of `part`, and `complete`, `failed` or `cancelled` at the end |
+| `boundary` | Where it was recorded: `framework`, `client` or `transport` |
+| `fidelity` | How much the recorder saw: `complete`, `transformed`, `incomplete` or `opaque` |
+| `policy` | 64 lowercase hexadecimal characters that name your recording rules |
+| `artifact` | A label, or `null` |
+
 ## Collector contract
 
 All routes below are relative to `/v1/projects/{project}/platform/workflows/{workflow}/`. In team mode, use a bearer token for the named tenant. Writers need the `collector` role. Readers need `viewer`. Current region and source grants also apply. The [team example](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/team.example.yaml) does not grant collection by default.

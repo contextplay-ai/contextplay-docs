@@ -1,287 +1,212 @@
 # Plain Python: one agent with one tool
 
-**Do** · Intermediate · 15 minutes · Python 3.13 through uv · offline
+**Do** · Level 3 of 5 · 15 minutes · Python 3.11 or later, an Anthropic key · needs network
 
-The visitor desk no longer receives the Orbit fact. It has to fetch it from the catalog. When you replay the desk with new wording, does the catalog lookup run again?
+A visitor asks, "When does Orbit open today?" The model cannot know, so it asks for a tool. Your code looks up the time, and the model writes the answer. You want the answer to name the hall first. Can you test that without running the tool again?
 
-The catalog is synthetic and lives in memory. Everything runs offline, with no server and no model key. The model is a stand-in function.
+Yes. ContextPlay saves what each model call received, including the tool's result. You replay only the last call, the one that writes the answer.
 
-## What you will do
+[![The tool runs once. Its result goes to the current instruction and to the edited instruction, and gives a baseline answer and a candidate answer](diagrams/example-one-tool.svg)](diagrams/example-one-tool.svg)
 
-- Read `python/tools.py`, an agent with one tool.
-- See the two lines ContextPlay adds, and read a tool event whose parent is the agent.
-- Compare one edit and see `lookup ran: 0` in prompt scope and `lookup ran: 2` in workflow scope.
+You write one file. The run shown below made four model calls. The model decides when to use its tool, so yours can make more or fewer. Each call is billed to your own key.
 
-## Before you begin
+## 1. Set up
 
-Finish [Before you begin](example-python.md#before-you-begin) on the Plain Python page. This page reuses the driver pattern from the [simple prompt page](example-python-simple-prompt.md).
-
-## The app
-
-An [agent](glossary.md#framework-words) is a part of an app that decides what to do and may use tools. A [tool](glossary.md#framework-words) is a function the agent calls to read or change something outside the model. Here the visitor desk agent has one tool, a catalog lookup.
-
-This is the full source of `python/tools.py`. The imports and the last three lines are the same as in the [simple prompt app](example-python-simple-prompt.md#the-app).
-
-```python
-"""Allow exactly one catalog read, then answer from the returned evidence."""
-
-from __future__ import annotations
-
-import logging
-from collections.abc import Callable
-from types import SimpleNamespace
-from typing import Protocol
-
-from contextplay.integrations import Observer
-
-
-class Inputs(Protocol):
-    """Values and callbacks supplied for one run."""
-
-    observer: Observer
-    invoke: Callable[[str, str], str]
-    exhibit: str
-    lookup: Callable[[str], str]
-
-
-def run(lesson: Inputs) -> str:
-    """Correlate the read with its caller through the observer context."""
-    with lesson.observer.observed("python", "agent", "visitor_desk"):
-        with lesson.observer.observed("python", "tool", "lookup"):
-            found = lesson.lookup(lesson.exhibit)
-        return lesson.invoke("answer", found)
-
-
-def main() -> None:
-    """Run the native workflow and report locally observed event kinds."""
-    events: list[dict[str, object]] = []
-
-    def offer(event: dict[str, object]) -> bool:
-        events.append(event)
-        return True
-
-    observer = Observer(SimpleNamespace(offer=offer))
-    exhibit = "Orbit"
-    fact = "Orbit opens at 10:30 in Hall B."
-
-    def lookup(name: str) -> str:
-        if name != exhibit:
-            raise ValueError("Unknown exhibit")
-        return fact
-
-    def invoke(step: str, text: str) -> str:
-        return "Visitor information: " + text if step == "answer" else text
-
-    with observer.run():
-        result = run(SimpleNamespace(
-            observer=observer,
-            invoke=invoke,
-            exhibit=exhibit,
-            lookup=lookup,
-        ))
-    logging.info("%s", result)
-    logging.info("ContextPlay events: %s", ", ".join(str(event["kind"]) for event in events))
-
-
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-    main()
-```
-
-## Step by step
-
-Read it in this order.
-
-1. `Inputs` now has an `exhibit` name in place of the fact, and a `lookup` function. The app no longer receives the fact. It has to fetch it.
-2. `run` is the agent. It calls the tool, `lesson.lookup(lesson.exhibit)`, and keeps what the tool returns in `found`.
-3. `run` then makes one model call, `lesson.invoke("answer", found)`. The tool result is the input of the model call. A tool result is context too.
-4. In `main`, `lookup` is the tool. It returns the fact for `Orbit` and raises an error for any other name.
-5. `invoke` is the same stand-in model as in the simple prompt app.
-
-## Where ContextPlay comes in
-
-Without ContextPlay, `run` would be two lines.
-
-```python
-def run(lesson: Inputs) -> str:
-    found = lesson.lookup(lesson.exhibit)
-    return lesson.invoke("answer", found)
-```
-
-Two `with` lines add observation.
-
-```python
-    with lesson.observer.observed("python", "agent", "visitor_desk"):    # 1
-        with lesson.observer.observed("python", "tool", "lookup"):       # 2
-            found = lesson.lookup(lesson.exhibit)
-        return lesson.invoke("answer", found)
-```
-
-| Line | What it does |
-| --- | --- |
-| 1 | Wraps everything the agent does. The kind is `agent` and the name is `visitor_desk`. |
-| 2 | Wraps the tool call. The kind is `tool` and the name is `lookup`. Because this block is inside block 1, its event records block 1 as its parent. |
-
-The observer is created in `main` with the same lines as in the simple prompt app.
-
-Notice what is not wrapped. The model call on the last line has no `observed` block of its own. It runs inside the agent block, and no separate `model` event is reported for it. Observation reports what you wrap and nothing else.
-
-## Run it
+If you did another plain Python level, keep its folder and terminal and go to step 2. After another framework, open a new terminal first.
 
 ```sh
-.venv-python/bin/python python/tools.py
+mkdir museum-python
+cd museum-python
+python3 -m venv .venv
+.venv/bin/python -m pip install contextplay==0.1.0 anthropic==2.25.0
+export ANTHROPIC_API_KEY="paste-your-key-here"
 ```
 
-```text
-Visitor information: Orbit opens at 10:30 in Hall B.
-ContextPlay events: tool, agent
-```
+These pages use Claude. To use OpenAI, start from the [LangChain examples](example-langchain.md), which take either provider.
 
-For the details and the comparison, save a driver file.
+[Choose a model and set up your key](example-real-models.md) covers other models, cost and data retention.
 
-Save this as `my-app/try_tools.py`.
+## 2. Write the tool
+
+Create a file named `one_tool.py`. Every Python block on this page goes into it, in order.
 
 ```python
-"""Observe python/tools.py, then compare one edit to its answer step."""
+import os
 
-import sys
-from pathlib import Path
-from types import SimpleNamespace
+import anthropic
 
 from contextplay import Edit, Experiment
-from contextplay.integrations import Observer
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "python"))
-import show  # my-app/show.py
-import tools  # python/tools.py, unchanged
-
-FACT = "Orbit opens at 10:30 in Hall B."
-RELEASE = {"answer": {"prefix": "Visitor information: "}}
-EVENTS = []
-LOOKUPS = []
-observer = Observer(SimpleNamespace(offer=lambda event: EVENTS.append(event) or True))
+TIMES = {"orbit": "Orbit opens at 10:30 in Hall B."}
 
 
-def lookup(name):
-    """The tool: read one fact from an in-memory catalog and count the read."""
-    LOOKUPS.append(name)
-    return {"Orbit": FACT}[name]
+def get_opening_time(exhibit):
+    print(f"  tool: get_opening_time({exhibit})")
+    return TIMES.get(exhibit.lower(), "No exhibit has that name.")
 
 
-def render(step, recipe, text):
-    """Build the request the model call receives."""
-    return {"instruction": recipe["prefix"], "text": text}
+TOOLS = [
+    {
+        "name": "get_opening_time",
+        "description": "Return today's opening time and hall for one exhibit.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"exhibit": {"type": "string"}},
+            "required": ["exhibit"],
+        },
+    }
+]
+
+
+def run_tool(call):
+    result = get_opening_time(**call["input"])
+    return {"type": "tool_result", "tool_use_id": call["id"], "content": result}
+```
+
+A tool is a function the model may ask for. `TOOLS` tells the model its name, what it does and what it takes. The model reads the description to decide when to ask. `run_tool` runs the function and wraps the result for Claude. The `print` line lets you see each time the tool really runs.
+
+## 3. Write the instruction you want to change
+
+```python
+INSTRUCTION = "You run a museum help desk. Look up times with your tool. Reply in one sentence."
+RELEASE = {"desk": {"instruction": INSTRUCTION}}
+```
+
+`RELEASE` tells ContextPlay which instruction it may change. The agent is one step, named `desk`.
+
+## 4. Connect ContextPlay
+
+```python
+client = anthropic.Anthropic()
+MODEL = os.environ.get("MODEL", "claude-opus-5-6")
+
+
+def render(step, recipe, inputs):
+    return {"system": recipe["instruction"], "tools": TOOLS, "messages": inputs}
 
 
 def infer(step, request):
-    """Stand-in model: put the instruction in front of the text."""
-    return request["instruction"] + request["text"]
-
-
-def direct(step, text):
-    """A normal model call with the released wording. No ContextPlay involved."""
-    return infer(step, render(step, RELEASE[step], text))
-
-
-def workflow(entry, invoke):
-    """Run the real app function. Only its model call is swapped for invoke."""
-    return tools.run(SimpleNamespace(observer=observer, invoke=invoke, exhibit=entry, lookup=lookup))
-
-
-lab = Experiment(RELEASE, render, infer, workflow)
-edit = Edit("answer", "prefix", "Today: ")
-mode = sys.argv[1]
-
-if mode == "observe":
-    with observer.run():
-        print(workflow("Orbit", direct))
-    show.events(EVENTS)
-elif mode == "prompt":
-    show.report(lab.run("prompt", edit, snapshot={"step": "answer", "inputs": FACT}, compare=True))
-else:
-    show.report(lab.run("workflow", edit, entry="Orbit", compare=True))
-print("observation events:", len(EVENTS), "| lookup ran:", len(LOOKUPS))
+    response = client.messages.create(model=MODEL, max_tokens=16000, **request)
+    return [block.to_dict() for block in response.content]
 ```
 
-This is the driver from the simple prompt page with one addition. The `lookup` tool here appends to `LOOKUPS` each time it runs, so the last line can print how many times the tool ran.
+- `render` builds the request: the instruction, the tools and the conversation so far. `recipe` holds the current instruction or the edited one.
+- `infer` sends the request. It is the only place in this file that calls the model. It returns every block of the reply, because one of them may ask for a tool.
+
+`client` reads your key from `ANTHROPIC_API_KEY`. Claude replies with a list of blocks: hidden reasoning, text and tool requests. `to_dict()` makes each one a plain dictionary, so you can save it and send it back unchanged.
+
+## 5. Build the agent
+
+```python
+def text_of(blocks):
+    return "".join(block["text"] for block in blocks if block["type"] == "text")
+
+
+def workflow(question, invoke):
+    messages = [{"role": "user", "content": question}]
+    while True:
+        reply = invoke("desk", messages)
+        messages.append({"role": "assistant", "content": reply})
+        calls = [block for block in reply if block["type"] == "tool_use"]
+        if not calls:
+            return text_of(reply)
+        messages.append({"role": "user", "content": [run_tool(call) for call in calls]})
+```
+
+This is the usual agent loop. It asks the model. If the reply asks for tools, the loop runs them, sends all the results back in one turn and asks again. If not, the reply is the answer.
+
+Each reply goes back exactly as it came, hidden reasoning included. Claude continues from it.
+
+One line belongs to ContextPlay: `invoke("desk", messages)`. `invoke` is the function ContextPlay gives to `workflow`. Each pass through it saves one call.
+
+If your app uses the SDK's `tool_runner`, write this loop in its place. The runner calls the model and your tools by itself, so ContextPlay cannot save each call.
+
+## 6. Run the agent once
+
+```python
+experiment = Experiment(RELEASE, render, infer, workflow)
+first = experiment.run("workflow", entry="When does Orbit open today?")["candidate"]
+print("app       ", first["result"])
+```
+
+A single run is always named `candidate`, even without an edit. `first["calls"]` now holds every model call the agent made. In the first one the model asked for the tool. In the last one it read the tool's result and wrote the answer.
+
+## 7. Replay only the last call
+
+The saved turns can hold Claude's hidden reasoning, even if you never asked for it. That reasoning belongs to the instruction it was written under. Under another one, Claude can refuse it with an error. So take it out first:
+
+```python
+def plain(messages):
+    """Keep what each turn said and which tools it called. Drop the hidden reasoning."""
+    hidden = ("thinking", "redacted_thinking")
+    turns = []
+    for turn in messages:
+        if turn["role"] == "assistant":
+            turn = {**turn, "content": [b for b in turn["content"] if b["type"] not in hidden]}
+        turns.append(turn)
+    return turns
+```
+
+Then replay the call:
+
+```python
+last_call = first["calls"][-1]
+saved = {"step": "desk", "inputs": plain(last_call["inputs"])}
+edit = Edit("desk", "instruction", INSTRUCTION + " Name the hall before the time.")
+for arm, run in experiment.run("prompt", edit, snapshot=saved, compare=True).items():
+    print(f"{arm:10} {text_of(run['result'])}")
+```
+
+`saved` is the conversation right before the final answer: the question, the tool request and the tool's result. `"prompt"` sends it to the model twice: `baseline` uses the current instruction and `candidate` uses the edited one.
+
+`last_call` also holds the request that was sent, hidden reasoning included. ContextPlay refuses a saved call whose input no longer matches its request. So `saved` takes only the step and the cleaned input.
+
+Run the file:
 
 ```sh
-.venv-python/bin/python my-app/try_tools.py observe
+.venv/bin/python one_tool.py
 ```
 
 ```text
-Visitor information: Orbit opens at 10:30 in Hall B.
-#  kind   path                    status    parent
-1  tool   visitor_desk/lookup     complete  visitor_desk
-2  agent  visitor_desk            complete  -
-observation events: 2 | lookup ran: 1
+  tool: get_opening_time(Orbit)
+app        Orbit opens at 10:30 in Hall B.
+baseline   Orbit opens at 10:30 in Hall B.
+candidate  Go to Hall B: Orbit opens at 10:30.
 ```
 
-What this shows:
+The answers come from a scripted test model, so your wording will differ. **Check** two things: the `tool:` line appears above `app` and never below it, and `candidate` names the hall first.
 
-| Event | Meaning |
-| --- | --- |
-| 1 `tool visitor_desk/lookup` | The tool `lookup` ran inside the agent `visitor_desk` and returned without an error. The `parent` column names the agent. |
-| 2 `agent visitor_desk` | The agent block finished without an error |
+## What happened
 
-The tool event comes first because an event is reported when its block ends, and the inner block ends first.
+| Line | Scope | Model calls | Tool runs |
+| --- | --- | ---: | ---: |
+| `app` | `"workflow"` | 2 | 1 |
+| `baseline` | `"prompt"` | 1 | 0 |
+| `candidate` | `"prompt"` | 1 | 0 |
 
-This is everything observation records about a tool call: that a tool with this name ran, inside which agent, and whether it finished. It does not record the argument `Orbit` or the returned fact.
+The replay did not touch your tool. That matters when a tool is slow, costs money or sends something. To keep the edit, copy the new sentence into `INSTRUCTION` and put your next idea in `Edit`.
 
-## Try one edit
+**Limit.** This tests how the agent writes its answer. It does not test whether the edited instruction would still make the agent ask for the tool. Level 4 tests that.
 
-The edit is the same as on the simple prompt page: the `prefix` of `answer` becomes `Today: `. Run it in prompt scope.
+A live model can word an answer differently each time, so run the comparison a few times before you decide.
 
-```sh
-.venv-python/bin/python my-app/try_tools.py prompt
-```
+## If it does not match
 
-```text
-prompt    baseline   answer            Visitor information: Orbit opens at 10:30 in Hall B.
-prompt    candidate  answer            Today: Orbit opens at 10:30 in Hall B.
-observation events: 0 | lookup ran: 0
-```
+- **`Could not resolve authentication method`**: the key is not set in this terminal. Run the `export` line again.
+- **A `404` error that names a model**: `MODEL` is still set in this terminal from another framework's page, or your account cannot use that model. Run `unset MODEL`, or set it to a model you can use. **Not verified here.** This comes from the Claude API documentation, not from a run.
+- **A `400` error that mentions `thinking` blocks**: the saved turns still hold hidden reasoning. Check that `saved` uses `plain(...)`.
+- **`original request cannot be reconstructed`**: `saved` still holds the recorded request. Give it `step` and `inputs` only.
+- **`baseline` or `candidate` shows no answer**: the model asked for the tool again. A prompt replay makes one call and runs no tool. Run the file again.
+- **No `tool:` line appears**: the model answered without looking. Check the description and the instruction against steps 2 and 3.
 
-What this shows: both arms ran the `answer` call alone. `lookup ran: 0` means the tool did not run. You supplied the tool result yourself as the input, in `snapshot=`.
+## See the same edit in Studio
 
-Now workflow scope.
+![ContextPlay Studio with the one-tool museum workflow: the saved tool result, the edited instruction and both answers](screenshots/studio-museum-one-tool.png)
 
-```sh
-.venv-python/bin/python my-app/try_tools.py workflow
-```
-
-```text
-workflow  baseline   answer            Visitor information: Orbit opens at 10:30 in Hall B.
-workflow  candidate  answer            Today: Orbit opens at 10:30 in Hall B.
-observation events: 4 | lookup ran: 2
-```
-
-What this shows: the same two answers, and `lookup ran: 2`. In workflow scope the whole `run` function executes once in each arm, so the tool ran again in each arm: once for the baseline and once for the candidate. The four events are one `tool` and one `agent` for each arm.
-
-So the plain answer to "do tools run again in a workflow-scope replay?" is yes, with the SDK `Experiment`. It replaces the model calls and nothing else. Every tool your `workflow` function calls runs for real, once in each arm. That is harmless for a read from an in-memory catalog. It matters for a tool that sends, pays or writes. The [two-agent page](example-python-multi-agent.md) shows that case.
-
-## If something went wrong
-
-| Symptom | Likely cause | Fix |
-| --- | --- | --- |
-| `ModuleNotFoundError: No module named 'contextplay'` | The command used `python3` or another environment | Use `.venv-python/bin/python` exactly as written |
-| `ModuleNotFoundError: No module named 'show'` | `my-app/show.py` is missing, or a driver file was saved outside `my-app` | Save every file under `my-app/` with the name the page gives |
-| `IndexError: list index out of range` from a `try_` file | The word after the file name is missing | Add `observe`, `prompt` or `workflow` |
-
-The setup rows are on the [Plain Python page](example-python.md#if-something-went-wrong). More cases are in [Troubleshooting](troubleshooting.md).
-
-## What you learned
-
-- Wrap a tool call inside an agent block and its event names the agent as its parent.
-- Observation records that a tool ran, inside which agent, and whether it finished. It does not record the argument or the result.
-- A tool result is context. It arrives in the request as the input of the model call.
-- Prompt scope runs the model call with the tool result you supply. The tool does not run.
-- Workflow scope runs the whole workflow function once in each arm. The tool runs again each time.
-
-**Limit.** The model here is a stand-in function, so these comparisons prove that the edit reached the call and changed its request. They say nothing about the quality of a real model's answer. The SDK `Experiment` does not isolate tools: in workflow scope they run for real.
+Studio is ContextPlay's web interface, and it runs on your own machine. This is the same question and edit there, offline and with a scripted model. Studio runs its own copy of the workflow, not your Python file, so its call counts differ. [Open the museum workflows in Studio](studio-museum.md) shows how to get this screen.
 
 ## Next
 
-- Previous: [Retrieval: find a note, then answer from it](example-python-rag.md)
-- Next: [One agent with two tools](example-python-many-tools.md)
-- Back to the start: [Plain Python, end to end](example-python.md)
+- [Plain Python: one agent with several tools and reasoning](example-python-many-tools.md) compares whole runs, tool choices included.
+- [All five plain Python examples](example-python.md)
+- [Replay one call](replay-one-call.md)

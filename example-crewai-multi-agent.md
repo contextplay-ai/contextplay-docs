@@ -1,463 +1,253 @@
-# CrewAI with many agents: multiple agents with multiple tools
+# CrewAI: a team of agents with tools and reasoning
 
-**Do** · Intermediate · 15 minutes · Python 3.13 through uv · offline
+**Do** · Level 5 of 5 · 20 minutes · Python 3.11 to 3.13 (CrewAI does not support 3.14 or later), an Anthropic or OpenAI key · needs network
 
-The shop now runs a crew of two. A researcher checks shelf and price, then hands its findings to a writer, which checks the budget and writes `Buyer brief: ...`. The manager wants the writer to say `Approved order` instead. Can you change the writer alone, inside the whole crew, and see what each agent and tool did?
+"Two adults, one child, one backpack: when can we see Orbit, and what do we pay?" This time a team answers, and each agent reasons about its own part. A scout looks up the hall, the time and the bag rule. A cashier adds up the tickets. A host writes one reply from their notes.
 
-The app uses three synthetic lookups and a stand-in model. It runs offline on your machine, with no server and no model key.
+You want the reply to show how the price adds up: 12 + 12 + 5 = 29. The cashier works out the price, but the visitor only reads the host. If you change the cashier's instruction, does the change reach the visitor?
 
-## What you will do
+[![The scout and the cashier each read the question. The host reads the question and both answers, and writes one reply. The edited instruction goes to the cashier only](diagrams/example-agents-in-order.svg)](diagrams/example-agents-in-order.svg)
 
-- Run a two-agent crew and see **Buyer brief: Shelf count: 7 GX-42 kits. Unit price: 18.50 per GX-42 kit. Budget left: 400.00 this month.**
-- Observe it and see **agent=2, graph=1, model=5, task=2, tool=3**.
-- Compare an edit to the writer and see **Approved order: Shelf count: 7 GX-42 kits. Unit price: 18.50 per GX-42 kit. Budget left: 400.00 this month.**
-- Learn what a workflow comparison does with tools: **tool runs 6** for three tools and two arms.
+You write one file. The run shown below made 14 model calls. The agents decide which tools to use, so yours can make more or fewer. Each call is billed to your own key.
 
-## Before you begin
+## 1. Set up
 
-Finish the one-time setup in [CrewAI: Before you begin](example-crewai.md#before-you-begin) and work through [the many-tools page](example-crewai-many-tools.md) first. This page reuses its two tools.
+If you did another CrewAI level, keep its folder and terminal and go to step 2. After another framework, open a new terminal first.
 
-## The app
+CrewAI does not support Python 3.14 or later. If `python3 --version` prints 3.14 or higher, write `python3.13` in place of `python3` below.
 
-The last app is a crew of two. A researcher uses two tools and hands its findings to a writer, which uses a third tool of its own.
+```sh
+mkdir museum-crewai
+cd museum-crewai
+python3 -m venv .venv
+.venv/bin/python -m pip install contextplay==0.1.0 "crewai[anthropic]==1.15.52"
+export CREWAI_TRACING_ENABLED=false
+export ANTHROPIC_API_KEY="paste-your-key-here"
+```
 
-Save this as `my-app/crewai_team.py`.
+To use OpenAI, replace the last line with these two:
+
+```sh
+export OPENAI_API_KEY="paste-your-key-here"
+export MODEL="openai/gpt-6.3-astra"
+```
+
+The `CREWAI_TRACING_ENABLED` line turns off a question. Without it, CrewAI pauses on a first run and asks `View trace? [y/N]`.
+
+[Choose a model and set up your key](example-real-models.md) covers other models, cost and data retention.
+
+## 2. Write the tools and hand them out
+
+Create a file named `multi_agent.py`. Every Python block on this page goes into it, in order.
 
 ```python
-"""A researcher with two lookups hands findings to a writer with a budget lookup."""
-
-from __future__ import annotations
-
-import json
 import logging
 import os
-import re
 from typing import Any
 
-if __name__ == "__main__":
-    # CrewAI reads its telemetry opt-out before the application creates a crew.
-    os.environ["CREWAI_DISABLE_TELEMETRY"] = "true"
-    os.environ["CREWAI_TRACING_ENABLED"] = "false"
-
-from crewai import Agent, BaseLLM, Crew, Process, Task
+from crewai import LLM, Agent, BaseLLM, Crew, Task
 from crewai.tools import tool
 
+from contextplay import Edit, Experiment
 
-@tool("check_stock")
-def check_stock(sku: str) -> str:
-    """Read how many kits of a replacement part are on the shelf."""
-    if sku != "GX-42":
-        raise ValueError(f"Unknown part {sku!r}")
-    return f"Shelf count: 7 {sku} kits."
+EXHIBITS = {"orbit": "Orbit opens at 10:30 in Hall B."}
+PRICES = {"adult": "An adult ticket costs 12 euros.", "child": "A child ticket costs 5 euros."}
+BAGS = {"backpack": "Backpacks go in the free lockers by the main entrance."}
 
 
-@tool("check_price")
-def check_price(sku: str) -> str:
-    """Read the current price of one kit of a replacement part."""
-    if sku != "GX-42":
-        raise ValueError(f"Unknown part {sku!r}")
-    return f"Unit price: 18.50 per {sku} kit."
+@tool
+def get_exhibit(name: str) -> str:
+    """Return the opening time and hall of one exhibit."""
+    return EXHIBITS.get(name.lower(), "No exhibit has that name.")
 
 
-@tool("check_budget")
-def check_budget(month: str) -> str:
-    """Read what is left of the parts budget for a month."""
-    if month != "current":
-        raise ValueError(f"Unknown month {month!r}")
-    return "Budget left: 400.00 this month."
+@tool
+def get_bag_rule(bag: str) -> str:
+    """Return the museum rule for one kind of bag, such as backpack."""
+    return BAGS.get(bag.lower(), "Small bags may stay with you.")
 
 
-def action(name: str, **arguments: str) -> str:
-    """Write the text a model uses to ask CrewAI to run a tool."""
-    return f"Thought: I need {name}.\nAction: {name}\nAction Input: {json.dumps(arguments)}"
+@tool
+def get_ticket_price(visitor: str) -> str:
+    """Return the ticket price for one visitor type: adult or child."""
+    return PRICES.get(visitor.lower(), "Use adult or child.")
 
 
-class OfflineModel(BaseLLM):
-    """Answer the task from its actual CrewAI message history."""
-
-    def call(self, messages: str | list[dict[str, Any]], **kwargs: Any) -> str:
-        """Play the researcher or the writer, one model turn at a time."""
-        text = messages if isinstance(messages, str) else "\n".join(
-            item["content"] for item in messages if isinstance(item.get("content"), str)
-        )
-        if "[Research]" in text:
-            sku = re.search(r"^Part SKU: (.+)$", text, re.MULTILINE)
-            if not sku:
-                raise ValueError("The task requires a part SKU.")
-            stock = re.search(r"^Observation: (Shelf count: .+)$", text, re.MULTILINE)
-            price = re.search(r"^Observation: (Unit price: .+)$", text, re.MULTILINE)
-            if not stock:
-                return action("check_stock", sku=sku[1])
-            if not price:
-                return action("check_price", sku=sku[1])
-            return f"Final Answer: {stock[1]} {price[1]}"
-        findings = re.search(r"^Shelf count: .+$", text, re.MULTILINE)
-        if not findings:
-            raise ValueError("CrewAI did not pass the research to the writer.")
-        funds = re.search(r"^Observation: (Budget left: .+)$", text, re.MULTILINE)
-        if not funds:
-            return action("check_budget", month="current")
-        return f"Final Answer: Buyer brief: {findings[0]} {funds[1]}"
+@tool
+def add_up(prices: list[int]) -> int:
+    """Add a list of ticket prices in euros."""
+    return sum(prices)
 
 
-def run() -> str:
-    """Run the native CrewAI workflow with its local model."""
-    model = OfflineModel(model="offline-repair-model")
-    researcher = Agent(
-        role="Researcher", goal="Check shelf and price data", backstory="You source parts for a repair shop.",
-        llm=model, allow_delegation=False, max_iter=6, max_retry_limit=0,
-    )
-    writer = Agent(
-        role="Writer", goal="Write concise repair shop purchase notes", backstory="You order spare parts.",
-        llm=model, allow_delegation=False, max_iter=6, max_retry_limit=0,
-    )
-    research = Task(
-        name="research", description="[Research] Check stock and price.\nPart SKU: {sku}",
-        expected_output="Two facts on one line.", agent=researcher, tools=[check_stock, check_price],
-    )
-    write = Task(
-        name="write", description="[Write] Check the budget, then draft a brief from the preceding task.",
-        expected_output="A one-line buyer brief.", agent=writer, context=[research], tools=[check_budget],
-    )
-    crew = Crew(
-        agents=[researcher, writer], tasks=[research, write], process=Process.sequential, tracing=False,
-        verbose=False, cache=False, memory=False, planning=False, share_crew=False,
-    )
-    return crew.kickoff(inputs={"sku": "GX-42"}).raw
-
-
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-    logging.info("%s", run())
+TOOLS = {"scout": [get_exhibit, get_bag_rule], "cashier": [get_ticket_price, add_up]}
 ```
 
-## Step by step
+`TOOLS` gives each agent its own tools. The host has none: it only writes.
 
-1. There are two `Agent` objects, a researcher and a writer, and two `Task` objects, one for each.
-2. The `research` task has `tools=[check_stock, check_price]`. The `write` task has `tools=[check_budget]`. In this crew each task offers only its own tools to its agent.
-3. `context=[research]` on the `write` task tells CrewAI to put the output of the `research` task into the writer's prompt. Passing one agent's output to the next is called a [handoff](glossary.md#core-ideas). Here task context carries the handoff.
-4. `Process.sequential` runs `research` first and `write` second.
-5. One `OfflineModel` serves both agents. It tells the tasks apart by the markers `[Research]` and `[Write]` in the task descriptions.
-6. As researcher it chains the two lookups and reports both sentences. As writer it finds the researcher's line that starts with `Shelf count:`, asks for the budget, and writes the brief.
-7. `action(name, **arguments)` accepts any arguments, because `check_budget` takes a month and the other tools take a part number.
-
-## Where ContextPlay comes in
-
-Save this as `my-app/crewai_team_cp.py`. Every added or changed line ends with `# observe` or `# compare`.
+## 3. Write one instruction per agent
 
 ```python
-"""The CrewAI team example with ContextPlay: observe each call, then compare one edit."""
+logging.getLogger("crewai").setLevel(logging.ERROR)  # hide its notes about token counting
+name = os.environ.get("MODEL", "anthropic/claude-opus-5-6")
+# Both settings are for OpenAI: GPT-6 needs its Responses API for tools. Claude ignores them.
+llm = LLM(model=name, api="responses", reasoning_effort="medium")
 
-from __future__ import annotations
-
-import json
-import os
-import re
-from typing import Any
-
-# CrewAI reads its telemetry opt-out before the application creates a crew.
-os.environ["CREWAI_DISABLE_TELEMETRY"] = "true"
-os.environ["CREWAI_TRACING_ENABLED"] = "false"
-
-from crewai import Agent, BaseLLM, Crew, Process, Task
-from crewai.events.types.llm_events import LLMCallType  # observe
-from crewai.llms.base_llm import llm_call_context  # observe
-from crewai.tools import tool
-
-from contextplay import Edit, Experiment  # compare
-from contextplay.integrations import Observer  # observe
-from contextplay.integrations.crewai import Listener, listen  # observe
-
-# compare: the approved context, one entry per model call ("step").
 RELEASE = {
-    "research": {"instruction": "Findings"},
-    "write": {"instruction": "Buyer brief"},
+    "scout": {"instruction": "Look up the time, the hall and the bag rule. Use two sentences."},
+    "cashier": {"instruction": "Look up each ticket price and add them up. Use one sentence."},
+    "host": {"instruction": "Write one friendly reply from the notes. Leave no fact out."},
 }
-TOOL_RUNS: list[str] = []  # counts real tool executions for this page
-EVENTS: list[dict[str, Any]] = []  # observe: every event lands here
+```
+
+`RELEASE` tells ContextPlay which instructions it may change. With three entries, you can edit one agent and leave the other two alone.
+
+`reasoning_effort` sets how much each agent reasons before it calls a tool or answers, for OpenAI models. CrewAI does not send it to Claude, which reasons at its own default.
+
+## 4. Connect ContextPlay
+
+```python
+def render(step, recipe, inputs):
+    system, *turns = inputs["messages"]
+    system["content"] += "\n\n" + recipe["instruction"]
+    return {"messages": [system, *turns], "tools": inputs["tools"]}
 
 
-class Sink:  # observe
-    """Keep events in a list in this process."""
+def infer(step, request):
+    return llm.call(request["messages"], tools=request["tools"])
+```
 
-    def offer(self, event: dict[str, Any]) -> bool:
-        EVENTS.append(event)
+- `render` builds the request from one agent's instruction and what CrewAI prepared for that agent: the conversation so far and its tools. `recipe` holds that agent's instruction, current or edited. The first message is CrewAI's own description of the agent. `render` adds the instruction to the end of it.
+- `infer` sends the request. It is the only place in this file that calls the model.
+
+Both receive `step`, the name of the agent that is asking.
+
+## 5. Pass CrewAI's model calls to ContextPlay
+
+```python
+class ThroughContextPlay(BaseLLM):
+    """The model that CrewAI sees. It hands every call to ContextPlay."""
+
+    step: str
+    invoke: Any
+    context_window_size: int = 200_000  # without it CrewAI assumes 4096 and cuts long tool results
+
+    def supports_function_calling(self):  # without it CrewAI describes tools in the prompt text
         return True
 
-
-OBSERVER = Observer(Sink())  # observe
-
-
-@tool("check_stock")
-def check_stock(sku: str) -> str:
-    """Read how many kits of a replacement part are on the shelf."""
-    if sku != "GX-42":
-        raise ValueError(f"Unknown part {sku!r}")
-    TOOL_RUNS.append("check_stock")
-    return f"Shelf count: 7 {sku} kits."
-
-
-@tool("check_price")
-def check_price(sku: str) -> str:
-    """Read the current price of one kit of a replacement part."""
-    if sku != "GX-42":
-        raise ValueError(f"Unknown part {sku!r}")
-    TOOL_RUNS.append("check_price")
-    return f"Unit price: 18.50 per {sku} kit."
-
-
-@tool("check_budget")
-def check_budget(month: str) -> str:
-    """Read what is left of the parts budget for a month."""
-    if month != "current":
-        raise ValueError(f"Unknown month {month!r}")
-    TOOL_RUNS.append("check_budget")
-    return "Budget left: 400.00 this month."
-
-
-def action(name: str, **arguments: str) -> str:
-    """Write the text a model uses to ask CrewAI to run a tool."""
-    return f"Thought: I need {name}.\nAction: {name}\nAction Input: {json.dumps(arguments)}"
-
-
-def render(step: str, recipe: dict[str, Any], inputs: str) -> dict[str, str]:  # compare
-    """Build the request for one call from its recipe and its input."""
-    return {"instruction": recipe["instruction"], "text": inputs}
-
-
-def infer(step: str, request: dict[str, str]) -> str:  # compare
-    """The stand-in model. The researcher reports facts. The writer adds a heading."""
-    if step == "research":
-        return request["text"]
-    return f'{request["instruction"]}: {request["text"]}'
-
-
-class OfflineModel(BaseLLM):
-    """Answer the task from its actual CrewAI message history."""
-
-    invoke: Any = None  # compare: supplied by the experiment
-
-    def call(self, messages: str | list[dict[str, Any]], **kwargs: Any) -> str:
-        """Report the model call on CrewAI's event bus around the real work."""
-        task, agent = kwargs.get("from_task"), kwargs.get("from_agent")
-        with llm_call_context():  # observe
-            self._emit_call_started_event(messages, from_task=task, from_agent=agent)  # observe
-            answer = self.reply(messages)
-            self._emit_call_completed_event(answer, LLMCallType.LLM_CALL, task, agent, messages)  # observe
-            return answer
-
-    def reply(self, messages: str | list[dict[str, Any]]) -> str:
-        """Play the researcher or the writer, one model turn at a time."""
-        text = messages if isinstance(messages, str) else "\n".join(
-            item["content"] for item in messages if isinstance(item.get("content"), str)
-        )
-        if "[Research]" in text:
-            sku = re.search(r"^Part SKU: (.+)$", text, re.MULTILINE)
-            if not sku:
-                raise ValueError("The task requires a part SKU.")
-            stock = re.search(r"^Observation: (Shelf count: .+)$", text, re.MULTILINE)
-            price = re.search(r"^Observation: (Unit price: .+)$", text, re.MULTILINE)
-            if not stock:
-                return action("check_stock", sku=sku[1])
-            if not price:
-                return action("check_price", sku=sku[1])
-            return "Final Answer: " + self.invoke("research", f"{stock[1]} {price[1]}")  # compare
-        findings = re.search(r"^Shelf count: .+$", text, re.MULTILINE)
-        if not findings:
-            raise ValueError("CrewAI did not pass the research to the writer.")
-        funds = re.search(r"^Observation: (Budget left: .+)$", text, re.MULTILINE)
-        if not funds:
-            return action("check_budget", month="current")
-        return "Final Answer: " + self.invoke("write", f"{findings[0]} {funds[1]}")  # compare
-
-
-def workflow(entry: str, invoke: Any) -> str:  # compare: was run()
-    """Run the native CrewAI workflow. Every answer goes through invoke."""
-    model = OfflineModel(model="offline-repair-model", invoke=invoke)
-    researcher = Agent(
-        role="Researcher", goal="Check shelf and price data", backstory="You source parts for a repair shop.",
-        llm=model, allow_delegation=False, max_iter=6, max_retry_limit=0,
-    )
-    writer = Agent(
-        role="Writer", goal="Write concise repair shop purchase notes", backstory="You order spare parts.",
-        llm=model, allow_delegation=False, max_iter=6, max_retry_limit=0,
-    )
-    research = Task(
-        name="research", description="[Research] Check stock and price.\nPart SKU: {sku}",
-        expected_output="Two facts on one line.", agent=researcher, tools=[check_stock, check_price],
-    )
-    write = Task(
-        name="write", description="[Write] Check the budget, then draft a brief from the preceding task.",
-        expected_output="A one-line buyer brief.", agent=writer, context=[research], tools=[check_budget],
-    )
-    crew = Crew(
-        agents=[researcher, writer], tasks=[research, write], process=Process.sequential, tracing=False,
-        verbose=False, cache=False, memory=False, planning=False, share_crew=False,
-    )
-    with OBSERVER.run() as run_id:  # observe: one run ID per arm
-        listener = Listener(OBSERVER, run_id, [crew, research, write, researcher, writer, model])  # observe
-        with listen(listener):  # observe
-            return crew.kickoff(inputs={"sku": entry}).raw
-
-
-if __name__ == "__main__":
-    experiment = Experiment(RELEASE, render, infer, workflow)
-    edit = Edit("write", "instruction", "Approved order")
-    saved = "Shelf count: 7 GX-42 kits. Unit price: 18.50 per GX-42 kit. Budget left: 400.00 this month."
-    prompt = experiment.run("prompt", edit, snapshot={"step": "write", "inputs": saved}, compare=True)
-    print("after prompt scope: events", len(EVENTS), "tool runs", len(TOOL_RUNS))
-    full = experiment.run("workflow", edit, entry="GX-42", compare=True)
-    print("after workflow scope: events", len(EVENTS), "tool runs", len(TOOL_RUNS))
-    for scope, arms in (("prompt", prompt), ("workflow", full)):
-        for arm, data in arms.items():
-            steps = [call["step"] for call in data["calls"]]
-            print(f"{scope:8} {arm:9} {steps} -> {data['result']}")
-    print("events in the workflow baseline arm:")
-    for event in EVENTS:
-        if event["run_id"] == EVENTS[0]["run_id"]:
-            name = event["path"][-1:] if event["kind"] in ("tool", "read") else []
-            print(" ", event["kind"], event["status"], *name)
+    def call(self, messages, tools=None, **_):
+        return self.invoke(self.step, {"messages": messages, "tools": tools})
 ```
 
-Three things differ from the single-agent examples.
+CrewAI calls the model itself, somewhere inside `kickoff`. You have no line to change there, so you give CrewAI this small class. CrewAI takes it for a model and runs `call` for every request. `call` hands the messages and tools to `invoke`, the function ContextPlay gives to `workflow`. ContextPlay saves them, calls your `render` and `infer`, saves the answer and returns it to CrewAI.
 
-| Line | What it does |
-| --- | --- |
-| `Listener(OBSERVER, run_id, [crew, research, write, researcher, writer, model])` | The list now names both tasks and both agents. A task that is missing from the list is not recorded |
-| `RELEASE` with `research` and `write` | Two steps, one per agent's answering turn |
-| `self.invoke("research", ...)` and `self.invoke("write", ...)` | Each agent's answering turn goes through the experiment under its own step name |
+The two settings tell CrewAI that this model reads long inputs and can ask for tools.
 
-There is still one `listen` block around the one `kickoff`. A crew has one event bus subscription, however many agents it has.
+## 6. Build the agents
 
-## Run it
+```python
+def make_agent(step, goal, invoke):
+    return Agent(
+        role=f"Museum {step}",
+        goal=goal,
+        backstory="You work at the front desk.",
+        tools=TOOLS.get(step, []),
+        llm=ThroughContextPlay(model=llm.model, step=step, invoke=invoke),
+    )
+```
+
+The three agents share this function. `llm=ThroughContextPlay(...)` is the ContextPlay line. It stands where `llm=llm` would be, and it saves each call under the agent's own name. CrewAI requires a `model` name here, but the `llm` in `infer` decides which model answers.
+
+## 7. Connect the team
+
+```python
+def workflow(question, invoke):
+    scout = make_agent("scout", "Find the facts the visitor needs", invoke)
+    cashier = make_agent("cashier", "Work out what the visitor pays", invoke)
+    host = make_agent("host", "Answer the visitor's question", invoke)
+
+    facts = Task(description=question, expected_output="The facts", agent=scout)
+    price = Task(description=question, expected_output="The price", agent=cashier, context=[])
+    reply = Task(
+        description=question,
+        expected_output="A reply to the visitor",
+        agent=host,
+        context=[facts, price],
+    )
+    return Crew(agents=[scout, cashier, host], tasks=[facts, price, reply]).kickoff().raw
+```
+
+The crew works through the tasks in order. `context` lists the earlier tasks whose answers a task may read:
+
+- `context=[]` keeps the scout's notes away from the cashier. Without it, CrewAI hands over the answers of all earlier tasks.
+- `context=[facts, price]` gives the host both answers. It gets the final text only, not the tool calls or the reasoning.
+
+This is the handoff: the host knows the price only through the cashier's sentence.
+
+## 8. Edit one agent and compare two whole runs
+
+```python
+question = "Two adults, one child, one backpack: when can we see Orbit, and what do we pay?"
+edit = Edit("cashier", "instruction", RELEASE["cashier"]["instruction"] + " Show the sum.")
+experiment = Experiment(RELEASE, render, infer, workflow)
+for arm, run in experiment.run("workflow", edit, entry=question, compare=True).items():
+    print(f"{arm}: {len(run['calls'])} model calls")
+    for step in RELEASE:
+        last = [call for call in run["calls"] if call["step"] == step][-1]
+        print(f"  {step:8}{last['response']}")
+```
+
+`"workflow"` runs the whole team from the question, twice: `baseline` uses your three instructions, and `candidate` changes the cashier's only. The loop prints the last thing each agent said.
+
+Run the file:
 
 ```sh
-.venv-crewai/bin/python my-app/crewai_team.py
+.venv/bin/python multi_agent.py
 ```
 
 ```text
-Buyer brief: Shelf count: 7 GX-42 kits. Unit price: 18.50 per GX-42 kit. Budget left: 400.00 this month.
+baseline: 7 model calls
+  scout   Orbit opens at 10:30 in Hall B. Backpacks go in a locker.
+  cashier You pay 29 euros.
+  host    Orbit opens at 10:30 in Hall B. You pay 29 euros. Backpacks go in a locker.
+candidate: 7 model calls
+  scout   Orbit opens at 10:30 in Hall B. Backpacks go in a locker.
+  cashier You pay 12 + 12 + 5 = 29 euros.
+  host    Orbit opens at 10:30 in Hall B. You pay 12 + 12 + 5 = 29 euros. Backpacks go in a locker.
 ```
 
-What this shows. The brief contains three facts from three tools. The first two crossed from the researcher to the writer through task context.
+This output comes from a scripted test model, so your calls and wording will differ. **Check** the `cashier` lines first: only `candidate` shows the sum. Then read the `host` lines to see whether the sum reached the visitor.
 
-### Observe the team app
+## What happened
 
-```sh
-.venv-crewai/bin/python scripts/observe.py crewai my-app/crewai_team.py
-```
-
-```text
-ContextPlay crewai · complete · agent=2, graph=1, model=5, task=2, tool=3 · dropped=0 · run <run id>
-```
-
-What this shows. `graph=1` is the crew. `task=2` and `agent=2` are the two tasks and the agent that worked on each. `model=5` is three researcher turns and two writer turns. `tool=3` is one run of each tool.
-
-## Try one edit
-
-The edit changes the writer's instruction from `Buyer brief` to `Approved order`. The researcher's step is left alone. The file runs the edit in prompt scope and then in workflow scope, each with a baseline arm beside a candidate arm.
-
-```sh
-.venv-crewai/bin/python my-app/crewai_team_cp.py
-```
-
-```text
-after prompt scope: events 0 tool runs 0
-after workflow scope: events 52 tool runs 6
-prompt   baseline  ['write'] -> Buyer brief: Shelf count: 7 GX-42 kits. Unit price: 18.50 per GX-42 kit. Budget left: 400.00 this month.
-prompt   candidate ['write'] -> Approved order: Shelf count: 7 GX-42 kits. Unit price: 18.50 per GX-42 kit. Budget left: 400.00 this month.
-workflow baseline  ['research', 'write'] -> Buyer brief: Shelf count: 7 GX-42 kits. Unit price: 18.50 per GX-42 kit. Budget left: 400.00 this month.
-workflow candidate ['research', 'write'] -> Approved order: Shelf count: 7 GX-42 kits. Unit price: 18.50 per GX-42 kit. Budget left: 400.00 this month.
-events in the workflow baseline arm:
-  graph attempted
-  task attempted
-  agent attempted
-  model attempted
-  model unknown
-  tool attempted check_stock
-  tool complete check_stock
-  model attempted
-  model unknown
-  tool attempted check_price
-  tool complete check_price
-  model attempted
-  model unknown
-  agent complete
-  task complete
-  task attempted
-  agent attempted
-  model attempted
-  model unknown
-  tool attempted check_budget
-  tool complete check_budget
-  model attempted
-  model unknown
-  agent complete
-  task complete
-  graph complete
-```
-
-What this shows.
-
-- Prompt scope ran `['write']` alone. Its saved input is the text the writer's answering turn received: the findings plus the budget sentence. No crew started, no tool ran and no event was recorded.
-- Workflow scope ran `['research', 'write']` in each arm. The researcher ran before the edited writer, so the candidate answer is built from findings produced in that same arm.
-- Workflow scope ran 6 tools: three tools in each of two arms. Every tool of every task runs again in every arm.
-- Workflow scope recorded 52 events, 26 per arm.
-
-The 26 events of one arm follow the crew's order of work.
-
-| Events | Meaning |
-| --- | --- |
-| Line 1 | The crew starts |
-| Lines 2 to 15 | The `research` task: task and agent start, three model turns with `check_stock` and `check_price` between them, agent and task finish |
-| Lines 16 to 25 | The `write` task: task and agent start, two model turns with `check_budget` between them, agent and task finish |
-| Line 26 | The crew finishes |
-
-The two scopes answer different questions. Prompt scope shows what the writer does with a known input, at the cost of one model call per arm. Workflow scope shows the edit inside the whole crew, at the cost of five model calls and three tool runs per arm.
-
-### Try your own wording
-
-Try a different edit on the crew without changing any file. This runs workflow scope only.
-
-```sh
-.venv-crewai/bin/python -P -c "
-import sys; sys.path.insert(0, 'my-app')
-import crewai_team_cp as app
-from contextplay import Edit, Experiment
-experiment = Experiment(app.RELEASE, app.render, app.infer, app.workflow)
-arms = experiment.run('workflow', Edit('write', 'instruction', 'Hold for review'), entry='GX-42', compare=True)
-for arm, data in arms.items():
-    print(arm, '->', data['result'])"
-```
-
-```text
-baseline -> Buyer brief: Shelf count: 7 GX-42 kits. Unit price: 18.50 per GX-42 kit. Budget left: 400.00 this month.
-candidate -> Hold for review: Shelf count: 7 GX-42 kits. Unit price: 18.50 per GX-42 kit. Budget left: 400.00 this month.
-```
-
-Only the candidate changes. `RELEASE` in the file still says `Buyer brief`.
-
-## If something went wrong
-
-| Symptom | Likely cause | Fix |
+| Agent | Instruction in `candidate` | Its last message |
 | --- | --- | --- |
-| Events for one task are missing | The task is not in the `Listener` list | Name every task and every agent in the list, as `workflow` does |
-| An error that says `CrewAI did not pass the research to the writer.` | The `write` task lost `context=[research]`, so the findings never reached the writer | Keep `context=[research]` on the `write` task |
-| `ValueError: wrong selected step` | In prompt scope, the `snapshot` step differs from the edited step | Give the same step name in `snapshot` and in `Edit` |
+| Scout | Unchanged | Unchanged |
+| Cashier | Edited | Now shows the sum |
+| Host | Unchanged | Now shows the sum, because it reads the cashier's note |
 
-Install and import errors are in [CrewAI: If something went wrong](example-crewai.md#if-something-went-wrong).
+You edited one agent and saw the effect on another one.
 
-## What you learned
+If a live host drops the sum, test a second edit. One run tests one edit, so first write `Show the sum.` into the cashier's text in `RELEASE`. Then change both `"cashier"` names in the `Edit` line to `"host"`, and `Show the sum.` to `Keep the sum.`
 
-- A crew with two agents runs two tasks in order. `context=[research]` carries the researcher's output to the writer as a handoff.
-- One `Listener` and one `listen` block cover the whole crew, as long as its list names every task and agent.
-- Each agent's answering turn is its own step in `RELEASE`, so you can edit the writer and leave the researcher alone.
-- Prompt scope runs the writer alone from a saved input. Workflow scope runs both agents and every tool again in each arm: **tool runs 6** for three tools and two arms.
+**Limit.** A live model can change the scout's words too, although nobody edited it. Compare the facts, not the exact words, and run the comparison a few times before you decide.
 
-**Limit.** Every model on this page is a deterministic stand-in. The comparison proves which request each call received and that only the edited field changed. It says nothing about how a real model would answer.
+Every tool really runs, both times. Before you compare a team that sends mail or takes payments, swap those tools for test versions.
+
+## If it does not match
+
+- **`ANTHROPIC_API_KEY is required for model 'claude-opus-5-6' but is not set`**: the key is not set in this terminal. Run the `export` lines again. You do not need the `.env` file that the message suggests.
+- **`OPENAI_API_KEY is required for model`**: with Claude, `MODEL` is left over from another framework, so run `unset MODEL`. With OpenAI, the key is not set.
+- **The host leaves out a fact**: print `run["calls"][-1]["request"]` and check that the notes contain it. If they do not, look at the agent before it.
+- **`unknown step or field`**: the first two arguments of `Edit` must be names from `RELEASE`, such as `"cashier"` and `"instruction"`.
+
+## See the same edit in Studio
+
+![ContextPlay Studio with the three-agent museum workflow: the scout, cashier and host, and both replies](screenshots/studio-museum-multi-agent.png)
+
+Studio is ContextPlay's web interface, and it runs on your own machine. This is the same question and edit there, offline and with a scripted model. Studio runs its own copy of the workflow, not your Python file, so its call counts differ. [Open the museum workflows in Studio](studio-museum.md) shows how to get this screen.
 
 ## Next
 
-- Previous: [Single agent with multiple tools](example-crewai-many-tools.md)
-- Next: [Replay the repository's chain with the launcher](example-crewai-launcher.md)
-- Back to [CrewAI: five examples](example-crewai.md)
+- [Use ContextPlay in your own app](your-own-app.md) applies these steps to code you already have.
+- [All five CrewAI examples](example-crewai.md)
+- [Replay a whole workflow](replay-workflow.md)

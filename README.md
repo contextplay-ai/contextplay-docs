@@ -2,32 +2,44 @@
 
 # ContextPlay handbook
 
-**Change the context. Keep the code.** Edit prompts and instructions at one call or across several workflow nodes. Compare outputs with a baseline, refine the context and release the version you approve without editing application code.
+**Change the context. Keep the code.** You have an idea for a better instruction in your AI app. ContextPlay runs the app with the old and the new one and shows you both answers. Your app keeps the instruction it has until you decide.
 
-[Interactive walkthrough](https://contextplay-ai.github.io/contextplay/docs/) · [Local preview and contributions](CONTRIBUTING.md) · [Start the studio](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/README.md#run-locally) · [Example library](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/examples/standalone.md) · [Operations](https://github.com/contextplay-ai/contextplay/blob/6a8aa809229f64531c3f832197d6ed4e62192f41/ops/RUNBOOK.md)
+**New here?** Open [lesson 1](https://contextplay-ai.github.io/contextplay/docs/). It runs in your browser, takes five minutes and needs no key.
 
-## Start here
+## What do you want to do?
 
-New to ContextPlay? Open [lesson 1: try one edit in your browser](https://contextplay-ai.github.io/contextplay/docs/). You change one instruction of a small museum help desk app and read the original answer beside the new one. Nothing to install, synthetic data, no account and no model key.
-
-Then follow [Learn](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/README.md) in order.
-
-## The four shelves
-
-Every page sits on one shelf, and its first line says which.
-
-| Shelf | Open it when | Start at |
+| You want to | Open | You need |
 | --- | --- | --- |
-| Learn | You are new. Short lessons, taken in order | [Learn](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/README.md) |
-| Do | You have a task. One task per page | [Do](do.md) |
-| Look up | You need a word, a command or the fix for an error | [Look up](look-up.md) |
-| Internals | You build or operate ContextPlay itself | [Internals](advanced-reference.md) |
+| Build a small app and compare two instructions | [Examples](examples-index.md) | 10 to 20 minutes, an Anthropic or OpenAI key |
+| Add ContextPlay to the app you already have | [Use ContextPlay in your own app](your-own-app.md) | 15 minutes, an Anthropic key |
+| See the example apps in the browser | [Open the museum workflows in Studio](studio-museum.md) | 15 minutes, Rust and Python, no key |
 
-## Most used
+## Examples in your framework
 
-| You want to | Open |
+[LangGraph](example-langgraph.md) · [LangChain](example-langchain.md) · [Deep Agents](example-deepagents.md) · [Google ADK](example-adk.md) · [CrewAI](example-crewai.md) · [plain Python](example-python.md) · [Node.js](example-node.md)
+
+Each has five levels: one prompt, your documents (RAG), one tool, several tools, and a team of agents. Every page builds the whole app step by step and runs it on a real model.
+
+## What a comparison looks like
+
+[![One saved question goes to the current instruction and to the edited instruction, and gives a baseline answer and a candidate answer](diagrams/example-simple-prompt.svg)](diagrams/example-simple-prompt.svg)
+
+A visitor asks the museum help desk, "When does Orbit open?" You want the answer to start with "Today:".
+
+| Run | The instruction ends with | Answer |
+| --- | --- | --- |
+| Baseline, what you have now | `Reply in one sentence.` | Orbit opens at 10:30 in Hall B. |
+| Candidate, with your edit | `Reply in one sentence. Start with 'Today:'.` | Today: Orbit opens at 10:30 in Hall B. |
+
+These answers come from a scripted test model. A live model may word them differently.
+
+## Everything else
+
+| Shelf | What is on it |
 | --- | --- |
-| Add ContextPlay to the app you already have | [Your own app](your-own-app.md) |
-| See the five workflows in your framework | [Examples index](examples-index.md) |
-| Look up a term | [Glossary](glossary.md) |
-| Fix an error | [Troubleshooting](troubleshooting.md) |
+| [Learn](https://github.com/contextplay-ai/contextplay-tutorials/blob/main/start/README.md) | Lessons in order, for your first hour |
+| [Do](do.md) | One task per page, such as testing or releasing an edit |
+| [Look up](look-up.md) | Words, commands, settings and errors |
+| [Internals](advanced-reference.md) | How ContextPlay is built and operated |
+
+To preview or change this handbook, read [Contributing](CONTRIBUTING.md).

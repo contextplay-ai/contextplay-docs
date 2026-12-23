@@ -1,38 +1,83 @@
 # Install ContextPlay 0.1.0
 
-**Look up** · Reference · [All shelves](README.md)
+**Look up** · Reference · packages, install commands and checks
 
-Choose the package for your application. The SDKs can compare local functions without a running server or a model key.
+Which package do you need? Pick a row, then run the lines in its section.
 
-| Package | Install | Getting started |
+| You want to | Package | Where it is published |
 | --- | --- | --- |
-| [Python SDK](https://pypi.org/project/contextplay/0.1.0/) | `python -m pip install contextplay==0.1.0` | [Run a prompt comparison](https://github.com/contextplay-ai/contextplay/blob/main/sdk/python/README.md) |
-| [Node.js SDK](https://www.npmjs.com/package/contextplay) | `npm install contextplay@0.1.0` | [Try both scopes](https://github.com/contextplay-ai/contextplay/blob/main/sdk/typescript/README.md) |
-| [Rust planner](https://crates.io/crates/contextplay-plan) | `cargo add contextplay-plan@=0.1.0` | [Planner and renderer](https://github.com/contextplay-ai/contextplay/tree/main/crates/contextplay-plan) |
-| [Studio and CLI](https://crates.io/crates/contextplay) | `cargo install --locked contextplay --version 0.1.0` | Create a local workspace below. |
+| Compare prompts in a Python app | [Python SDK](#python-sdk) | [PyPI](https://pypi.org/project/contextplay/0.1.0/) |
+| Compare prompts in a Node.js app | [Node.js SDK](#nodejs-sdk) | [npm](https://www.npmjs.com/package/contextplay) |
+| Work in a terminal or in the browser | [Command line and Studio](#command-line-and-studio) | [crates.io](https://crates.io/crates/contextplay) |
+| Build the planner into a Rust program | [Rust planner](#rust-planner) | [crates.io](https://crates.io/crates/contextplay-plan) |
 
-The CLI and Studio use the same Cargo package. Add the planner crate to a Rust project when embedding the planner directly. See the [SDK source installation](https://github.com/contextplay-ai/contextplay/blob/main/sdk/typescript/README.md#install-from-source) for work on the Node.js SDK.
+Both SDKs can compare local functions without a running server or a model key.
 
-### Start the installed studio
+## Python SDK
 
-Use Linux or macOS with a C toolchain, Rust 1.89+ and Python 3.11+. After installing the CLI, create a fresh directory. Run `init` before creating the virtual environment. It only writes into an empty directory.
+You need Python 3.11 or later. Run this in your project folder:
 
 ```sh
-unset CONTEXTPLAY_URL CONTEXTPLAY_CONFIG CONTEXTPLAY_TOKEN
-mkdir contextplay-demo && cd contextplay-demo
-contextplay init
 python3 -m venv .venv
-.venv/bin/python -m pip install 'contextplay[worker]==0.1.0'
-contextplay replay
-contextplay replay --mode workflow --compare
-contextplay serve
+.venv/bin/python -m pip install contextplay==0.1.0
+.venv/bin/python -c 'from importlib.metadata import version; print(version("contextplay"))'
 ```
 
-The isolated trace contains `title`. The workflow trace contains `outline`, `title` and `layout`. Open [localhost:8417](http://127.0.0.1:8417) to inspect the runs. Keep this version on trusted synthetic workloads. Customer data, untrusted code and paid team releases need separate qualification.
+```text
+0.1.0
+```
+
+Next, [use ContextPlay in your own app](your-own-app.md). [Install only the Python integration you use](python-install.md) lists the optional add-ons for LangGraph, LangChain, Deep Agents, Google ADK and CrewAI.
+
+## Node.js SDK
+
+You need Node.js 20 or later. Run this in your project folder:
+
+```sh
+npm install contextplay@0.1.0
+node --input-type=module -e 'import { Experiment } from "contextplay"; console.log(Experiment.name)'
+```
+
+```text
+Experiment
+```
+
+[Node.js examples](example-node.md) builds small apps with it. To work on the SDK itself, [install it from source](https://github.com/contextplay-ai/contextplay/blob/main/sdk/typescript/README.md#install-from-source).
+
+## Command line and Studio
+
+One Cargo package holds the `contextplay` command and Studio, its browser view. You need Linux or macOS, a C toolchain, [Rust](https://www.rust-lang.org/tools/install) 1.89 or later with Cargo, and Python 3.11 or later.
+
+```sh
+cargo install --locked contextplay --version 0.1.0
+contextplay --version
+```
+
+```text
+contextplay 0.1.0
+```
+
+[Create a workspace](cli-workspace.md) is your first step in the terminal.
+
+### Start the installed Studio
+
+Studio shows a workspace in your browser. [Tour Studio](studio.md) creates a workspace, starts Studio and opens the right page.
+
+**Limit.** Keep this version on trusted synthetic workloads. Customer data, untrusted code and paid team releases need separate qualification.
+
+## Rust planner
+
+The planner is a library for programs that plan replays themselves. The `contextplay` command already contains it. Run this in your Rust project:
+
+```sh
+cargo add contextplay-plan@=0.1.0
+```
+
+[Rust replay decisions](planner.md) explains what it decides. The optional [native packages](native-packages.md) bring it to Python and Node.js, with their own steps for each platform.
 
 ## Run the current workbench from source
 
-The Cargo command above installs the Studio bundled with release 0.1.0. To follow the current workbench guides before the next Studio release, clone the source and run the server from the checkout. The Python and Node.js SDKs can still be installed independently at 0.1.0.
+The Cargo package holds the Studio of release 0.1.0. The [Research walkthrough](platform-workbench.md) and the [Slides walkthrough](workbench.md) describe the current source. To follow them, run the server from a clone. You need Git, [uv](https://docs.astral.sh/uv/getting-started/installation/) and Rust.
 
 ```sh
 git clone --recurse-submodules https://github.com/contextplay-ai/contextplay.git
@@ -41,22 +86,14 @@ uv sync --locked
 cargo run --locked -- serve
 ```
 
-Open the [ContextPlay workbench](http://127.0.0.1:8417/) or go directly to [Slides Studio](http://127.0.0.1:8417/slides.html). See the [Research walkthrough](platform-workbench.md) and the [Slides walkthrough](workbench.md).
+Open `http://127.0.0.1:8417/` for the workbench, or `http://127.0.0.1:8417/slides.html` for Slides Studio.
 
-## Check your installation
+## If a check does not match
 
-Run the check for your installed package. A missing version can indicate that a different virtual environment or registry is active.
+An error or another version usually means that a different virtual environment, project folder or package registry is active. Run the lines of the section again, in the same folder and terminal.
 
-```sh
-python -c 'from importlib.metadata import version; print(version("contextplay"))'
-node --input-type=module -e 'import { Experiment } from "contextplay"; console.log(Experiment.name)'
-contextplay --version
-```
+## Next
 
-The Python version is `0.1.0`, Node prints `Experiment`, and the CLI reports `contextplay 0.1.0`. The built-in worker needs the [worker extra](python-install.md). The Rust planner is a separate library for applications that embed planning. The optional [native bindings](native-packages.md) have platform-specific installation steps.
-
-## Next steps
-
-- Copy one [framework workflow](https://github.com/contextplay-ai/contextplay-examples) and run it directly with its dependencies.
-- Follow the [prompt comparison](https://github.com/contextplay-ai/contextplay/blob/main/sdk/python/README.md) to change one field and check both arms.
-- Read the [deployment guide](deployment.md) before starting a shared pilot. Review [release verification](ci.md) separately from package installation.
+- [Examples](examples-index.md) builds a small app in your framework, step by step.
+- [Create a workspace and replay from the command line](cli-workspace.md)
+- [Private offline pilot deployment](deployment.md) before you start a shared pilot. [Continuous integration and release packages](ci.md) covers release checks.

@@ -1,267 +1,185 @@
-# Deep Agents example 4: a single agent with multiple tools
+# Deep Agents: one agent with several tools and reasoning
 
-**Do** · Intermediate · 20 minutes · Python 3.13 through uv · offline
+**Do** · Level 4 of 5 · 15 minutes · Python 3.11 or later, an Anthropic or OpenAI key · needs network
 
-The survey team asks when the North Pier gate may open. The agent reads the tide board, then feeds the time into a second tool that works out the gate window. It answers `North Pier: low tide at 06:40, gate window 06:10 to 07:10.` The team wants only the window. Can you change that without touching the tools?
+"Two adults, one child, one backpack: when can we see Orbit, and what do we pay?" The agent has to reason: which facts does it need, which tool has each one, and what is the total? Its answer forgets the backpack. You add a sentence: "Check the rule for any bag first." Does the agent now look it up?
 
-This page uses synthetic data and runs offline. You need no server and no model key.
+An edit like this can change which tools the agent picks. One saved call cannot show that, so you run the whole agent twice and compare the two runs.
 
-## What you will do
+[![The same question goes to the planner with the current instruction and to the planner with the edited instruction. Each one chooses its own tools and gives its own answer](diagrams/example-many-tools.svg)](diagrams/example-many-tools.svg)
 
-- Write a deep agent with two tools, where the second tool needs the first tool's result.
-- Add one `CaptureMiddleware` and read five events that show the agent's chain of decisions.
-- Compare an edit and see **North Pier: gate window 06:10 to 07:10.** beside the original.
-- See that workflow scope runs both tools in both arms.
+You write one file. The run shown below made seven model calls. The model decides which tools to use, so yours can make more or fewer. Each call is billed to your own key. Deep Agents also sends the definitions of its built-in tools with every call, about 10,000 characters.
 
-## Before you begin
+## 1. Set up
 
-Do the one-time setup in [Before you begin](example-deepagents.md#before-you-begin) on the Deep Agents page. You need `my-app/watch.py` and `my-app/standin.py`. Finish [3. One tool](example-deepagents-one-tool.md) first.
-
-## The app
-
-Here one agent has two tools and uses both in order. The second tool needs the first tool's result. The repository has no file for this shape, so you write one.
-
-Save this as `my-app/two_tools_agent.py`.
-
-```python
-"""One agent, two tools: read the tide, then work out the gate window from it."""
-
-from datetime import datetime, timedelta
-
-from deepagents import create_deep_agent
-from langchain_core.tools import tool
-
-from standin import ScriptedModel
-
-BOARD = {"North Pier": "low tide at 06:40"}
-
-
-@tool
-def read_tide_board(station: str) -> str:
-    """Read the low-tide time for a survey station."""
-    return BOARD[station]
-
-
-@tool
-def gate_window(low_tide: str) -> str:
-    """Work out when the survey gate may be open: 30 minutes each side of low tide."""
-    tide = datetime.strptime(low_tide, "%H:%M")
-    start, end = tide - timedelta(minutes=30), tide + timedelta(minutes=30)
-    return f"gate window {start:%H:%M} to {end:%H:%M}"
-
-
-def decide(request: str, results: list[str]):
-    """Pick the next tool from what is known so far."""
-    if not results:
-        return "read_tide_board", {"station": "North Pier"}
-    if len(results) == 1:
-        return "gate_window", {"low_tide": results[0][-5:]}
-    return None
-
-
-def answer(results: str) -> str:
-    """The stand-in's answer: both tool results in one sentence."""
-    return "North Pier: " + ", ".join(results.splitlines()) + "."
-
-
-def run(request: str = "When may the North Pier gate open?", answer=answer) -> str:
-    """Ask the agent a question that needs both tools."""
-    agent = create_deep_agent(
-        model=ScriptedModel(decide=decide, answer=answer),
-        tools=[read_tide_board, gate_window],
-        system_prompt="Report the tide and the gate window.",
-    )
-    result = agent.invoke({"messages": [("user", request)]})
-    return result["messages"][-1].text
-
-
-if __name__ == "__main__":
-    print(run(), flush=True)
-```
-
-## Step by step
-
-1. `read_tide_board` returns the low-tide reading for a station.
-2. `gate_window` takes a time and returns the window from 30 minutes before to 30 minutes after.
-3. `decide` is where the stand-in picks a tool. With no result it asks for the board. With one result it takes the last five characters, the time, and asks for the window. With two results it answers.
-4. `answer` joins both tool results into one sentence.
-5. `run` gives the agent both tools.
-
-## Where ContextPlay comes in
-
-Save this as `my-app/two_tools_observed.py`. It reuses the tools and rules from `two_tools_agent.py`. Three lines are added, marked `# added`.
-
-```python
-"""two_tools_agent.py with ContextPlay observation added."""
-
-from deepagents import create_deep_agent
-
-from contextplay.integrations.langchain import CaptureMiddleware
-
-from standin import ScriptedModel
-from two_tools_agent import answer, decide, gate_window, read_tide_board
-from watch import observer, show
-
-
-def run(request: str = "When may the North Pier gate open?", answer=answer) -> str:
-    """Ask the agent a question that needs both tools."""
-    agent = create_deep_agent(
-        model=ScriptedModel(decide=decide, answer=answer),
-        tools=[read_tide_board, gate_window],
-        system_prompt="Report the tide and the gate window.",
-        middleware=[CaptureMiddleware(observer, name="survey", framework="deepagents")],  # added
-    )
-    with observer.run():  # added
-        result = agent.invoke({"messages": [("user", request)]})
-    return result["messages"][-1].text
-
-
-if __name__ == "__main__":
-    print(run())
-    show()  # added
-```
-
-| Line | What it does |
-| --- | --- |
-| `middleware=[CaptureMiddleware(observer, name="survey", framework="deepagents")]` | Reports every model call and tool call of the agent under the name `survey`. |
-| `with observer.run():` | Groups the events into one run. |
-| `show()` | Prints them. |
-
-One `CaptureMiddleware` covers the whole agent, however many tools it has. You do not add anything per tool. The `answer=answer` parameter of `run` is the seam that [Try one edit](#try-one-edit) uses.
-
-## Run it
-
-### Run the app as it is
+If you did another Deep Agents level, keep its folder and terminal and go to step 2. After another framework, open a new terminal first.
 
 ```sh
-.venv-deepagents/bin/python my-app/two_tools_agent.py
+mkdir museum-deepagents
+cd museum-deepagents
+python3 -m venv .venv
+.venv/bin/python -m pip install contextplay==0.1.0 deepagents==0.7.53 \
+  langchain-anthropic==1.9.3 langchain-openai==1.8.11
+export ANTHROPIC_API_KEY="paste-your-key-here"
 ```
 
-```text
-North Pier: low tide at 06:40, gate window 06:10 to 07:10.
-```
-
-Three model calls ran: one to ask for each tool and one to answer. A real model chooses tools by reading their descriptions. This stand-in follows `decide`.
-
-### Run the observed copy
+To use OpenAI, replace the last line with these two:
 
 ```sh
-.venv-deepagents/bin/python my-app/two_tools_observed.py
+export OPENAI_API_KEY="paste-your-key-here"
+export MODEL="openai:gpt-6.3-astra"
 ```
 
-```text
-North Pier: low tide at 06:40, gate window 06:10 to 07:10.
-model complete survey
-tool  complete read_tide_board
-model complete survey
-tool  complete gate_window
-model complete survey
-```
+[Choose a model and set up your key](example-real-models.md) covers other models, cost and data retention.
 
-| Order | Event | Meaning |
-| ---: | --- | --- |
-| 1 | `model … survey` | The agent asked for `read_tide_board`. |
-| 2 | `tool … read_tide_board` | The board was read. |
-| 3 | `model … survey` | The agent asked for `gate_window`. |
-| 4 | `tool … gate_window` | The window was worked out. |
-| 5 | `model … survey` | The agent answered. |
+## 2. Write three tools
 
-The events show which tool ran after which model call. That order is the agent's chain of decisions. There is no `read` event, because these tools do not call `approved_read`.
-
-## Try one edit
-
-The call to edit is the last one, which receives both tool results. Save this as `my-app/two_tools_experiment.py`.
+Create a file named `many_tools.py`. Every Python block on this page goes into it, in order.
 
 ```python
-"""Compare one edit to the single agent with two tools."""
+import os
+
+from deepagents import create_deep_agent
+from langchain.agents.middleware import wrap_model_call
+from langchain.chat_models import init_chat_model
+from langchain.tools import tool
+from langchain_core.utils.function_calling import convert_to_openai_tool
 
 from contextplay import Edit, Experiment
 
-from two_tools_observed import run
-from watch import count, report
-
-RELEASE = {"report": {"instruction": "Report the tide and the gate window."}}
-EDIT = Edit("report", "instruction", "Report only the gate window.")
-RESULTS = "low tide at 06:40\ngate window 06:10 to 07:10"
+EXHIBITS = {"orbit": "Orbit opens at 10:30 in Hall B."}
+PRICES = {"adult": "An adult ticket costs 12 euros.", "child": "A child ticket costs 5 euros."}
+BAGS = {"backpack": "Backpacks go in the free lockers by the main entrance."}
 
 
+@tool
+def get_exhibit(name: str) -> str:
+    """Return the opening time and hall of one exhibit."""
+    return EXHIBITS.get(name.lower(), "No exhibit has that name.")
+
+
+@tool
+def get_ticket_price(visitor: str) -> str:
+    """Return the ticket price for one visitor type: adult or child."""
+    return PRICES.get(visitor.lower(), "Use adult or child.")
+
+
+@tool
+def get_bag_rule(bag: str) -> str:
+    """Return the museum rule for one kind of bag, such as backpack."""
+    return BAGS.get(bag.lower(), "Small bags may stay with you.")
+
+
+TOOLS = [get_exhibit, get_ticket_price, get_bag_rule]
+```
+
+Each tool answers one kind of question. The model reads the docstrings and picks.
+
+## 3. Write the instruction you want to change
+
+```python
+name = os.environ.get("MODEL", "anthropic:claude-opus-5-6")
+model = init_chat_model(name, reasoning_effort="medium")
+
+INSTRUCTION = "You plan museum visits. Look up every fact with a tool. Use at most three sentences."
+RELEASE = {"planner": {"instruction": INSTRUCTION}}
+```
+
+The model reasons before it acts: it plans which tool to call, reads the result and plans again. `reasoning_effort` sets how much. `high` reasons longer and costs more, and can lead to more tool calls. Both runs use the same level. `RELEASE` tells ContextPlay which instruction it may change. The agent is one step, named `planner`.
+
+## 4. Connect ContextPlay
+
+```python
 def render(step, recipe, inputs):
-    """Build the request for one step from its recipe and its input."""
-    return {"system": recipe["instruction"], "user": inputs}
+    system = {"role": "system", "content": recipe["instruction"]}
+    return {"messages": [system, *inputs["messages"]], "tools": inputs["tools"]}
 
 
 def infer(step, request):
-    """Offline stand-in for a model. It understands two instructions."""
-    lines = request["user"].splitlines()
-    if "only the gate window" in request["system"]:
-        lines = lines[-1:]
-    return "North Pier: " + ", ".join(lines) + "."
-
-
-def workflow(entry, invoke):
-    """Run the real agent. The answering call goes through invoke with both tool results."""
-    return run(entry, answer=lambda results: invoke("report", results))
-
-
-if __name__ == "__main__":
-    experiment = Experiment(RELEASE, render, infer, workflow)
-    saved = {"step": "report", "inputs": RESULTS}
-    report("prompt", experiment.run("prompt", EDIT, snapshot=saved, compare=True))
-    print("tool events after prompt scope:", count("tool"))
-    arms = experiment.run("workflow", EDIT, entry="When may the North Pier gate open?", compare=True)
-    report("workflow", arms)
-    print("tool events after workflow scope:", count("tool"))
-    print("candidate request:", arms["candidate"]["calls"][0]["request"])
+    return model.bind_tools(request["tools"]).invoke(request["messages"])
 ```
 
-1. `RELEASE` holds the instruction `Report the tide and the gate window.`
-2. `EDIT` changes it to `Report only the gate window.`
-3. `RESULTS` is the saved input for prompt scope: both tool results, one per line.
-4. `infer` is the stand-in model. Under the candidate instruction it keeps only the last line.
-5. `workflow` passes both tool results to `invoke`. The shared `ScriptedModel` hands every tool result to its `answer` function, not only the last one.
+- `render` puts the instruction in front of the conversation so far and passes the agent's tools on. `recipe` holds the current instruction or the edited one.
+- `infer` tells the model which tools the agent has and sends the messages. It is the only place in this file that calls the model.
+
+## 5. Build the agent
+
+```python
+def workflow(question, invoke):
+    @wrap_model_call
+    def through_contextplay(request, handler):
+        tools = [convert_to_openai_tool(each) for each in request.tools]
+        return invoke("planner", {"messages": request.messages, "tools": tools})
+
+    agent = create_deep_agent(model, TOOLS, middleware=[through_contextplay])
+    state = agent.invoke({"messages": [{"role": "user", "content": question}]})
+    return state["messages"][-1].text
+```
+
+`create_deep_agent` builds an agent with your three tools and a few of its own. Those are for helper agents and for files, which it keeps in memory and not on your disk. The agent calls the model, runs the tools the model asks for and calls the model again, until the model answers.
+
+`through_contextplay` is a middleware: a function that sits between the agent and the model. It passes the messages and the tools to `invoke`, which ContextPlay gives to `workflow`. This is the one place where ContextPlay joins in: every model call in the loop goes through it and is saved.
+
+Three details:
+
+- `convert_to_openai_tool` writes a tool down as plain data: its name, its description and its inputs. ContextPlay can save this list and send the same one again. Despite the name, it works for Claude too.
+- The agent gets no `system_prompt`. `render` adds the instruction, so ContextPlay can change it.
+- `handler` would call the model directly. `infer` does that here, so `handler` stays unused.
+
+## 6. Compare two whole runs
+
+```python
+question = "Two adults, one child, one backpack: when can we see Orbit, and what do we pay?"
+edit = Edit("planner", "instruction", INSTRUCTION + " Check the rule for any bag first.")
+experiment = Experiment(RELEASE, render, infer, workflow)
+for arm, run in experiment.run("workflow", edit, entry=question, compare=True).items():
+    tools = [t["name"] for call in run["calls"] for t in call["response"].tool_calls]
+    print(f"{arm}: {len(run['calls'])} model calls")
+    print("  tools ", ", ".join(tools))
+    print("  answer", run["result"])
+```
+
+`"workflow"` runs the whole agent from the question. With `compare=True` it does so twice: `baseline` with the current instruction, then `candidate` with the edited one. Each run saves its own calls, so you can list the tools each one asked for.
+
+Run the file:
 
 ```sh
-.venv-deepagents/bin/python my-app/two_tools_experiment.py
+.venv/bin/python many_tools.py
 ```
 
 ```text
-prompt   baseline  ['report'] visited=True -> North Pier: low tide at 06:40, gate window 06:10 to 07:10.
-prompt   candidate ['report'] visited=True -> North Pier: gate window 06:10 to 07:10.
-tool events after prompt scope: 0
-workflow baseline  ['report'] visited=True -> North Pier: low tide at 06:40, gate window 06:10 to 07:10.
-workflow candidate ['report'] visited=True -> North Pier: gate window 06:10 to 07:10.
-tool events after workflow scope: 4
-candidate request: {'system': 'Report only the gate window.', 'user': 'low tide at 06:40\ngate window 06:10 to 07:10'}
+baseline: 3 model calls
+  tools  get_exhibit, get_ticket_price, get_ticket_price
+  answer Orbit opens at 10:30 in Hall B. You pay 29 euros.
+candidate: 4 model calls
+  tools  get_exhibit, get_ticket_price, get_ticket_price, get_bag_rule
+  answer Orbit opens at 10:30 in Hall B. You pay 29 euros. Backpacks go in a locker.
 ```
 
-What this shows:
+This output comes from a scripted test model, so your calls and wording will differ. **Check** the two `tools` lines: only `candidate` should list `get_bag_rule`. If both do, the agent looked the rule up anyway, and this time the extra sentence made no difference. A live model can pick other tools on the next run, so run the file a few times before you keep or drop the sentence.
 
-- The candidate drops the tide reading from the answer. The instruction changed which tool result the answer uses.
-- Both tool results are still in the candidate's request. The tools ran and returned the same text. Only the instruction differs.
-- Prompt scope ran no tool. Workflow scope ran both tools in both arms: four tool events.
-- The two scopes agree, because the saved input matches what the tools return.
+## What happened
 
-**Limit.** The two tool-choosing calls follow `decide` and do not go through `invoke`. This comparison cannot show whether a new instruction would make a real model pick different tools.
+Both runs went through the whole agent, tools included. That is workflow scope. In the output above, the extra sentence led to one more tool run and one more fact in the answer. To keep the edit, copy the sentence into `INSTRUCTION` and put your next idea in `Edit`.
 
-## If something went wrong
+**Limit.** Every tool really runs, both times. Before you compare an agent that sends mail or takes payments, swap those tools for test versions.
 
-| Symptom | Likely cause | Fix |
-| --- | --- | --- |
-| `ModuleNotFoundError: No module named 'watch'` or `'standin'` | A helper file is missing from `my-app` | Save both files from [Save two helper files](example-deepagents.md#save-two-helper-files) |
-| `ValueError: unknown step or field` from `Experiment` | The `Edit` names a step or field that is not in the release | Use a step and field that exist in `RELEASE` |
-| Candidate equals baseline and `visited=False` | The answering call did not go through `invoke` | Pass `answer=` into `run`, as `workflow` does above |
+## If it does not match
 
-The full table is on the [Deep Agents page](example-deepagents.md#if-something-went-wrong). More help is in [troubleshooting](troubleshooting.md).
+- **`Anthropic authentication failed: no API key or authorization credentials were provided`**, or **`Missing credentials`** with OpenAI: the key is not set in this terminal. Run the `export` lines again.
+- **`0 model calls`**: the agent answered, but not through ContextPlay. Check that `create_deep_agent` has `middleware=[through_contextplay]`.
+- **An answer misses a fact, or says there is no such exhibit**: the model used another spelling, so the tool found nothing. Add `print([call["response"].tool_calls for call in run["calls"]])` as the last line of the loop to see what it asked for.
+- **`tools` lists `task`**: the agent gave work to its built-in helper. ContextPlay does not save the helper's calls, and your edit does not reach them. Run the file again, or cover the helper as [the overview](example-deepagents.md#if-your-app-looks-different) explains.
+- **The run does not end**: the model keeps asking for tools. Press `Ctrl+C`, then check the tables and docstrings against step 2.
 
-## What you learned
+## See the same edit in Studio
 
-- One `CaptureMiddleware` covers every tool of one agent.
-- The order of `model` and `tool` events is the agent's chain of decisions.
-- An edit to the answering instruction can change which tool result the answer uses, while the tools return the same text.
-- Workflow scope ran both tools again in each arm. The tool-choosing calls stayed outside `Experiment`.
+![ContextPlay Studio with the planner workflow: the edited instruction, the calls of each run and both answers](screenshots/studio-museum-many-tools.png)
+
+Studio is ContextPlay's web interface, and it runs on your own machine. This is the same question and edit there, offline and with a scripted model. Studio runs its own copy of the workflow, not your Python file, so its call counts differ. Its scripted model cannot choose tools, so both runs list the same three. [Open the museum workflows in Studio](studio-museum.md) shows how to get this screen.
 
 ## Next
 
-- Previous: [3. Single agent with a single tool](example-deepagents-one-tool.md)
-- Next: [5. Multiple agents with multiple tools](example-deepagents-multi-agent.md)
-- All five workflows: [Deep Agents in five examples](example-deepagents.md)
+- [Deep Agents: a team of agents with tools and reasoning](example-deepagents-multi-agent.md) splits this work between three agents.
+- [All five Deep Agents examples](example-deepagents.md)
+- [Replay a whole workflow](replay-workflow.md)

@@ -1,375 +1,210 @@
-# Google ADK with one tool: a single agent and a single tool
+# Google ADK: one agent with one tool
 
-**Do** · Beginner · 20 minutes · Python 3.13 through uv · offline
+**Do** · Level 3 of 5 · 15 minutes · Python 3.11 or later, an Anthropic or OpenAI key · needs network
 
-The buyer types `GX-42`. The agent asks a supplier lookup for stock and writes `Stock note: Cedar Parts has 7 GX-42 kits and ships Thursday.` You want the heading to read `Stock check`. If you compare that edit, does the lookup run again?
+A visitor asks, "When does Orbit open today?" The model cannot know, so it asks for a tool. Your code looks up the time, and the model writes the answer. You want the answer to name the hall first. Can you test that without running the tool again?
 
-Everything on this page is synthetic and offline. A stand-in model answers, so you need no server and no model key.
+Yes. ContextPlay saves what each model call received, including the tool's result. You replay only the last call, the one that writes the answer.
 
-## What you will do
+[![The tool runs once. Its result goes to the current instruction and to the edited instruction, and gives a baseline answer and a candidate answer](diagrams/example-one-tool.svg)](diagrams/example-one-tool.svg)
 
-- Run an agent that calls one tool and see **Stock note: Cedar Parts has 7 GX-42 kits and ships Thursday.**
-- Observe it and see **agent=1, model=2, tool=1**.
-- Add the two tool callbacks and read the **tool attempted** and **tool complete** events.
-- Compare an edit and count the tool runs in each scope: **tool runs 0** in prompt scope, **tool runs 2** in workflow scope.
+You write one file. The run shown below made four model calls. The model decides when to use its tool, so yours can make more or fewer. Each call is billed to your own key.
 
-## Before you begin
+## 1. Set up
 
-Do the one-time setup in [Google ADK: Before you begin](example-adk.md#before-you-begin). It creates `.venv-adk`, the `my-app` folder and the planner setting. Work in the root of your `contextplay-examples` clone. Finish [Simple prompt](example-adk-simple-prompt.md) first. This page reuses its hook and experiment.
+If you did another Google ADK level, keep its folder and terminal and go to step 2. After another framework, open a new terminal first.
 
-## The app
+```sh
+mkdir museum-adk
+cd museum-adk
+python3 -m venv .venv
+.venv/bin/python -m pip install contextplay==0.1.0 google-adk==2.16.1 litellm==1.114.2
+export ANTHROPIC_API_KEY="paste-your-key-here"
+```
 
-A **tool** is a function the model can ask the app to run. It is the one new term on this page, listed in the [Glossary](glossary.md#framework-words). This example is `adk/standalone/tools.py` from the repository. This file is already in your clone.
+To use OpenAI, replace the last line with these two:
+
+```sh
+export OPENAI_API_KEY="paste-your-key-here"
+export MODEL="openai/gpt-6.3-astra"
+```
+
+These pages use LiteLLM, because one line of code then works for both Claude and OpenAI. [Choose a model and set up your key](example-real-models.md) covers other models, cost and data retention.
+
+## 2. Write the tool
+
+Create a file named `one_tool.py`. Every Python block on this page goes into it, in order.
 
 ```python
-"""Use a local supplier lookup to prepare a stock note."""
-
-from __future__ import annotations
-
 import asyncio
-from collections.abc import AsyncGenerator
 import logging
+import os
 
+import litellm
 from google.adk.agents import LlmAgent
-from google.adk.models import BaseLlm, LlmRequest, LlmResponse
+from google.adk.models.lite_llm import LiteLlm
 from google.adk.runners import InMemoryRunner
-from google.genai import types
+
+from contextplay import Edit, Experiment
+
+TIMES = {"orbit": "Orbit opens at 10:30 in Hall B."}
 
 
-def user_text(request: LlmRequest) -> str:
-    """Read the submitted text from the ADK conversation."""
-    for content in request.contents:
-        if content.role == "user":
-            for part in content.parts or ():
-                if part.text:
-                    return part.text
-    raise ValueError("The workflow requires a text input.")
-
-
-def lookup_supplier(sku: str) -> dict[str, str]:
-    """Read local inventory and the next dispatch day for a replacement part."""
-    if sku != "GX-42":
-        raise ValueError(f"Unknown part {sku!r}")
-    return {"stock": f"Cedar Parts has 7 {sku} kits and ships Thursday."}
-
-
-class OfflineModel(BaseLlm):
-    """Respond deterministically to the same requests an ADK model receives."""
-
-    async def generate_content_async(
-        self, llm_request: LlmRequest, stream: bool = False,
-    ) -> AsyncGenerator[LlmResponse, None]:
-        """Read the request and emit one native ADK response."""
-        for content in reversed(llm_request.contents):
-            for part in content.parts or ():
-                result = part.function_response
-                if result and result.name == "lookup_supplier":
-                    fact = (result.response or {}).get("stock")
-                    if isinstance(fact, str):
-                        yield LlmResponse(content=types.Content(
-                            role="model", parts=[types.Part(text="Stock note: " + fact)],
-                        ))
-                        return
-        yield LlmResponse(content=types.Content(role="model", parts=[
-            types.Part.from_function_call(name="lookup_supplier", args={"sku": user_text(llm_request)}),
-        ]))
-        return
-
-
-async def execute() -> str:
-    """Run a fresh in-memory ADK session."""
-    agent = LlmAgent(
-        name="writer", model=OfflineModel(model="offline-repair-model"),
-        instruction="Look up the part and prepare a stock note.", tools=[lookup_supplier],
-    )
-    runner = InMemoryRunner(agent=agent, app_name="repair_orders")
-    session = await runner.session_service.create_session(app_name=runner.app_name, user_id="buyer")
-    message = types.Content(role="user", parts=[types.Part(text="GX-42")])
-    answer = ""
-    async for event in runner.run_async(user_id="buyer", session_id=session.id, new_message=message):
-        if event.author == "writer" and event.is_final_response() and event.content:
-            text = "".join(part.text or "" for part in event.content.parts or ())
-            if text:
-                answer = text
-    if not answer:
-        raise RuntimeError("The writer did not return a final answer.")
-    return answer
-
-
-def run() -> str:
-    """Run the native ADK workflow with its local model."""
-    return asyncio.run(execute())
-
-
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-    logging.info("%s", run())
+def get_opening_time(exhibit: str) -> str:
+    """Return today's opening time and hall for one exhibit."""
+    print(f"  tool: get_opening_time({exhibit})")
+    return TIMES.get(exhibit.lower(), "No exhibit has that name.")
 ```
 
-## Step by step
+ADK takes a plain function as a tool. The model reads the docstring to decide when to ask for it. The `print` line lets you see each time the tool really runs.
 
-1. `lookup_supplier(sku)` is an ordinary Python function with type hints and a docstring. It returns a dictionary.
-2. `tools=[lookup_supplier]` gives the function to the agent. ADK wraps it as a function tool and describes it to the model.
-3. The model does not run the tool. It replies with a function call part, built here with `types.Part.from_function_call(name=..., args=...)`. That reply means: please run this tool with these arguments.
-4. ADK runs the function, adds the result to the conversation as a function response part, and calls the model again.
-5. `OfflineModel` handles both turns. It first searches the conversation for a `function_response` named `lookup_supplier`. If it finds one, it writes the stock note from the result. If not, it asks for the lookup.
-
-So one user message leads to two model calls with one tool run between them.
-
-## Where ContextPlay comes in
-
-Save this as `my-app/adk_tool_cp.py`.
+## 3. Write the instruction you want to change
 
 ```python
-"""The ADK tool example with ContextPlay: observe each call, then compare one edit."""
+litellm.suppress_debug_info = True  # hide its help texts
+logging.getLogger("LiteLLM").setLevel(logging.ERROR)  # hide its notes about event loops
+model = LiteLlm(os.environ.get("MODEL", "anthropic/claude-opus-5-6"))
 
-from __future__ import annotations
+INSTRUCTION = "You run a museum help desk. Look up times with your tool. Reply in one sentence."
+RELEASE = {"desk": {"instruction": INSTRUCTION}}
+```
 
-import asyncio
-from collections.abc import AsyncGenerator
-from typing import Any
+`RELEASE` tells ContextPlay which instruction it may change. The agent is one step, named `desk`. The two lines above `model` keep LiteLLM's own messages out of your output.
 
-from google.adk.agents import LlmAgent
-from google.adk.models import BaseLlm, LlmRequest, LlmResponse
-from google.adk.runners import InMemoryRunner
-from google.genai import types
+## 4. Connect ContextPlay
 
-from contextplay import Edit, Experiment  # compare
-from contextplay.integrations import Observer  # observe
-from contextplay.integrations.google_adk import Callbacks  # observe
-
-# compare: the approved context, one entry per model call ("step").
-RELEASE = {"write": {"instruction": "Stock note"}}
-TOOL_RUNS: list[str] = []  # counts real tool executions for this page
-EVENTS: list[dict[str, Any]] = []  # observe: every event lands here
+```python
+def render(step, recipe, inputs):
+    inputs.append_instructions([recipe["instruction"]])
+    return inputs
 
 
-class Sink:  # observe
-    """Keep events in a list in this process."""
+def infer(step, request):
+    async def ask():
+        async for response in model.generate_content_async(request):
+            return response
 
-    def offer(self, event: dict[str, Any]) -> bool:
-        EVENTS.append(event)
-        return True
-
-
-OBSERVER = Observer(Sink())  # observe
+    return asyncio.run(ask())
 
 
-def render(step: str, recipe: dict[str, Any], inputs: str) -> dict[str, str]:  # compare
-    """Build the request for one call from its recipe and its input."""
-    return {"instruction": recipe["instruction"], "text": inputs}
+def text(response):
+    return "".join(part.text for part in response.content.parts if part.text and not part.thought)
+```
 
+- `render` adds the instruction to the request. `recipe` holds the current instruction or the edited one. ADK has already prepared the rest: the conversation so far and the tool.
+- `infer` sends the request. It is the only place in this file that calls the model. It returns the whole response, because the response may ask for a tool. ADK's model call is asynchronous, so `asyncio.run` waits for it.
+- `text` joins the words of a response and leaves out the model's hidden reasoning.
 
-def infer(step: str, request: dict[str, str]) -> str:  # compare
-    """The stand-in model. The request decides the whole answer."""
-    return f'{request["instruction"]}: {request["text"]}'
+## 5. Build the agent
 
+```python
+def workflow(question, invoke):
+    async def through_contextplay(callback_context, llm_request):
+        return await asyncio.to_thread(invoke, "desk", llm_request)
 
-def user_text(request: LlmRequest) -> str:
-    """Read the submitted text from the ADK conversation."""
-    for content in request.contents:
-        if content.role == "user":
-            for part in content.parts or ():
-                if part.text:
-                    return part.text
-    raise ValueError("The workflow requires a text input.")
-
-
-def lookup_supplier(sku: str) -> dict[str, str]:
-    """Read local inventory and the next dispatch day for a replacement part."""
-    if sku != "GX-42":
-        raise ValueError(f"Unknown part {sku!r}")
-    TOOL_RUNS.append("lookup_supplier")
-    return {"stock": f"Cedar Parts has 7 {sku} kits and ships Thursday."}
-
-
-class OfflineModel(BaseLlm):
-    """Hand each ADK model request to the experiment."""
-
-    invoke: Any  # compare: supplied by the experiment
-
-    async def generate_content_async(
-        self, llm_request: LlmRequest, stream: bool = False,
-    ) -> AsyncGenerator[LlmResponse, None]:
-        """Ask for the lookup first, then write from its result."""
-        for content in reversed(llm_request.contents):
-            for part in content.parts or ():
-                result = part.function_response
-                if result and result.name == "lookup_supplier":
-                    fact = (result.response or {}).get("stock")
-                    if isinstance(fact, str):
-                        answer = self.invoke("write", fact)  # compare
-                        yield LlmResponse(content=types.Content(
-                            role="model", parts=[types.Part(text=answer)],
-                        ))
-                        return
-        yield LlmResponse(content=types.Content(role="model", parts=[
-            types.Part.from_function_call(name="lookup_supplier", args={"sku": user_text(llm_request)}),
-        ]))
-        return
-
-
-async def execute(entry: str, invoke: Any, run_id: str) -> str:
-    """Run a fresh in-memory ADK session."""
-    callbacks = Callbacks(OBSERVER)  # observe
     agent = LlmAgent(
-        name="writer", model=OfflineModel(model="offline-repair-model", invoke=invoke),
-        instruction="Look up the part and prepare a stock note.", tools=[lookup_supplier],
-        before_model_callback=callbacks.before_model_callback,  # observe
-        after_model_callback=callbacks.after_model_callback,  # observe
-        on_model_error_callback=callbacks.on_model_error_callback,  # observe
-        before_tool_callback=callbacks.before_tool_callback,  # observe
-        after_tool_callback=callbacks.after_tool_callback,  # observe
+        name="desk",
+        model=model,
+        tools=[get_opening_time],
+        before_model_callback=through_contextplay,
     )
-    runner = InMemoryRunner(agent=agent, app_name="repair_orders")
-    session = await runner.session_service.create_session(
-        app_name=runner.app_name, user_id="buyer",
-    )
-    message = types.Content(role="user", parts=[types.Part(text=entry)])
-    stream = runner.run_async(  # observe: the run ID becomes ADK's invocation ID
-        user_id="buyer", session_id=session.id, invocation_id=run_id, new_message=message,
-    )
-    answer = ""
-    async for event in callbacks.observe_events(stream, session_id=session.id):  # observe
-        if event.author == "writer" and event.is_final_response() and event.content:
-            text = "".join(part.text or "" for part in event.content.parts or ())
-            if text:
-                answer = text
-    if not answer:
-        raise RuntimeError("The writer did not return a final answer.")
-    return answer
-
-
-def workflow(entry: str, invoke: Any) -> str:  # compare: was run()
-    """Run the native ADK workflow. Every answer goes through invoke."""
-    with OBSERVER.run() as run_id:  # observe: one run ID per arm
-        return asyncio.run(execute(entry, invoke, run_id))
-
-
-if __name__ == "__main__":
-    experiment = Experiment(RELEASE, render, infer, workflow)
-    edit = Edit("write", "instruction", "Stock check")
-    saved = "Cedar Parts has 7 GX-42 kits and ships Thursday."
-    prompt = experiment.run("prompt", edit, snapshot={"step": "write", "inputs": saved}, compare=True)
-    print("after prompt scope: events", len(EVENTS), "tool runs", len(TOOL_RUNS))
-    full = experiment.run("workflow", edit, entry="GX-42", compare=True)
-    print("after workflow scope: events", len(EVENTS), "tool runs", len(TOOL_RUNS))
-    for scope, arms in (("prompt", prompt), ("workflow", full)):
-        for arm, data in arms.items():
-            steps = [call["step"] for call in data["calls"]]
-            print(f"{scope:8} {arm:9} {steps} -> {data['result']}")
-    print("events in the workflow baseline arm:")
-    for event in EVENTS:
-        if event["run_id"] == EVENTS[0]["run_id"]:
-            print(" ", event["kind"], event["status"], "/".join(event["path"]))
+    events = asyncio.run(InMemoryRunner(agent).run_debug(question, quiet=True))
+    return text(events[-1])
 ```
 
-Two callbacks are new on the agent.
+This is an ordinary ADK agent. ADK calls the model. If the model asks for a tool, ADK runs it and calls the model again with the result. If not, the run ends. The agent has no `instruction`, because `render` adds it.
 
-| Line | What it does |
-| --- | --- |
-| `before_tool_callback=callbacks.before_tool_callback` | ADK calls it before each tool run. It records a `tool` event with status `attempted`, named after the tool |
-| `after_tool_callback=callbacks.after_tool_callback` | ADK calls it after the tool returns. It records a `tool` event with status `complete` |
+One argument belongs to ContextPlay: `before_model_callback`. For each model call:
 
-The SDK source says the first records "the tool identity without retaining argument values" and the second reports the result boundary "without capturing tool output". An event carries the tool name and nothing the tool read or returned.
+1. ADK prepares the request and hands it to the callback.
+2. The callback passes it to `invoke`, the function ContextPlay gives to `workflow`.
+3. `invoke` saves the request, calls your `render` and `infer`, and saves the answer.
+4. The callback returns that answer. ADK uses it and does not call the model itself.
 
-Two more lines are specific to this page. `TOOL_RUNS.append("lookup_supplier")` inside the tool counts real executions, so you can see when the tool runs. It is not part of ContextPlay.
+`asyncio.to_thread` is there because ADK is asynchronous and `invoke` is not.
 
-Look at where `self.invoke("write", fact)` sits. Only the second model turn, the one that writes the note, goes through the experiment. The first turn, which asks for the tool, stays inside the model class. That turn is observed by the hook, but it is not a step in `RELEASE` and cannot be edited.
+## 6. Run the agent once
 
-## Run it
+```python
+experiment = Experiment(RELEASE, render, infer, workflow)
+first = experiment.run("workflow", entry="When does Orbit open today?")["candidate"]
+print("app       ", first["result"])
+```
 
-### Run the tool app
+A single run is always named `candidate`, even without an edit. `first["calls"]` now holds every model call the agent made. In the first one the model asked for the tool. In the last one it read the tool's result and wrote the answer.
+
+## 7. Replay only the last call
+
+With Claude, the saved turns can hold the model's hidden reasoning, even if you never asked for it. That reasoning belongs to the instruction it was written under, and Claude can refuse it with an error under another one. So take it out first:
+
+```python
+def plain(request):
+    """Keep what each turn said and which tools it called. Drop the hidden reasoning."""
+    for turn in request.contents:
+        turn.parts = [part for part in turn.parts if not part.thought]
+    return request
+```
+
+Then replay the call:
+
+```python
+last_call = first["calls"][-1]
+saved = {"step": "desk", "inputs": plain(last_call["inputs"])}
+edit = Edit("desk", "instruction", INSTRUCTION + " Name the hall before the time.")
+for arm, run in experiment.run("prompt", edit, snapshot=saved, compare=True).items():
+    print(f"{arm:10} {text(run['result'])}")
+```
+
+`saved` is the conversation right before the final answer: the question, the tool request and the tool's result. `"prompt"` sends it to the model twice: `baseline` uses the current instruction and `candidate` uses the edited one.
+
+`saved` holds only the step and its input. ContextPlay accepts a whole saved call only if its request is plain text, lists and dictionaries. This one is an ADK request object.
+
+Run the file:
 
 ```sh
-.venv-adk/bin/python adk/standalone/tools.py
+.venv/bin/python one_tool.py
 ```
 
 ```text
-Stock note: Cedar Parts has 7 GX-42 kits and ships Thursday.
+  tool: get_opening_time(Orbit)
+app        Orbit opens at 10:30 in Hall B.
+baseline   Orbit opens at 10:30 in Hall B.
+candidate  Go to Hall B: Orbit opens at 10:30.
 ```
 
-What this shows. The sentence after `Stock note:` is the tool's result. The model never knew it. ADK ran the lookup and gave the result back to the model as context for the second call.
+The answers come from a scripted test model, so your wording will differ. **Check** two things: the `tool:` line appears above `app` and never below it, and `candidate` names the hall first.
 
-### Observe the tool app
+## What happened
 
-```sh
-.venv-adk/bin/python scripts/observe.py adk adk/standalone/tools.py
-```
+| Line | Scope | Model calls | Tool runs |
+| --- | --- | ---: | ---: |
+| `app` | `"workflow"` | 2 | 1 |
+| `baseline` | `"prompt"` | 1 | 0 |
+| `candidate` | `"prompt"` | 1 | 0 |
 
-```text
-ContextPlay google-adk · complete · agent=1, model=2, tool=1 · dropped=0 · run <run id>
-```
+The replay did not touch your tool. That matters when a tool is slow, costs money or sends something. To keep the edit, copy the new sentence into `INSTRUCTION` and put your next idea in `Edit`.
 
-What this shows. `model=2` is the two model turns: one to ask for the tool, one to answer. `tool=1` is the single run of `lookup_supplier`. The script counted the tool run without recording the part number or the stock sentence.
+**Limit.** This tests how the agent writes its answer. It does not test whether the edited instruction would still make the agent ask for the tool. Level 4 tests that.
 
-## Try one edit
+A live model can word an answer differently each time, so run the comparison a few times before you decide.
 
-Your file holds the edit: `Edit("write", "instruction", "Stock check")`. It runs in prompt scope from the saved tool result, then in workflow scope from the entry `GX-42`.
+## If it does not match
 
-```sh
-.venv-adk/bin/python my-app/adk_tool_cp.py
-```
+- **`Missing Anthropic API Key`**, or **`AuthenticationError: OpenAIException`** with OpenAI: the key is not set in this terminal, or OpenAI refused it. Run the `export` lines again.
+- **`LLM Provider NOT provided`**: the model name needs a slash after the provider, as in `openai/gpt-6.3-astra`.
+- **A `BadRequestError` that mentions a `thinking` block**: the saved turns still hold hidden reasoning. Check that `saved` uses `plain(...)`.
+- **`CanonicalizationError`**: `saved` holds more than the step and its input. Copy its line from step 7 again.
+- **`baseline` or `candidate` shows no answer**: the model asked for the tool again. A prompt replay makes one call and runs no tool. Run the file again.
+- **No `tool:` line appears**: the model answered without looking. Check the docstring and the instruction against steps 2 and 3.
 
-```text
-after prompt scope: events 0 tool runs 0
-after workflow scope: events 18 tool runs 2
-prompt   baseline  ['write'] -> Stock note: Cedar Parts has 7 GX-42 kits and ships Thursday.
-prompt   candidate ['write'] -> Stock check: Cedar Parts has 7 GX-42 kits and ships Thursday.
-workflow baseline  ['write'] -> Stock note: Cedar Parts has 7 GX-42 kits and ships Thursday.
-workflow candidate ['write'] -> Stock check: Cedar Parts has 7 GX-42 kits and ships Thursday.
-events in the workflow baseline arm:
-  model attempted writer
-  model unknown writer
-  agent unknown writer
-  tool attempted lookup_supplier
-  tool complete lookup_supplier
-  agent unknown writer
-  model attempted writer
-  model unknown writer
-  agent unknown writer
-```
+## See the same edit in Studio
 
-What this shows.
+![ContextPlay Studio with the one-tool museum workflow: the saved tool result, the edited instruction and both answers](screenshots/studio-museum-one-tool.png)
 
-- After prompt scope there are 0 events and 0 tool runs. Prompt scope ran the `write` step alone from the saved input, `Cedar Parts has 7 GX-42 kits and ships Thursday.` The saved input is the tool result, so the tool was not needed.
-- After workflow scope there are 18 events and 2 tool runs. Workflow scope runs the whole app once per arm. The tool ran again in the baseline arm and again in the candidate arm.
-- Each arm lists one step, `['write']`, although two model calls happened. The tool-choosing turn is not a step.
-
-The nine events of one arm, in order:
-
-| Events | Meaning |
-| --- | --- |
-| `model attempted writer`, `model unknown writer` | First model turn. The model asks for the tool |
-| `agent unknown writer` | The runner emits the function call as an event |
-| `tool attempted lookup_supplier`, `tool complete lookup_supplier` | ADK runs the tool |
-| `agent unknown writer` | The runner emits the function response as an event |
-| `model attempted writer`, `model unknown writer` | Second model turn. The model writes the note |
-| `agent unknown writer` | The runner emits the final answer |
-
-**Limit.** A workflow-scope comparison runs every tool again, in both arms. If a tool sends, writes or charges, replace it with a test double before you compare.
-
-## If something went wrong
-
-| Symptom | Likely cause | Fix |
-| --- | --- | --- |
-| `ModuleNotFoundError: No module named 'google.adk'` | The command used another framework's environment | Start the command with `.venv-adk/bin/python` |
-| `ModuleNotFoundError: No module named 'contextplay'` from `scripts/observe.py` | The command used `python3`, not the environment | Start the command with `.venv-adk/bin/python` |
-| `ValueError: unknown step or field` | The `Edit` names a step or field that is not in `RELEASE` | Use a step and field that exist, such as `Edit("write", "instruction", ...)` |
-| `ValueError: wrong selected step` | In prompt scope, the `snapshot` step differs from the edited step | Give the same step name in `snapshot` and in `Edit` |
-| `TypeError: workflow must be a synchronous callback` | `workflow` was written as `async def` | Keep `workflow` synchronous and call `asyncio.run(...)` inside it, as the examples do |
-
-More symptoms are in the [Google ADK troubleshooting table](example-adk.md#if-something-went-wrong) and in [Troubleshooting](troubleshooting.md).
-
-## What you learned
-
-- A tool is a plain function in `tools=[...]`. The model asks for it with a function call part, and ADK runs it and returns a function response part.
-- `before_tool_callback` and `after_tool_callback` record the tool name and status, never its arguments or result.
-- Only the model turn that goes through `invoke` is a step. The tool-choosing turn is observed but cannot be edited.
-- Prompt scope starts from the saved tool result, so the tool does not run. Workflow scope runs the tool again in each arm.
+Studio is ContextPlay's web interface, and it runs on your own machine. This is the same question and edit there, offline and with a scripted model. Studio runs its own copy of the workflow, not your Python file, so its call counts differ. [Open the museum workflows in Studio](studio-museum.md) shows how to get this screen.
 
 ## Next
 
-- Previous: [Retrieval](example-adk-rag.md)
-- Next: [Many tools](example-adk-many-tools.md)
-- All Google ADK pages: [Google ADK](example-adk.md)
+- [Google ADK: one agent with several tools and reasoning](example-adk-many-tools.md) compares whole runs, tool choices included.
+- [All five Google ADK examples](example-adk.md)
+- [Replay one call](replay-one-call.md)

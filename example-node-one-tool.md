@@ -1,247 +1,231 @@
-# Node.js app 3: one agent with one tool
+# Node.js: one agent with one tool
 
-**Do** · Beginner · 10 minutes · Node.js 20 or later and `my-app/helpers.mjs` from app 2 · offline
+**Do** · Level 3 of 5 · 15 minutes · Node.js 20 or later, an Anthropic key · needs network
 
-The help desk now looks the hours up itself. The model asks for a tool, the app runs it, and the model answers with the result. When you replay the whole app with an edit, does the tool run again?
+A visitor asks, "When does Orbit open today?" The model cannot know, so it asks for a tool. Your code looks up the time, and the model writes the answer. You want the answer to name the hall first. Can you test that without running the tool again?
 
-Everything on this page runs on your machine with synthetic data and a deterministic stand-in for the model. There is no server, no network and no model key.
+Yes. ContextPlay saves what each model call received, including the tool's result. You replay only the last call, the one that writes the answer.
 
-## What you will do
+[![The tool runs once. Its result goes to the current instruction and to the edited instruction, and gives a baseline answer and a candidate answer](diagrams/example-one-tool.svg)](diagrams/example-one-tool.svg)
 
-- Write an agent with two steps and one tool.
-- Replay an edit to the last step in prompt scope, where no tool runs, and in workflow scope, where the tool runs once in each arm.
-- Record one observation event for each model call, and see that the tool has none.
-- Ask about another exhibit by changing only the starting input.
+You write two small files. The run shown below made four model calls. The model decides when to use its tool, so yours can make more or fewer. Each call is billed to your own key.
 
-## Before you begin
+## 1. Set up
 
-Finish [Before you begin](example-node.md#before-you-begin) on the index page. You also need `my-app/helpers.mjs` from [app 2](example-node-rag.md#the-shared-helper-file). Run every command from `museum-node`.
+If you did another Node.js level, keep its folder and terminal and go to step 3. After another framework, open a new terminal first.
 
-## The app
-
-An [agent](glossary.md#framework-words) is a model that chooses an action, such as calling a tool, before it answers. A [tool](glossary.md#framework-words) is a function the app runs when the model asks for it. Agent and tool are the two new words on this page. This agent has one tool, which looks up opening hours.
-
-Save this as `my-app/3-agent-tool.mjs`.
-
-```js
-// Example 3: one agent, one tool. Synthetic catalog, deterministic stand-in model, offline.
-import { fileURLToPath } from "node:url";
-
-const catalog = { Orbit: "10:30 in Hall B", Tides: "14:00 in Hall A" };
-
-// Every tool call is logged here, so you can see when replay runs a tool.
-export const toolLog = [];
-
-export const tools = {
-  lookupHours(exhibit) {
-    toolLog.push(`lookupHours(${exhibit})`);
-    return `${exhibit} opens at ${catalog[exhibit]}.`;
-  },
-};
-
-export const context = {
-  decide: { instruction: "Call lookupHours for the exhibit the visitor names." },
-  answer: { instruction: "Answer with the tool result." },
-};
-
-export function buildRequest(step, recipe, input) {
-  if (step === "decide") {
-    return { instruction: recipe.instruction, question: input.question, tools: Object.keys(tools) };
-  }
-  return { instruction: recipe.instruction, question: input.question, result: input.result };
-}
-
-// The stand-in model. decide names a tool and an argument. answer writes the reply.
-export function callModel(step, request) {
-  if (step === "decide") {
-    return { tool: "lookupHours", argument: /Orbit|Tides/.exec(request.question)[0] };
-  }
-  const opening = /Begin with "([^"]*)"/.exec(request.instruction);
-  return (opening ? opening[1] + " " : "") + request.result;
-}
-
-// The agent: ask the model which tool to call, run the tool, ask the model to answer.
-export function flow(entry, call) {
-  const action = call("decide", { question: entry.question });
-  const result = tools[action.tool](action.argument);
-  return call("answer", { question: entry.question, result });
-}
-
-export function run(entry) {
-  return flow(entry, (step, input) => callModel(step, buildRequest(step, context[step], input)));
-}
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  console.log("answer:", run({ question: "When does Orbit open?" }));
-  console.log("tool calls:", toolLog);
-}
+```sh
+mkdir museum-node
+cd museum-node
+npm init -y
+npm install contextplay@0.1.0 @anthropic-ai/sdk@1.25.0
+export ANTHROPIC_API_KEY="paste-your-key-here"
 ```
 
-## Step by step
+This page uses Claude. The [LangChain examples](example-langchain.md) also run on OpenAI, but they use Python. To stay in Node.js, change `ask.mjs` in step 2 so that it turns the request, with its tools and tool results, into OpenAI's form and the reply back into Claude's.
 
-What is new:
+[Choose a model and set up your key](example-real-models.md) covers other models, cost and data retention.
 
-1. `catalog` is the data the tool reads. `tools.lookupHours(exhibit)` returns a sentence built from it. Each call also appends a line to `toolLog`.
-2. `context` has two steps. `decide` is the model call that picks a tool. `answer` is the model call that writes the reply. Each step has its own instruction, so each can be edited alone.
-3. `buildRequest` builds a different request for each step. The `decide` request lists the tool names. The `answer` request carries the tool result. A tool result is context too: the model receives it.
-4. `callModel` handles both steps. For `decide` it returns an object, `{ tool, argument }`. It finds the exhibit name in the question. For `answer` it returns the tool result, with the `Begin with` rule from [app 1](example-node-simple-prompt.md).
-5. `flow` is the agent. It runs `decide`, runs the tool the model named, then runs `answer` with the result.
+## 2. Write the script that asks Claude
 
-## Where ContextPlay comes in
-
-Save this as `my-app/3-agent-tool.contextplay.mjs`. `3-agent-tool.mjs` does not change.
+Create a file named `ask.mjs` with this content:
 
 ```js
-import { Experiment } from "contextplay";
-import { observer, show } from "./helpers.mjs";
-import { buildRequest, callModel, context, flow, toolLog, tools } from "./3-agent-tool.mjs";
+import { json } from "node:stream/consumers";
 
-const entry = { question: "When does Orbit open?" };
-const experiment = new Experiment(context, buildRequest, callModel, flow);
-const edit = { step: "answer", field: "instruction", value: 'Answer with the tool result. Begin with "Today:".' };
+import Anthropic from "@anthropic-ai/sdk";
 
-// Prompt scope: the saved input holds a tool result recorded earlier. No tool runs.
-const saved = { step: "answer", inputs: { question: entry.question, result: "Orbit opens at 10:30 in Hall B." } };
-const single = experiment.run("prompt", edit, { snapshot: saved, compare: true });
-show("prompt scope", single);
-console.log("  tool calls:", toolLog.length);
-
-// Workflow scope: each arm runs the agent from the question, so each arm calls the tool.
-const full = experiment.run("workflow", edit, { entry, compare: true });
-show("workflow scope", full);
-console.log("  tool calls:", toolLog);
-
-// Observation: the same agent with awaited model calls.
-toolLog.length = 0;
-const observed = observer(context, buildRequest, callModel);
-const answer = await observed.run("museum-3", async () => {
-  const action = await observed.call("decide", { question: entry.question });
-  const result = tools[action.tool](action.argument);
-  return observed.call("answer", { question: entry.question, result });
+const client = new Anthropic();
+const request = await json(process.stdin);
+const reply = await client.messages.create({
+  model: process.env.MODEL ?? "claude-opus-5-6",
+  max_tokens: 16000,
+  ...request,
 });
-console.log("observation");
-console.log("  answer:", answer);
-console.log("  tool calls:", toolLog);
-await observed.print();
+console.log(JSON.stringify(reply.content));
 ```
 
-The lines added, and what each one does.
+The script reads one request, sends it to Claude and prints the content of the reply as JSON. It uses the key you exported, and Claude Opus 5.6 unless you set `MODEL`. `max_tokens` is the limit for one reply, hidden reasoning included.
 
-| Line | What it does |
-| --- | --- |
-| `new Experiment(context, buildRequest, callModel, flow)` | The same single line. The tool is not passed to the SDK. It stays inside `flow` |
-| `const edit = {...}` | Edits the `answer` step. The `decide` step keeps its instruction |
-| `const saved = {...}` | The saved input for `answer`: the question and a tool result. You supply the tool result, so no tool has to run |
-| `experiment.run("workflow", ...)` | Runs the whole agent in each arm |
-| The `async` block after `observed.run` | The same three lines as `flow`, with `await` in front of each model call. Observation needs an asynchronous client, and `flow` is synchronous, so the three lines are written twice |
+Why a separate script? ContextPlay calls your functions one after the other and refuses promises. Anthropic's Node.js client always returns one. So your app starts this script for each model call and waits until it has finished.
 
-## Run it
+## 3. Write the tool
 
-Run the app first, without ContextPlay.
-
-```sh
-node my-app/3-agent-tool.mjs
-```
-
-```text
-answer: Orbit opens at 10:30 in Hall B.
-tool calls: [ 'lookupHours(Orbit)' ]
-```
-
-What this shows. The model asked for `lookupHours` with `Orbit`, the app ran the tool once, and the model answered with the result.
-
-## Try one edit
-
-The edit is on the `answer` step. The `decide` step keeps its instruction. The file runs the edit in prompt scope, then in workflow scope.
-
-| Arm | `answer` instruction | Scopes run |
-| --- | --- | --- |
-| Baseline | `Answer with the tool result.` | Prompt, then workflow |
-| Candidate | `Answer with the tool result. Begin with "Today:".` | Prompt, then workflow |
-
-Run the ContextPlay file.
-
-```sh
-node my-app/3-agent-tool.contextplay.mjs
-```
-
-```text
-prompt scope
-  baseline:  "Orbit opens at 10:30 in Hall B."
-  candidate: "Today: Orbit opens at 10:30 in Hall B."
-  baseline steps:  answer
-  candidate steps: answer
-  edited step ran: true
-  tool calls: 0
-workflow scope
-  baseline:  "Orbit opens at 10:30 in Hall B."
-  candidate: "Today: Orbit opens at 10:30 in Hall B."
-  baseline steps:  decide > answer
-  candidate steps: decide > answer
-  edited step ran: true
-  tool calls: [ 'lookupHours(Orbit)', 'lookupHours(Orbit)' ]
-observation
-  answer: Orbit opens at 10:30 in Hall B.
-  tool calls: [ 'lookupHours(Orbit)' ]
-  decide turn 1 complete metadata 13b9eda417e3
-  answer turn 1 complete metadata b8d8bb0b30df
-  events: 2 delivered: 2
-```
-
-What this shows.
-
-- Prompt scope ran `answer` alone. `tool calls` is **0**: the tool result came from the saved input.
-- Workflow scope ran `decide`, the tool and `answer` in each arm. The tool log has two entries, one for the baseline arm and one for the candidate arm.
-- Both scopes give the same pair of answers here, because the edit is on the last step and the tool returns the same sentence each time.
-- Observation recorded two events, one for each model call. The tool ran once and has no event.
-
-This is what a workflow replay does with tools in `Experiment`: it runs them for real, once in each arm. `Experiment` does not record, stub or skip them. That is safe for a tool that reads data. For a tool with a side effect, such as sending a message, replace it with a function that stages the action before you run a workflow comparison. Use prompt scope when you want no tool to run at all.
-
-### Ask about another exhibit
-
-The catalog in this app also holds `Tides`. Save this as `my-app/try-tides.mjs`.
+Create a second file named `one-tool.mjs`. Every other JavaScript block on this page goes into it, in order.
 
 ```js
-import { Experiment } from "contextplay";
-import { show } from "./helpers.mjs";
-import { buildRequest, callModel, context, flow, toolLog } from "./3-agent-tool.mjs";
+import { execFileSync } from "node:child_process";
 
-const experiment = new Experiment(context, buildRequest, callModel, flow);
-const edit = { step: "answer", field: "instruction", value: 'Answer with the tool result. Begin with "Today:".' };
-show("Tides", experiment.run("workflow", edit, { entry: { question: "When does Tides open?" }, compare: true }));
-console.log("  tool calls:", toolLog);
+import { Experiment } from "contextplay";
+
+const TIMES = { orbit: "Orbit opens at 10:30 in Hall B." };
+
+function getOpeningTime({ exhibit }) {
+  console.log(`  tool: get_opening_time(${exhibit})`);
+  return TIMES[exhibit.toLowerCase()] ?? "No exhibit has that name.";
+}
+
+const TOOLS = [
+  {
+    name: "get_opening_time",
+    description: "Return today's opening time and hall for one exhibit.",
+    input_schema: {
+      type: "object",
+      properties: { exhibit: { type: "string" } },
+      required: ["exhibit"],
+    },
+  },
+];
 ```
 
+A tool is a function the model may ask for. `TOOLS` describes it to the model: its name, what it returns and the input it needs. The model reads the description to decide when to ask. The `console.log` line lets you see each time the tool really runs.
+
+## 4. Write the instruction you want to change
+
+```js
+const INSTRUCTION =
+  "You run a museum help desk. Look up times with your tool. Reply in one sentence.";
+const RELEASE = { desk: { instruction: INSTRUCTION } };
+```
+
+`INSTRUCTION` is your prompt. `RELEASE` tells ContextPlay which instruction it may change. The agent is one step, named `desk`.
+
+## 5. Connect ContextPlay
+
+```js
+function render(step, recipe, inputs) {
+  return { system: recipe.instruction, tools: TOOLS, messages: inputs };
+}
+
+function infer(step, request) {
+  const input = JSON.stringify(request);
+  return JSON.parse(execFileSync(process.execPath, ["ask.mjs"], { input, encoding: "utf8" }));
+}
+```
+
+- `render` puts the instruction and the tool in front of the conversation so far. `recipe` holds the current instruction or the edited one.
+- `infer` runs `ask.mjs` with that request. It is the only place in this file that calls the model. It returns every block of the reply, because one of them may ask for a tool.
+
+## 6. Build the agent
+
+```js
+const text = (reply) => reply.find((block) => block.type === "text").text;
+
+function workflow(question, invoke) {
+  const messages = [{ role: "user", content: question }];
+  for (let turn = 0; turn < 10; turn++) {
+    const reply = invoke("desk", messages);
+    const uses = reply.filter((block) => block.type === "tool_use");
+    if (uses.length === 0) return text(reply);
+    const results = uses.map((use) => ({
+      type: "tool_result",
+      tool_use_id: use.id,
+      content: getOpeningTime(use.input),
+    }));
+    messages.push({ role: "assistant", content: reply }, { role: "user", content: results });
+  }
+  throw new Error("The agent did not finish in 10 turns.");
+}
+```
+
+Claude replies with a list of blocks. `text` finds the one that holds the answer.
+
+`workflow` is the usual agent loop. Each turn asks the model. If the reply asks for a tool, your code runs it, adds the reply and the result to the conversation and asks again. If not, the loop ends. The limit of 10 turns stops an agent that keeps asking, because every turn costs money.
+
+One line belongs to ContextPlay: `invoke("desk", messages)`. `invoke` is the function ContextPlay gives to `workflow`. Each pass through it saves one call.
+
+## 7. Run the agent once
+
+```js
+const experiment = new Experiment(RELEASE, render, infer, workflow);
+const question = "When does Orbit open today?";
+const first = experiment.run("workflow", undefined, { entry: question }).candidate;
+console.log("app       ", first.result);
+```
+
+`"workflow"` runs the whole agent. `undefined` stands where the edit will go. A single run is always named `candidate`, even without an edit.
+
+`first.calls` now holds every model call the agent made. In the first one the model asked for the tool. In the last one it read the tool's result and wrote the answer.
+
+## 8. Replay only the last call
+
+The saved turns can hold Claude's hidden reasoning, even if you never asked for it. That reasoning belongs to the instruction it was written under. Under another one, Claude can refuse it with an error. So take it out first:
+
+```js
+/** Keep what each turn said and which tools it called. Drop the hidden reasoning. */
+function plain(messages) {
+  const hidden = ["thinking", "redacted_thinking"];
+  const spoken = (blocks) => blocks.filter((block) => !hidden.includes(block.type));
+  return messages.map((turn) =>
+    turn.role === "assistant" ? { ...turn, content: spoken(turn.content) } : turn,
+  );
+}
+```
+
+Then replay the call:
+
+```js
+const lastCall = first.calls.at(-1);
+const saved = { step: "desk", inputs: plain(lastCall.inputs) };
+const value = INSTRUCTION + " Name the hall before the time.";
+const edit = { step: "desk", field: "instruction", value };
+const arms = experiment.run("prompt", edit, { snapshot: saved, compare: true });
+for (const [arm, run] of Object.entries(arms)) {
+  console.log(arm.padEnd(10), text(run.result));
+}
+```
+
+`saved` is the conversation right before the final answer: the question, the tool request and the tool's result. `"prompt"` sends it to the model twice: `baseline` uses the current instruction and `candidate` uses the edited one.
+
+`lastCall` also holds the request that was sent, hidden reasoning included. ContextPlay refuses a saved call whose input no longer matches its request. So `saved` takes only the step and the cleaned input.
+
+Run the file:
+
 ```sh
-node my-app/try-tides.mjs
+node one-tool.mjs
 ```
 
 ```text
-Tides
-  baseline:  "Tides opens at 14:00 in Hall A."
-  candidate: "Today: Tides opens at 14:00 in Hall A."
-  baseline steps:  decide > answer
-  candidate steps: decide > answer
-  edited step ran: true
-  tool calls: [ 'lookupHours(Tides)', 'lookupHours(Tides)' ]
+  tool: get_opening_time(Orbit)
+app        Orbit opens at 10:30 in Hall B.
+baseline   Orbit opens at 10:30 in Hall B.
+candidate  Go to Hall B: Orbit opens at 10:30.
 ```
 
-The same edit, a different starting input. Workflow scope needs a new `entry` and nothing else, because the agent looks up the fact itself.
+The answers come from a scripted test model, so your wording will differ. **Check** two things: the `tool:` line appears above `app` and never below it, and `candidate` names the hall first.
 
-## If something went wrong
+## What happened
 
-If Node.js says it cannot find `helpers.mjs`, save the file from [app 2](example-node-rag.md#the-shared-helper-file) under that exact name in `my-app`. For every other error, see the [troubleshooting table on the index page](example-node.md#if-something-went-wrong).
+| Line | Scope | Model calls | Tool runs |
+| --- | --- | ---: | ---: |
+| `app` | `"workflow"` | 2 | 1 |
+| `baseline` | `"prompt"` | 1 | 0 |
+| `candidate` | `"prompt"` | 1 | 0 |
 
-## What you learned
+The replay did not touch your tool. That matters when a tool is slow, costs money or sends something. To keep the edit, copy the new sentence into `INSTRUCTION` and put your next idea in `value`.
 
-- A tool result is context: it is inside the request the model receives.
-- Prompt scope runs one model call with a saved input. No tool runs.
-- Workflow scope runs the whole flow in each arm. Tools run for real, once in each arm.
-- `Lab` records the model calls and not the tool.
-- Every model here is a stand-in. See [what the series proves and what it does not](example-node.md#what-the-series-proves-and-what-it-does-not).
+**Limit.** This tests how the agent writes its answer. It does not test whether the edited instruction would still make the agent ask for the tool. Level 4 tests that.
+
+A live model can word an answer differently each time, so run the comparison a few times before you decide.
+
+## If it does not match
+
+- **`Command failed`** with `ask.mjs` in it: the script that asks Claude stopped. Read the first error in the output. The rest repeats it.
+- **`Could not resolve authentication method`**: the key is not set in this terminal. Run the `export` line again.
+- **`Cannot find module`** or **`Cannot find package`**: you are in another folder, a file has another name or the packages are missing. Go to `museum-node`, check both file names and run the `npm install` line again.
+- **A `404` error that names a model**: `MODEL` is still set in this terminal from another framework's page, or your account cannot use that model. Run `unset MODEL`, or set it to a model you can use. **Not verified here.** This comes from the Claude API documentation, not from a run.
+- **A `400` error that mentions a `thinking` block**: the saved turns still hold hidden reasoning. Check that `saved` uses `plain(...)`.
+- **`Cannot read properties of undefined (reading 'text')`**: the model asked for the tool again. A prompt replay makes one call and runs no tool. Run the file again.
+- **No `tool:` line appears**: the model answered without looking. Check the description and the instruction against steps 3 and 4.
+
+## See the same edit in Studio
+
+![ContextPlay Studio with the one-tool museum workflow: the saved tool result, the edited instruction and both answers](screenshots/studio-museum-one-tool.png)
+
+Studio is ContextPlay's web interface, and it runs on your own machine. This is the same question and edit there, offline and with a scripted model. Studio runs its own copy of the workflow, not your JavaScript file, so its call counts differ. [Open the museum workflows in Studio](studio-museum.md) shows how to get this screen.
 
 ## Next
 
-- Previous: [App 2: retrieval before the answer](example-node-rag.md)
-- Next: [App 4: one agent with two tools](example-node-many-tools.md)
-- [Node.js index and setup](example-node.md)
+- [Node.js: one agent with several tools and reasoning](example-node-many-tools.md) compares whole runs, tool choices included.
+- [All five Node.js examples](example-node.md)
+- [Replay one call](replay-one-call.md). The page uses Python.

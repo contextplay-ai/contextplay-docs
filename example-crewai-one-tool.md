@@ -1,333 +1,204 @@
-# CrewAI with one tool: a single agent with a single tool
+# CrewAI: one agent with one tool
 
-**Do** · Beginner · 15 minutes · Python 3.13 through uv · offline
+**Do** · Level 3 of 5 · 15 minutes · Python 3.11 to 3.13 (CrewAI does not support 3.14 or later), an Anthropic or OpenAI key · needs network
 
-The buyer needs to know whether Cedar Parts has gasket kit GX-42 in stock. The model cannot know that. It asks the app to run a supplier lookup and writes `Stock note: Cedar Parts has 7 GX-42 kits and ships Thursday.` The buyer wants `Stock check` instead. If you compare that edit, how many times does the lookup run again?
+A visitor asks, "When does Orbit open today?" The model cannot know, so it asks for a tool. Your code looks up the time, and the model writes the answer. You want the answer to name the hall first. Can you test that without running the tool again?
 
-The app uses a synthetic supplier lookup and a stand-in model. It runs offline on your machine, with no server and no model key.
+Yes. ContextPlay saves what each model call received, including the tool's result. You replay only the last call, the one that writes the answer.
 
-## What you will do
+[![The tool runs once. Its result goes to the current instruction and to the edited instruction, and gives a baseline answer and a candidate answer](diagrams/example-one-tool.svg)](diagrams/example-one-tool.svg)
 
-- Run a crew whose agent asks CrewAI to run a tool, and see **Stock note: Cedar Parts has 7 GX-42 kits and ships Thursday.**
-- Observe it and see two model turns and one tool run: **model=2, task=1, tool=1**.
-- Compare an edit and count the tool runs: **tool runs 0** in prompt scope, **tool runs 2** in workflow scope.
-- Read the tool events between the two model turns.
+You write one file. The run shown below made four model calls. The model decides when to use its tool, so yours can make more or fewer. Each call is billed to your own key.
 
-## Before you begin
+## 1. Set up
 
-Finish the one-time setup in [CrewAI: Before you begin](example-crewai.md#before-you-begin) and work through [the simple prompt page](example-crewai-simple-prompt.md) first. This page reuses its hook and its `Experiment` without explaining them again.
+If you did another CrewAI level, keep its folder and terminal and go to step 2. After another framework, open a new terminal first.
 
-## The app
+CrewAI does not support Python 3.14 or later. If `python3 --version` prints 3.14 or higher, write `python3.13` in place of `python3` below.
 
-A [tool](glossary.md#framework-words) is a function the model can ask the app to run. This example is `crewai/standalone/tools.py` from the repository. This file is already in your clone.
+```sh
+mkdir museum-crewai
+cd museum-crewai
+python3 -m venv .venv
+.venv/bin/python -m pip install contextplay==0.1.0 "crewai[anthropic]==1.15.52"
+export CREWAI_TRACING_ENABLED=false
+export ANTHROPIC_API_KEY="paste-your-key-here"
+```
+
+To use OpenAI, replace the last line with these two:
+
+```sh
+export OPENAI_API_KEY="paste-your-key-here"
+export MODEL="openai/gpt-6.3-astra"
+```
+
+The `CREWAI_TRACING_ENABLED` line turns off a question. Without it, CrewAI pauses on a first run and asks `View trace? [y/N]`.
+
+[Choose a model and set up your key](example-real-models.md) covers other models, cost and data retention.
+
+## 2. Write the tool
+
+Create a file named `one_tool.py`. Every Python block on this page goes into it, in order.
 
 ```python
-"""Use a local supplier lookup to prepare a stock note."""
-
-from __future__ import annotations
-
 import logging
 import os
-import json
-import re
 from typing import Any
 
-if __name__ == "__main__":
-    # CrewAI reads its telemetry opt-out before the application creates a crew.
-    os.environ["CREWAI_DISABLE_TELEMETRY"] = "true"
-    os.environ["CREWAI_TRACING_ENABLED"] = "false"
-
-from crewai import Agent, BaseLLM, Crew, Process, Task
+from crewai import LLM, Agent, BaseLLM, Crew, Task
 from crewai.tools import tool
 
+from contextplay import Edit, Experiment
 
-@tool("lookup_supplier")
-def lookup_supplier(sku: str) -> str:
-    """Read local inventory and the next dispatch day for a replacement part."""
-    if sku != "GX-42":
-        raise ValueError(f"Unknown part {sku!r}")
-    return f"Cedar Parts has 7 {sku} kits and ships Thursday."
+TIMES = {"orbit": "Orbit opens at 10:30 in Hall B."}
 
 
-class OfflineModel(BaseLLM):
-    """Answer the task from its actual CrewAI message history."""
-
-    def call(self, messages: str | list[dict[str, Any]], **kwargs: Any) -> str:
-        """Return a deterministic answer or request a tool through CrewAI."""
-        text = messages if isinstance(messages, str) else "\n".join(
-            item["content"] for item in messages if isinstance(item.get("content"), str)
-        )
-        result = re.search(r"^Observation: (Cedar Parts .+)$", text, re.MULTILINE)
-        if result:
-            return "Final Answer: " + "Stock note: " + result[1]
-        sku = re.search(r"^Part SKU: (.+)$", text, re.MULTILINE)
-        if not sku:
-            raise ValueError("The task requires a part SKU.")
-        arguments = json.dumps({"sku": sku[1]})
-        return f"Thought: Look up the part.\nAction: lookup_supplier\nAction Input: {arguments}"
-
-
-def run() -> str:
-    """Run the native CrewAI workflow with its local model."""
-    model = OfflineModel(model="offline-repair-model")
-    writer = Agent(
-        role="Writer", goal="Write concise repair shop purchase notes", backstory="You order spare parts.",
-        llm=model, allow_delegation=False, max_iter=4, max_retry_limit=0,
-    )
-    write = Task(
-        name="write", description="Check local supplier stock.\nPart SKU: {sku}",
-        expected_output="A one-line purchasing note.", agent=writer, tools=[lookup_supplier],
-    )
-    crew = Crew(
-        agents=[writer], tasks=[write], process=Process.sequential, tracing=False,
-        verbose=False, cache=False, memory=False, planning=False, share_crew=False,
-    )
-    return crew.kickoff(inputs={"sku": "GX-42"}).raw
-
-
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-    logging.info("%s", run())
+@tool
+def get_opening_time(exhibit: str) -> str:
+    """Return today's opening time and hall for one exhibit."""
+    print(f"  tool: get_opening_time({exhibit})")
+    return TIMES.get(exhibit.lower(), "No exhibit has that name.")
 ```
 
-## Step by step
+A tool is a function the model may ask for. The model reads the docstring to decide when. The `print` line lets you see each time the tool really runs.
 
-1. `@tool("lookup_supplier")` turns an ordinary function into a CrewAI tool with that name. CrewAI describes the tool to the model using the name, the argument types and the docstring.
-2. `tools=[lookup_supplier]` on the `Task` makes the tool available for that task.
-3. The model does not run the tool. It replies with three lines of text: a `Thought:`, an `Action:` with the tool name, and an `Action Input:` with the arguments as JSON. That reply means: please run this tool with these arguments.
-4. CrewAI runs the function, appends the result to the conversation on a line that starts with `Observation:`, and calls the model again.
-5. `OfflineModel.call` handles both turns. It first looks for an `Observation:` line with the stock sentence. If it finds one, it gives the final answer. If not, it asks for the lookup.
-
-So one task leads to two model calls with one tool run between them.
-
-## Where ContextPlay comes in
-
-Save this as `my-app/crewai_tool_cp.py`. Every added or changed line ends with `# observe` or `# compare`.
+## 3. Write the instruction you want to change
 
 ```python
-"""The CrewAI tool example with ContextPlay: observe each call, then compare one edit."""
+logging.getLogger("crewai").setLevel(logging.ERROR)  # hide its notes about token counting
+# GPT-6 needs OpenAI's Responses API for tools. Claude ignores this setting.
+llm = LLM(model=os.environ.get("MODEL", "anthropic/claude-opus-5-6"), api="responses")
 
-from __future__ import annotations
+INSTRUCTION = "Look up times with your tool. Reply in one sentence."
+RELEASE = {"desk": {"instruction": INSTRUCTION}}
+```
 
-import json
-import os
-import re
-from typing import Any
+`RELEASE` tells ContextPlay which instruction it may change. The agent is one step, named `desk`.
 
-# CrewAI reads its telemetry opt-out before the application creates a crew.
-os.environ["CREWAI_DISABLE_TELEMETRY"] = "true"
-os.environ["CREWAI_TRACING_ENABLED"] = "false"
+## 4. Connect ContextPlay
 
-from crewai import Agent, BaseLLM, Crew, Process, Task
-from crewai.events.types.llm_events import LLMCallType  # observe
-from crewai.llms.base_llm import llm_call_context  # observe
-from crewai.tools import tool
-
-from contextplay import Edit, Experiment  # compare
-from contextplay.integrations import Observer  # observe
-from contextplay.integrations.crewai import Listener, listen  # observe
-
-# compare: the approved context, one entry per model call ("step").
-RELEASE = {"write": {"instruction": "Stock note"}}
-TOOL_RUNS: list[str] = []  # counts real tool executions for this page
-EVENTS: list[dict[str, Any]] = []  # observe: every event lands here
+```python
+def render(step, recipe, inputs):
+    system, *turns = inputs["messages"]
+    system["content"] += "\n\n" + recipe["instruction"]
+    return {"messages": [system, *turns], "tools": inputs["tools"]}
 
 
-class Sink:  # observe
-    """Keep events in a list in this process."""
+def infer(step, request):
+    return llm.call(request["messages"], tools=request["tools"])
+```
 
-    def offer(self, event: dict[str, Any]) -> bool:
-        EVENTS.append(event)
+- `render` builds the request from an instruction and what CrewAI prepared: the conversation so far and the agent's tools. `recipe` holds the current instruction or the edited one. The first message is CrewAI's own description of the agent. `render` adds your instruction to the end of it.
+- `infer` sends the request. It is the only place in this file that calls the model. It returns a sentence, or a list of the tools the model asks for.
+
+## 5. Pass CrewAI's model calls to ContextPlay
+
+```python
+class ThroughContextPlay(BaseLLM):
+    """The model that CrewAI sees. It hands every call to ContextPlay."""
+
+    step: str
+    invoke: Any
+    context_window_size: int = 200_000  # without it CrewAI assumes 4096 and cuts long tool results
+
+    def supports_function_calling(self):  # without it CrewAI describes tools in the prompt text
         return True
 
-
-OBSERVER = Observer(Sink())  # observe
-
-
-@tool("lookup_supplier")
-def lookup_supplier(sku: str) -> str:
-    """Read local inventory and the next dispatch day for a replacement part."""
-    if sku != "GX-42":
-        raise ValueError(f"Unknown part {sku!r}")
-    TOOL_RUNS.append("lookup_supplier")
-    return f"Cedar Parts has 7 {sku} kits and ships Thursday."
-
-
-def render(step: str, recipe: dict[str, Any], inputs: str) -> dict[str, str]:  # compare
-    """Build the request for one call from its recipe and its input."""
-    return {"instruction": recipe["instruction"], "text": inputs}
-
-
-def infer(step: str, request: dict[str, str]) -> str:  # compare
-    """The stand-in model. The request decides the whole answer."""
-    return f'{request["instruction"]}: {request["text"]}'
-
-
-class OfflineModel(BaseLLM):
-    """Answer the task from its actual CrewAI message history."""
-
-    invoke: Any = None  # compare: supplied by the experiment
-
-    def call(self, messages: str | list[dict[str, Any]], **kwargs: Any) -> str:
-        """Report the model call on CrewAI's event bus around the real work."""
-        task, agent = kwargs.get("from_task"), kwargs.get("from_agent")
-        with llm_call_context():  # observe
-            self._emit_call_started_event(messages, from_task=task, from_agent=agent)  # observe
-            answer = self.reply(messages)
-            self._emit_call_completed_event(answer, LLMCallType.LLM_CALL, task, agent, messages)  # observe
-            return answer
-
-    def reply(self, messages: str | list[dict[str, Any]]) -> str:
-        """Ask for the lookup first, then write from its result."""
-        text = messages if isinstance(messages, str) else "\n".join(
-            item["content"] for item in messages if isinstance(item.get("content"), str)
-        )
-        result = re.search(r"^Observation: (Cedar Parts .+)$", text, re.MULTILINE)
-        if result:
-            return "Final Answer: " + self.invoke("write", result[1])  # compare
-        sku = re.search(r"^Part SKU: (.+)$", text, re.MULTILINE)
-        if not sku:
-            raise ValueError("The task requires a part SKU.")
-        arguments = json.dumps({"sku": sku[1]})
-        return f"Thought: Look up the part.\nAction: lookup_supplier\nAction Input: {arguments}"
-
-
-def workflow(entry: str, invoke: Any) -> str:  # compare: was run()
-    """Run the native CrewAI workflow. Every answer goes through invoke."""
-    model = OfflineModel(model="offline-repair-model", invoke=invoke)
-    writer = Agent(
-        role="Writer", goal="Write concise repair shop purchase notes", backstory="You order spare parts.",
-        llm=model, allow_delegation=False, max_iter=4, max_retry_limit=0,
-    )
-    write = Task(
-        name="write", description="Check local supplier stock.\nPart SKU: {sku}",
-        expected_output="A one-line purchasing note.", agent=writer, tools=[lookup_supplier],
-    )
-    crew = Crew(
-        agents=[writer], tasks=[write], process=Process.sequential, tracing=False,
-        verbose=False, cache=False, memory=False, planning=False, share_crew=False,
-    )
-    with OBSERVER.run() as run_id:  # observe: one run ID per arm
-        listener = Listener(OBSERVER, run_id, [crew, write, writer, model])  # observe
-        with listen(listener):  # observe
-            return crew.kickoff(inputs={"sku": entry}).raw
-
-
-if __name__ == "__main__":
-    experiment = Experiment(RELEASE, render, infer, workflow)
-    edit = Edit("write", "instruction", "Stock check")
-    saved = "Cedar Parts has 7 GX-42 kits and ships Thursday."
-    prompt = experiment.run("prompt", edit, snapshot={"step": "write", "inputs": saved}, compare=True)
-    print("after prompt scope: events", len(EVENTS), "tool runs", len(TOOL_RUNS))
-    full = experiment.run("workflow", edit, entry="GX-42", compare=True)
-    print("after workflow scope: events", len(EVENTS), "tool runs", len(TOOL_RUNS))
-    for scope, arms in (("prompt", prompt), ("workflow", full)):
-        for arm, data in arms.items():
-            steps = [call["step"] for call in data["calls"]]
-            print(f"{scope:8} {arm:9} {steps} -> {data['result']}")
-    print("events in the workflow baseline arm:")
-    for event in EVENTS:
-        if event["run_id"] == EVENTS[0]["run_id"]:
-            name = event["path"][-1:] if event["kind"] in ("tool", "read") else []
-            print(" ", event["kind"], event["status"], *name)
+    def call(self, messages, tools=None, **_):
+        return self.invoke(self.step, {"messages": messages, "tools": tools})
 ```
 
-No new hook line is needed for the tool. CrewAI announces tool usage on the same event bus, and the `Listener` already subscribes to it. The tool belongs to the task `write`, which is in the listener's list, so its events are accepted.
+CrewAI calls the model itself, somewhere inside `kickoff`. You have no line to change there, so you give CrewAI this small class. CrewAI takes it for a model and runs `call` for every request. `call` hands the messages and tools to `invoke`, the function ContextPlay gives to `workflow`. ContextPlay saves them, calls your `render` and `infer`, saves the answer and returns it to CrewAI.
 
-`TOOL_RUNS.append("lookup_supplier")` inside the tool counts real executions, so you can see when the tool runs. It is not part of ContextPlay.
+The two settings tell CrewAI that this model reads long inputs and can ask for tools.
 
-Look at where `self.invoke("write", result[1])` sits. Only the second model turn, the one that writes the note, goes through the experiment. The first turn, which asks for the tool, stays inside the model class. That turn is observed by the hook, but it is not a step in `RELEASE` and cannot be edited.
+## 6. Build the agent
 
-## Run it
+```python
+def workflow(question, invoke):
+    desk = Agent(
+        role="Museum help desk",
+        goal="Answer the visitor's question",
+        backstory="You work at the front desk.",
+        tools=[get_opening_time],
+        llm=ThroughContextPlay(model=llm.model, step="desk", invoke=invoke),
+    )
+    task = Task(description=question, expected_output="A reply to the visitor", agent=desk)
+    return Crew(agents=[desk], tasks=[task]).kickoff().raw
+```
+
+`kickoff` runs CrewAI's usual agent loop. It calls the model. If the model asks for a tool, CrewAI runs it and calls the model again. If not, the task is done.
+
+One line belongs to ContextPlay: `llm=ThroughContextPlay(...)`. It stands where `llm=llm` would be. Each model call in the loop goes through it and is saved. CrewAI requires a `model` name here, but the `llm` in `infer` decides which model answers.
+
+## 7. Run the agent once
+
+```python
+experiment = Experiment(RELEASE, render, infer, workflow)
+first = experiment.run("workflow", entry="When does Orbit open today?")["candidate"]
+print("app       ", first["result"])
+```
+
+A single run is always named `candidate`, even without an edit. `first["calls"]` now holds every model call the agent made. In the first one the model asked for the tool. In the last one it read the tool's result and wrote the answer.
+
+## 8. Replay only the last call
+
+```python
+saved = first["calls"][-1]
+edit = Edit("desk", "instruction", INSTRUCTION + " Name the hall before the time.")
+for arm, run in experiment.run("prompt", edit, snapshot=saved, compare=True).items():
+    print(f"{arm:10} {run['result']}")
+```
+
+`saved` holds the conversation right before the final answer: the question, the tool request and the tool's result. `"prompt"` sends it to the model twice: `baseline` uses the current instruction and `candidate` uses the edited one.
+
+You pass in the whole saved call, and ContextPlay checks it first. It rebuilds the request from the saved input and your current instruction. If the result differs from the saved request, it refuses the replay. So you never compare against a request your app did not send.
+
+Run the file:
 
 ```sh
-.venv-crewai/bin/python crewai/standalone/tools.py
+.venv/bin/python one_tool.py
 ```
 
 ```text
-Stock note: Cedar Parts has 7 GX-42 kits and ships Thursday.
+  tool: get_opening_time(Orbit)
+app        Orbit opens at 10:30 in Hall B.
+baseline   Orbit opens at 10:30 in Hall B.
+candidate  Go to Hall B: Orbit opens at 10:30.
 ```
 
-What this shows. The sentence after `Stock note:` is the tool's result. The model never knew it. CrewAI ran the lookup and gave the result back to the model as context for the second call.
+The answers come from a scripted test model, so your wording will differ. **Check** two things: the `tool:` line appears above `app` and never below it, and `candidate` names the hall first.
 
-### Observe the tool app
+## What happened
 
-```sh
-.venv-crewai/bin/python scripts/observe.py crewai crewai/standalone/tools.py
-```
+| Line | Scope | Model calls | Tool runs |
+| --- | --- | ---: | ---: |
+| `app` | `"workflow"` | 2 | 1 |
+| `baseline` | `"prompt"` | 1 | 0 |
+| `candidate` | `"prompt"` | 1 | 0 |
 
-```text
-ContextPlay crewai · complete · agent=1, graph=1, model=2, task=1, tool=1 · dropped=0 · run <run id>
-```
+The replay did not touch your tool. That matters when a tool is slow, costs money or sends something. To keep the edit, copy the new sentence into `INSTRUCTION` and put your next idea in `Edit`.
 
-What this shows. `model=2` is the two model turns: one to ask for the tool, one to answer. `tool=1` is the single run of `lookup_supplier`. The script counted the tool run without recording the part number or the stock sentence.
+**Limit.** This tests how the agent writes its answer. It does not test whether the edited instruction would still make the agent ask for the tool. Level 4 tests that.
 
-## Try one edit
+A live model can word an answer differently each time, so run the comparison a few times before you decide.
 
-The edit changes the `instruction` of the `write` step from `Stock note` to `Stock check`. The file runs it in prompt scope and then in workflow scope, each with a baseline arm beside a candidate arm, and counts the tool runs after each scope.
+## If it does not match
 
-```sh
-.venv-crewai/bin/python my-app/crewai_tool_cp.py
-```
+- **`ANTHROPIC_API_KEY is required for model 'claude-opus-5-6' but is not set`**: the key is not set in this terminal. Run the `export` lines again. You do not need the `.env` file that the message suggests.
+- **`OPENAI_API_KEY is required for model`**: with Claude, `MODEL` is left over from another framework, so run `unset MODEL`. With OpenAI, the key is not set.
+- **`IndexError: list index out of range`**: ContextPlay saved no call. Check that the agent has `llm=ThroughContextPlay(...)`.
+- **`baseline` or `candidate` shows a list with `get_opening_time` in it**: the model asked for the tool again. A prompt replay makes one call and runs no tool. Run the file again.
+- **No `tool:` line appears**: the model answered without looking. Check the docstring and the instruction against steps 2 and 3.
 
-```text
-after prompt scope: events 0 tool runs 0
-after workflow scope: events 24 tool runs 2
-prompt   baseline  ['write'] -> Stock note: Cedar Parts has 7 GX-42 kits and ships Thursday.
-prompt   candidate ['write'] -> Stock check: Cedar Parts has 7 GX-42 kits and ships Thursday.
-workflow baseline  ['write'] -> Stock note: Cedar Parts has 7 GX-42 kits and ships Thursday.
-workflow candidate ['write'] -> Stock check: Cedar Parts has 7 GX-42 kits and ships Thursday.
-events in the workflow baseline arm:
-  graph attempted
-  task attempted
-  agent attempted
-  model attempted
-  model unknown
-  tool attempted lookup_supplier
-  tool complete lookup_supplier
-  model attempted
-  model unknown
-  agent complete
-  task complete
-  graph complete
-```
+## See the same edit in Studio
 
-What this shows.
+![ContextPlay Studio with the one-tool museum workflow: the saved tool result, the edited instruction and both answers](screenshots/studio-museum-one-tool.png)
 
-- After prompt scope there are 0 events and 0 tool runs. Prompt scope ran the `write` step alone from the saved input, `Cedar Parts has 7 GX-42 kits and ships Thursday.` The saved input is the tool result, so the tool was not needed.
-- After workflow scope there are 24 events and 2 tool runs. Workflow scope runs the whole crew once per arm. The tool ran again in the baseline arm and again in the candidate arm.
-- Each arm lists one step, `['write']`, although two model calls happened. The tool-choosing turn is not a step.
-
-The twelve events of one arm, in order:
-
-| Events | Meaning |
-| --- | --- |
-| `graph attempted`, `task attempted`, `agent attempted` | The crew, the task and the agent start |
-| `model attempted`, `model unknown` | First model turn. The model asks for the tool |
-| `tool attempted lookup_supplier`, `tool complete lookup_supplier` | CrewAI runs the tool. The event carries the tool name and nothing the tool read or returned |
-| `model attempted`, `model unknown` | Second model turn. The model writes the note |
-| `agent complete`, `task complete`, `graph complete` | The agent, the task and the crew finish |
-
-**Limit.** A workflow-scope comparison runs every tool again, in both arms. If a tool sends, writes or charges, replace it with a test double before you compare.
-
-## If something went wrong
-
-| Symptom | Likely cause | Fix |
-| --- | --- | --- |
-| The hook records `graph`, `task`, `agent` and `tool` events but no `model` events | The model class does not announce its calls on CrewAI's event bus | Keep the announcement lines from [the simple prompt page](example-crewai-simple-prompt.md#where-contextplay-comes-in) |
-| `tool runs` is higher than you expect | Workflow scope runs every tool again in every arm | Compare in prompt scope from a saved tool result, or replace the tool with a test double |
-
-Install and import errors are in [CrewAI: If something went wrong](example-crewai.md#if-something-went-wrong).
-
-## What you learned
-
-- A CrewAI tool is a function decorated with `@tool`. The model asks for it with `Action:` and `Action Input:`, and CrewAI runs it and returns an `Observation:`.
-- One task with one tool makes two model calls. Only the answering turn is a step in `RELEASE`.
-- The same `Listener` records tool events with the tool name and nothing the tool read or returned.
-- Prompt scope starts from the saved tool result and runs no tool. Workflow scope runs the tool again in every arm.
+Studio is ContextPlay's web interface, and it runs on your own machine. This is the same question and edit there, offline and with a scripted model. Studio runs its own copy of the workflow, not your Python file, so its call counts differ. [Open the museum workflows in Studio](studio-museum.md) shows how to get this screen.
 
 ## Next
 
-- Previous: [Retrieval: answer from passages found in a handbook](example-crewai-rag.md)
-- Next: [Single agent with multiple tools](example-crewai-many-tools.md)
-- Back to [CrewAI: five examples](example-crewai.md)
+- [CrewAI: one agent with several tools and reasoning](example-crewai-many-tools.md) compares whole runs, tool choices included.
+- [All five CrewAI examples](example-crewai.md)
+- [Replay one call](replay-one-call.md)
