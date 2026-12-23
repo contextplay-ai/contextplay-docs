@@ -81,7 +81,7 @@ The launcher prints one message for every refusal: `Experiment refused. Check th
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
 | `Run contextplay init in an empty directory` | The directory has files, for example `.venv` | Make a new directory and run `init` first |
-| `Create .venv and install contextplay[worker]==0.1.0 in it before running this workspace` | The worker is not installed. Release 0.1.0 needs it for every command. Later releases need it only when the command can start it: `replay` in `workflow`, `node` or `branch` mode (with `--dry-run` too), `search`, `evaluate`, `promote`, `rollback`, `platform`, `serve`, `worker`, or `api` with a file or a `platform/` endpoint | Run the environment lines on the page inside the workspace. After 0.1.0, `workspace`, `calls`, `draft`, `version`, `case`, other `api` reads and `replay` in its other modes work without the worker |
+| `Create .venv and install contextplay[worker]==0.1.0 in it before running this workspace` | The worker is not installed. Release 0.1.0 needs it for every command. Later releases need it for every command except `workspace`, `calls`, `draft`, `version`, `case`, `replay` in `inspect`, `call`, `prompt` or `rebuild` mode, and `api` with no file and an endpoint outside `platform/` | Run the environment lines on the page inside the workspace |
 | `CONFIG_ERROR: No such file or directory` | You are not in the workspace directory | Change into it |
 | ``CONFIG_ERROR: unknown field `layout_limits`, expected one of ...`` | `config.yaml` has a top-level key that ContextPlay does not know. The message names it and its line | Correct the spelling or remove the key |
 | `error sending request for url` | `CONTEXTPLAY_URL` is set, so the CLI calls a server | Unset it |
